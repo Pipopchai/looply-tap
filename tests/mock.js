@@ -1,4 +1,4 @@
-window.__DB={tags:[],items:[],codes:{'AAAA-1111':null,'BBBB-2222':null,'CCCC-3333':'u2'}};window.__log=[];
+window.__DB={tags:[],items:[],codes:{'AAAA-1111':null,'BBBB-2222':null,'CCCC-3333':'u2'},tagCodes:{'AB23CD45':'AAAA-1111','ZX98WV76':'CCCC-3333'}};window.__log=[];
 let sess=null;const uid='u1';let n=0;
 function qb(t){const st={t,op:'select',row:null,flt:[],single:false};
  const run=()=>{const T=__DB[st.t];let r={data:null,error:null};
@@ -14,4 +14,5 @@ window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:se
  signUp:async({email})=>({data:{session:null},error:null}),signOut:async()=>{sess=null}},from:t=>qb(t),
  rpc:async(fn,a)=>{const c=String(a.p_code||'').toUpperCase().trim();
   if(fn==='check_tap'){return{data:!(c in __DB.codes)?'invalid':__DB.codes[c]?'used':'ok',error:null}}
-  if(fn==='claim_tap'){if(!(c in __DB.codes))return{data:null,error:{message:'code_invalid'}};if(__DB.codes[c])return{data:null,error:{message:'code_used'}};__DB.codes[c]=uid;const row={id:'id'+(++n),owner_id:uid,tag_uid:c,kind:'code'};__DB.tags.push(row);return{data:row.id,error:null}}}})};
+  if(fn==='resolve_tag'){const tc=String(a.p_tag_code||'').toUpperCase();const k=Object.keys(__DB.tagCodes).find(x=>x===tc);if(!k)return{data:[{status:'unknown',item_id:null}],error:null};const owner=__DB.codes[__DB.tagCodes[k]];return{data:[{status:!owner?'unclaimed':(sess&&owner===uid)?'mine':'owned',item_id:null}],error:null}}
+  if(fn==='claim_tap'){if(!(c in __DB.codes))return{data:null,error:{message:'code_invalid'}};if(__DB.codes[c])return{data:null,error:{message:'code_used'}};if(a.p_tag_code&&__DB.tagCodes[a.p_tag_code]!==c)return{data:null,error:{message:'code_mismatch'}};__DB.codes[c]=uid;const row={id:'id'+(++n),owner_id:uid,tag_uid:c,kind:'code'};__DB.tags.push(row);return{data:row.id,error:null}}}})};

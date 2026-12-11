@@ -1,7 +1,13 @@
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { resolve } from 'node:path'
 
 export default defineConfig({
+  build: {
+    rollupOptions: {
+      input: { main: resolve(__dirname, 'index.html'), admin: resolve(__dirname, 'admin.html') },
+    },
+  },
   plugins: [
     VitePWA({
       registerType: 'autoUpdate',
@@ -25,6 +31,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,webp,jpg,png}'],
         navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/admin/],
+        globIgnores: ['**/admin*'],
       },
     }),
   ],

@@ -1,0 +1,170 @@
+import './admin.css'
+import { supabase } from '../lib/supabase'
+import { tagBaseUrl, tagUrl } from '../lib/tags'
+
+// Minimal Web NFC types (Chrome on Android only; not in TypeScript's DOM lib).
+type NdefWriteOptions = { overwrite?: boolean; signal?: AbortSignal }
+interface NdefReaderLike {
+  write(message: { records: { recordType: string; data: string }[] }, options?: NdefWriteOptions): Promise<void>
+  makeReadOnly(options?: { signal?: AbortSignal }): Promise<void>
+}
+declare global {
+  interface Window { NDEFReader?: new () => NdefReaderLike }
+}
+
+type Row = { tag_code: string; code: string; written_at: string; locked: boolean; claimed: boolean }
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
+const el = {
+  gate: $<HTMLElement>('gate'), gateMsg: $<HTMLElement>('gatemsg'), tool: $<HTMLElement>('tool'),
+  batch: $<HTMLInputElement>('batch'), lock: $<HTMLInputElement>('lock'), base: $<HTMLElement>('base'),
+  baseWarn: $<HTMLElement>('basewarn'), start: $<HTMLButtonElement>('start'), stop: $<HTMLButtonElement>('stop'),
+  status: $<HTMLElement>('status'), rows: $<HTMLElement>('rows'), count: $<HTMLElement>('count'), csv: $<HTMLButtonElement>('csv'),
+}
+
+let rows: Row[] = []
+let abort: AbortController | null = null
+
+const setStatus = (kind: '' | 'ok' | 'err' | 'wait', text: string, big?: string) => {
+  el.status.className = `card status ${kind}`
+  el.status.textContent = text
+  if (big) {
+    const b = document.createElement('span')
+    b.className = 'big'
+    b.textContent = big
+    el.status.append(b)
+  }
+}
+
+const gate = (msg: string) => {
+  el.gateMsg.textContent = msg
+  el.gate.hidden = false
+  el.tool.hidden = true
+}
+
+const isTemporaryBase = (base: string) =>
+  !import.meta.env.VITE_TAG_BASE_URL || /localhost|127\.0\.0\.1|netlify\.app|pages\.dev/.test(base)
+
+const renderRows = () => {
+  el.count.textContent = String(rows.length)
+  el.rows.replaceChildren(...rows.map((r, i) => {
+    const tr = document.createElement('tr')
+    const cells = [String(i + 1), r.tag_code, r.code, r.claimed ? 'เปิดใช้แล้ว' : r.locked ? 'ล็อกแล้ว' : 'ไม่ล็อก']
+    cells.forEach((c, j) => {
+      const td = document.createElement('td')
+      td.textContent = c
+      if (j === 1 || j === 2) td.className = 'code'
+      tr.append(td)
+    })
+    return tr
+  }))
+}
+
+const batchName = () => el.batch.value.trim().toUpperCase()
+
+const loadBatch = async () => {
+  const b = batchName()
+  if (!b || !supabase) { rows = []; renderRows(); return }
+  const { data, error } = await supabase.rpc('admin_batch', { p_batch: b })
+  if (!error && data) { rows = data as Row[]; renderRows() }
+}
+
+const errorText = (e: unknown): string => {
+  const name = (e as { name?: string })?.name
+  const msg = String((e as { message?: string })?.message ?? e)
+  if (name === 'NotAllowedError') return 'ยังไม่ได้อนุญาตให้ใช้ NFC กดอนุญาตแล้วลองใหม่'
+  if (name === 'NotSupportedError') return 'แท็กนี้เขียนไม่ได้ หรือถูกล็อกไว้แล้ว ใช้แท็กเปล่าชิ้นอื่น'
+  if (name === 'NetworkError') return 'แตะไม่นิ่งพอ ลองแตะค้างไว้ใหม่อีกครั้ง'
+  if (/not_admin/.test(msg)) return 'บัญชีนี้ไม่ใช่ทีมงาน'
+  return 'เขียนไม่สำเร็จ ลองแตะใหม่อีกครั้ง'
+}
+
+const writeLoop = async () => {
+  if (!supabase) return
+  const Reader = window.NDEFReader
+  if (!Reader) { setStatus('err', 'อุปกรณ์นี้เขียน NFC ผ่านเว็บไม่ได้ ต้องใช้ Chrome บนมือถือ Android'); return }
+  const batch = batchName()
+  if (!batch) { setStatus('err', 'ตั้งชื่อล็อตก่อนเริ่ม'); el.batch.focus(); return }
+  const lock = el.lock.checked
+  if (lock && isTemporaryBase(tagBaseUrl()) && !confirm('โดเมนยังเป็นของชั่วคราว ถ้าล็อกแล้วจะแก้ไม่ได้อีก ยืนยันจะล็อกหรือไม่')) return
+
+  abort = new AbortController()
+  const { signal } = abort
+  el.start.hidden = true
+  el.stop.hidden = false
+  el.batch.disabled = el.lock.disabled = true
+  const reader = new Reader()
+
+  try {
+    while (!signal.aborted) {
+      const next = await supabase.rpc('admin_next_tag', { p_batch: batch })
+      if (next.error) throw next.error
+      const pair = (next.data as { tag_code: string; code: string }[])[0]
+      const url = tagUrl(pair.tag_code)
+      setStatus('wait', `แตะแท็กเปล่าชิ้นที่ ${rows.length + 1} ค้างไว้ที่หลังมือถือ`)
+      try {
+        await reader.write({ records: [{ recordType: 'url', data: url }] }, { overwrite: true, signal })
+        if (lock) {
+          setStatus('wait', 'เขียนแล้ว แตะค้างไว้อีกนิด กำลังล็อกชิป…')
+          await reader.makeReadOnly({ signal })
+        }
+      } catch (e) {
+        if (signal.aborted) break
+        setStatus('err', errorText(e))
+        await new Promise(r => setTimeout(r, 1800))
+        continue
+      }
+      const mark = await supabase.rpc('admin_mark_written', { p_tag_code: pair.tag_code, p_locked: lock })
+      if (mark.error) throw mark.error
+      rows.push({ tag_code: pair.tag_code, code: pair.code, written_at: new Date().toISOString(), locked: lock, claimed: false })
+      renderRows()
+      navigator.vibrate?.(120)
+      setStatus('ok', `ชิ้นที่ ${rows.length} สำเร็จ · รหัสเปิดใช้งานสำหรับการ์ด`, pair.code)
+      await new Promise(r => setTimeout(r, 1600))
+    }
+  } catch (e) {
+    if (!signal.aborted) setStatus('err', errorText(e))
+  } finally {
+    abort = null
+    el.start.hidden = false
+    el.stop.hidden = true
+    el.batch.disabled = el.lock.disabled = false
+    if (signal.aborted) setStatus('', `หยุดแล้ว เขียนไป ${rows.length} ชิ้นในล็อตนี้`)
+  }
+}
+
+const downloadCsv = () => {
+  const head = ['no', 'tag_code', 'url', 'activation_code', 'locked', 'written_at']
+  const lines = rows.map((r, i) => [i + 1, r.tag_code, tagUrl(r.tag_code), r.code, r.locked, r.written_at].join(','))
+  const blob = new Blob(['﻿' + [head.join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = `looply-tags-${batchName() || 'batch'}.csv`
+  a.click()
+  URL.revokeObjectURL(a.href)
+}
+
+const init = async () => {
+  if (!supabase) return gate('ยังไม่ได้ตั้งค่าการเชื่อมต่อฐานข้อมูล')
+  const { data } = await supabase.auth.getSession()
+  if (!data.session) return gate('เข้าสู่ระบบในแอปก่อน แล้วกลับมาที่หน้านี้')
+  const probe = await supabase.rpc('admin_batch', { p_batch: '' })
+  if (probe.error) return gate(/not_admin/.test(probe.error.message) ? `บัญชี ${data.session.user.email ?? ''} ยังไม่ได้เป็นทีมงาน` : 'ตรวจสิทธิ์ไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง')
+  const base = tagBaseUrl()
+  el.base.textContent = base
+  el.baseWarn.hidden = !isTemporaryBase(base)
+  el.tool.hidden = false
+  el.batch.value = localStorage.getItem('looply.admin.batch') ?? ''
+  loadBatch()
+}
+
+let t = 0
+el.batch.addEventListener('input', () => {
+  localStorage.setItem('looply.admin.batch', batchName())
+  clearTimeout(t)
+  t = window.setTimeout(loadBatch, 400)
+})
+el.start.addEventListener('click', writeLoop)
+el.stop.addEventListener('click', () => abort?.abort())
+el.csv.addEventListener('click', downloadCsv)
+init()

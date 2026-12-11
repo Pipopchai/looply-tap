@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2A2260">
+<title>Looply Tap · เขียนแท็ก</title>
+<script type="module" src="/src/admin/main.ts"></script>
+</head>
+<body>
+<main class="wrap">
+  <header><img src="/img/logo.webp" alt="Looply" height="28"><span>เครื่องมือทีมงาน · เขียนแท็ก</span></header>
+  <section id="gate" class="card" hidden>
+    <h1>ต้องเข้าสู่ระบบด้วยบัญชีทีมงาน</h1>
+    <p id="gatemsg"></p>
+    <a class="btn" href="/">ไปหน้าเข้าสู่ระบบ</a>
+  </section>
+  <section id="tool" hidden>
+    <div class="card">
+      <label for="batch">ชื่อล็อต</label>
+      <input id="batch" autocomplete="off" placeholder="เช่น TEST-01 หรือ 2027-01-A">
+      <label class="row"><input type="checkbox" id="lock"> ล็อกชิปหลังเขียน (เขียนทับไม่ได้อีก ใช้กับแท็กที่จะขายเท่านั้น)</label>
+      <p class="hint">URL ที่จะเขียน: <b id="base"></b>/t/xxxxxxxx</p>
+      <p class="warn" id="basewarn" hidden>โดเมนนี้ยังเป็นโดเมนชั่วคราว ห้ามล็อกแท็กที่จะขาย</p>
+      <button class="btn" id="start">เริ่มเขียนแท็ก</button>
+      <button class="btn ghost" id="stop" hidden>หยุด</button>
+    </div>
+    <div class="card status" id="status" aria-live="polite">กด “เริ่มเขียนแท็ก” แล้วแตะแท็กเปล่าที่หลังมือถือทีละชิ้น</div>
+    <div class="card">
+      <div class="row between"><h2>แท็กในล็อตนี้ <span id="count">0</span></h2><button class="btn ghost sm" id="csv">ดาวน์โหลด CSV</button></div>
+      <table><thead><tr><th>#</th><th>รหัสแท็ก</th><th>รหัสเปิดใช้งาน</th><th>สถานะ</th></tr></thead><tbody id="rows"></tbody></table>
+    </div>
+  </section>
+</main>
+</body>
+</html>
