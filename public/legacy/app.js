@@ -540,6 +540,7 @@ async function cloudFlush(){
     if(!error)_h.set(it.id,h);else CL.err=error.message}}
 async function cloudDelete(it){if(!sb||!SESS||!it.cloud)return;try{await sb.from('items').delete().eq('id',it.id);if(it.tagRow)await sb.from('tags').delete().eq('id',it.tagRow)}catch(e){}}
 function authMsg(e){const m=String(e&&e.message||e||'');
+  if(/signups? not allowed|signup_disabled/i.test(m))return 'ตอนนี้ระบบยังปิดรับสมัครสมาชิกใหม่';
   if(/invalid login/i.test(m))return 'อีเมลหรือรหัสผ่านไม่ถูกต้อง';if(/not confirmed/i.test(m))return 'ยังไม่ได้ยืนยันอีเมล ตรวจกล่องจดหมายก่อนนะ';
   if(/already registered|already been registered/i.test(m))return 'อีเมลนี้สมัครแล้ว ลองกดเข้าสู่ระบบ';if(/at least|weak|password/i.test(m))return 'รหัสผ่านต้องยาวอย่างน้อย 8 ตัว และไม่ง่ายเกินไป';
   if(/rate|too many|seconds/i.test(m))return 'ลองบ่อยไป รอสักครู่แล้วลองใหม่นะ';if(/fetch|network|failed/i.test(m))return 'เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่';return 'ทำรายการไม่สำเร็จ ลองใหม่อีกครั้ง'}
