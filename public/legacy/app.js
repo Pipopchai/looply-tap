@@ -157,7 +157,7 @@ async function scanNFC(){
     nfcAb=new AbortController();const rd=new NDEFReader();
     await rd.scan({signal:nfcAb.signal});
     scanning=true;const sc=$('#scan');$('#scantxt').textContent='แตะ TAP ที่หลังมือถือ…';sc.classList.add('on','wait');say('แตะสติกเกอร์ที่หลังมือถือเลย ฉันรออยู่');
-    rd.onreading=ev=>{const sn=ev.serialNumber;if(!sn){say('อ่านรหัสจากแท็กนี้ไม่ได้ ลองแท็กอื่นนะ');return}stopWait();bindTag(sn,'nfc')};
+    rd.onreading=ev=>{const uc=urlCodeOf(ev);if(uc)S.urlTag=uc;const sn=ev.serialNumber||uc;if(!sn){say('อ่านรหัสจากแท็กนี้ไม่ได้ ลองแท็กอื่นนะ');return}stopWait();bindTag(sn,'nfc')};
     rd.onreadingerror=()=>{pose('worry',1200);say('อ่านไม่ได้ ลองแตะใหม่อีกครั้งนะ')};
   }catch(e){stopWait();pose('worry',1500);say(e&&e.name==='NotAllowedError'?'ต้องอนุญาตให้ใช้ NFC ก่อนนะ':'เปิด NFC ในเครื่องก่อนนะ แล้วลองใหม่');$('#codeerr').textContent=e&&e.name==='NotAllowedError'?'ยังไม่ได้อนุญาตให้ใช้ NFC':'เปิด NFC ที่การตั้งค่าเครื่อง แล้วลองอีกครั้ง'}
 }
@@ -221,7 +221,7 @@ async function finish(){
   const newIt=addFromOnb();
   if(sb&&SESS&&newIt.tagId){
     $('#cta').setAttribute('aria-disabled','true');
-    try{const r=await cloudCreate(newIt);if(r==='used'||r==='invalid'){ST.items=ST.items.filter(x=>x!==newIt);save();$('#cta').setAttribute('aria-disabled','false');go(1);pose('oh',1600);shake();const m=r==='used'?'รหัสนี้ถูกใช้ไปแล้ว ลองใช้ TAP ใบอื่นนะ':'ไม่พบรหัสนี้ ตรวจดูบนสติกเกอร์อีกครั้งนะ';say(m);$('#codeerr').textContent=m;return}}catch(e){toast('บันทึกขึ้นบัญชีไม่สำเร็จ เก็บไว้ในเครื่องก่อน')}
+    try{const r=await cloudCreate(newIt);if(r==='used'||r==='invalid'||r==='mismatch'){ST.items=ST.items.filter(x=>x!==newIt);save();$('#cta').setAttribute('aria-disabled','false');go(1);pose('oh',1600);shake();const m=r==='used'?'รหัสนี้ถูกใช้ไปแล้ว ลองใช้ TAP ใบอื่นนะ':r==='mismatch'?'รหัสนี้ไม่ตรงกับ TAP ที่แตะ ใช้การ์ดที่มากับ TAP ชิ้นนี้นะ':'ไม่พบรหัสนี้ ตรวจดูบนสติกเกอร์อีกครั้งนะ';say(m);$('#codeerr').textContent=m;return}}catch(e){toast('บันทึกขึ้นบัญชีไม่สำเร็จ เก็บไว้ในเครื่องก่อน')}
     $('#cta').setAttribute('aria-disabled','false');
   }
   $('#ditem').src=S.photo||IMG[S.cat||'tag'];
@@ -460,7 +460,7 @@ $('#notif').addEventListener('click',e=>{const b=e.target.closest('[data-nact]')
   if(b.dataset.nact==='open'){closeOnb(true);R.ctx='';nav('tap',it.id)}else{it.nextAt=Date.now()+15*60000;it.due=false;save();toast('เลื่อนเตือนอีก 15 นาที');if(R.name==='item')render()}});
 /* ---- NFC (real on Android Chrome, simulated elsewhere) ---- */
 let nfcCtl=null;
-async function startNFC(it){try{if(nfcCtl)nfcCtl.abort();if(!('NDEFReader' in window)||!it)return;nfcCtl=new AbortController();const rd=new NDEFReader();await rd.scan({signal:nfcCtl.signal});rd.onreading=ev=>{const sn=ev.serialNumber||'';const other=ST.items.find(i=>i.id!==it.id&&i.tagId&&i.tagId===sn);if(!sn)return;if(other){it.wrongSn=sn;nav('wrong',it.id,{replace:true})}else if(!it.tagId||it.tagKind==='code'){it.tagId=sn;it.tagKind='nfc';save();confirmIt(it)}else if(it.tagId===sn)confirmIt(it);else{it.wrongSn=sn;nav('wrong',it.id,{replace:true})}}}catch(e){}}
+async function startNFC(it){try{if(nfcCtl)nfcCtl.abort();if(!('NDEFReader' in window)||!it)return;nfcCtl=new AbortController();const rd=new NDEFReader();await rd.scan({signal:nfcCtl.signal});rd.onreading=ev=>{const uc=urlCodeOf(ev);if(uc){const o=ST.items.find(i=>i.id!==it.id&&i.tagCode===uc);if(it.tagCode===uc)return confirmIt(it);if(o){it.wrongSn=o.tagId;return nav('wrong',it.id,{replace:true})}}const sn=ev.serialNumber||'';const other=ST.items.find(i=>i.id!==it.id&&i.tagId&&i.tagId===sn);if(!sn)return;if(other){it.wrongSn=sn;nav('wrong',it.id,{replace:true})}else if(!it.tagId||it.tagKind==='code'){it.tagId=sn;it.tagKind='nfc';save();confirmIt(it)}else if(it.tagId===sn)confirmIt(it);else{it.wrongSn=sn;nav('wrong',it.id,{replace:true})}}}catch(e){}}
 function confirmIt(it){if(nfcCtl){try{nfcCtl.abort()}catch(e){}}it.mode='done';it.due=false;it.with=true;it.doneAt=Date.now();save();$('#notif').classList.remove('on');
   if(R.ctx==='check'){R.stack=R.stack.filter(s=>s.name!=='tap'&&s.name!=='wrong');nav('check',null,{replace:true});toast('ยืนยัน '+it.name+' แล้ว')}else nav('item',it.id,{replace:true})}
 /* ---- actions ---- */
@@ -501,13 +501,13 @@ $('#dNav').addEventListener('click',e=>{const b=e.target.closest('[data-menu]');
 /* ---- onboarding <-> app ---- */
 function openOnb(){$('#vOnb').classList.add('show');$('#again').click();S.step=1;go(1)}
 function closeOnb(silent){$('#vOnb').classList.remove('show')}
-function addFromOnb(){const it={id:Date.now(),cat:S.cat||'tag',name:S.name||'สิ่งของใหม่',photo:S.photo||null,msg:S.msg||'',every:60,mode:'idle',with:false,tagId:S.tag||'',tagKind:S.tagKind||''};ST.items.unshift(it);save();return it}
+function addFromOnb(){const it={id:Date.now(),cat:S.cat||'tag',name:S.name||'สิ่งของใหม่',photo:S.photo||null,msg:S.msg||'',every:60,mode:'idle',with:false,tagId:S.tag||'',tagKind:S.tagKind||'',tagCode:S.urlTag||''};ST.items.unshift(it);save();return it}
 
 /* ---- cloud (Supabase looply-dev): email login, RLS keeps each user to their own rows ---- */
 const SB_URL=(window.LOOPLY_CONFIG||{}).sbUrl||'',SB_KEY=(window.LOOPLY_CONFIG||{}).sbKey||'';
 const _h=new Map();let syncT=0;
 const hashOf=it=>[it.name,it.every,it.mode,it.nextAt,it.msg].join('|');
-const fromRow=r=>({id:r.id,cat:r.category,name:r.name,msg:r.message||'',every:r.remind_every_min,mode:r.mode,nextAt:r.next_at?Date.parse(r.next_at):null,doneAt:r.done_at?Date.parse(r.done_at):null,with:r.mode==='done',tagId:r.tags?r.tags.tag_uid:'',tagKind:r.tags?r.tags.kind:'',tagRow:r.tag_id,cloud:1});
+const fromRow=r=>({id:r.id,cat:r.category,name:r.name,msg:r.message||'',every:r.remind_every_min,mode:r.mode,nextAt:r.next_at?Date.parse(r.next_at):null,doneAt:r.done_at?Date.parse(r.done_at):null,with:r.mode==='done',tagId:r.tags?r.tags.tag_uid:'',tagKind:r.tags?r.tags.kind:'',tagCode:r.tags&&r.tags.tag_code||'',tagRow:r.tag_id,cloud:1});
 function cloudInit(){
   if(!SB_URL||!SB_KEY||!window.supabase||!supabase.createClient){CL.state='off';return}
   try{sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'looply.sb'}})}catch(e){CL.state='off';sb=null;return}
@@ -516,18 +516,18 @@ function cloudInit(){
     return fetch(SB_URL+'/auth/v1/health',{headers:{apikey:SB_KEY},signal:c.signal}).then(r=>{clearTimeout(t);return r.status<500}).catch(()=>{clearTimeout(t);return false})};
   probe().then(ok=>{
     if(!ok){CL.state='blocked';sb=null;if(R.name==='login')render();return}
-    sb.auth.getSession().then(({data})=>{SESS=data&&data.session||null;if(SESS)cloudPull();else if(!ST.localOnly&&!$('#vOnb').classList.contains('show'))nav('login',null,{replace:true})}).catch(()=>{CL.state='err'})});
+    sb.auth.getSession().then(async({data})=>{SESS=data&&data.session||null;if(PENDING_TAG()){if(SESS)await cloudPull();return handleTagLink()}if(SESS)cloudPull();else if(!ST.localOnly&&!$('#vOnb').classList.contains('show'))nav('login',null,{replace:true})}).catch(()=>{CL.state='err'})});
   sb.auth.onAuthStateChange((ev,s)=>{SESS=s||null})}
 addEventListener('load',cloudInit);
 async function cloudPull(){
   CL.state='sync';
-  try{const {data,error}=await sb.from('items').select('id,category,name,message,remind_every_min,mode,next_at,done_at,tag_id,tags(tag_uid,kind)').order('created_at',{ascending:false});
+  try{const {data,error}=await sb.from('items').select('id,category,name,message,remind_every_min,mode,next_at,done_at,tag_id,tags(tag_uid,kind,tag_code)').order('created_at',{ascending:false});
     if(error)throw error;
     const loc=ST.items.filter(i=>!i.cloud);ST.items=data.map(fromRow).concat(loc);ST.items.forEach(i=>_h.set(i.id,hashOf(i)));CL.state='in';save();render()}
   catch(e){CL.state='err';CL.err=String(e&&e.message||e);toast('ดึงข้อมูลจากบัญชีไม่สำเร็จ')}}
 async function cloudCreate(it){
-  const tg=await sb.rpc('claim_tap',{p_code:it.tagId});
-  if(tg.error){const m=String(tg.error.message||'');if(/code_used/.test(m))return 'used';if(/code_invalid/.test(m))return 'invalid';throw tg.error}
+  const tg=await sb.rpc('claim_tap',{p_code:it.tagId,p_tag_code:it.tagCode||null});
+  if(tg.error){const m=String(tg.error.message||'');if(/code_mismatch/.test(m))return 'mismatch';if(/code_used/.test(m))return 'used';if(/code_invalid/.test(m))return 'invalid';throw tg.error}
   tg.data={id:tg.data};
   const r=await sb.from('items').insert({tag_id:tg.data.id,category:it.cat,name:it.name,message:it.msg||null,remind_every_min:it.every}).select('id').single();
   if(r.error){await sb.from('tags').delete().eq('id',tg.data.id);throw r.error}
@@ -555,15 +555,32 @@ async function doAuth(kind){
     if(!res.data.session){er.style.color='#127A47';er.textContent='ส่งอีเมลยืนยันแล้ว ยืนยันแล้วกลับมากดเข้าสู่ระบบนะ';return}
     SESS=res.data.session;ST.localOnly=false;
     for(const it of ST.items.filter(i=>!i.cloud&&i.tagId)){try{await cloudCreate(it)}catch(e){}}
-    await cloudPull();R.stack=[];R.name='home';R.arg=null;render();toast('เข้าสู่ระบบแล้ว')
+    await cloudPull();R.stack=[];R.name='home';R.arg=null;render();toast('เข้าสู่ระบบแล้ว');if(PENDING_TAG())handleTagLink()
   }catch(e){er.style.color='';er.textContent=authMsg(e)}
   finally{btns.forEach(b=>b.setAttribute('aria-disabled','false'))}}
 async function doLogout(){if(!armed($('[data-act=logout]'),'แตะอีกครั้งเพื่อออก'))return;try{await sb.auth.signOut()}catch(e){}SESS=null;ST.items=[];ST.localOnly=false;_h.clear();save();R.stack=[];nav('login',null,{replace:true})}
 function cloudRow(){
   if(SESS)return `<div class="setrow"><div><b>บัญชีของคุณ</b><span style="word-break:break-all">${esc(SESS.user&&SESS.user.email||'')}</span></div><button class="btn ghost" style="min-height:44px;font-size:16px;padding:0 14px" data-act="logout">ออก</button></div>`;
   return `<div class="setrow"><div><b>บัญชี</b><span>${sb?'ยังไม่ได้เข้าสู่ระบบ':'ยังเชื่อมต่อบัญชีไม่ได้ ใช้ในเครื่องอยู่'}</span></div>${sb?'<button class="btn ghost" style="min-height:44px;font-size:16px;padding:0 14px" data-act="gologin">เข้าสู่ระบบ</button>':''}</div>`}
-S_.login=()=>`<div class="abody rise"><h1 class="ttl">เข้าสู่ระบบ</h1><p class="mut">เก็บสิ่งของและ TAP ไว้ในบัญชี ใช้ได้ทุกเครื่อง</p>${mrow('wave','มาเข้าบัญชีกันนะ')}<div class="card"><label class="lab" for="lem" style="margin-top:0">อีเมล</label><input class="inp" id="lem" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com"><label class="lab" for="lpw">รหัสผ่าน</label><input class="inp" id="lpw" type="password" autocomplete="current-password" placeholder="อย่างน้อย 8 ตัว"><p class="err" id="lerr" role="alert"></p></div><button class="lnk dim" data-act="localonly" style="margin-top:8px">ใช้ในเครื่องนี้ก่อน</button></div><div class="afoot"><button class="btn" data-act="login">เข้าสู่ระบบ</button><button class="btn ghost" data-act="signup" style="margin-top:10px">สมัครสมาชิก</button></div>`;
+S_.login=()=>`<div class="abody rise"><h1 class="ttl">เข้าสู่ระบบ</h1><p class="mut">${PENDING_TAG()?'TAP ใหม่! เข้าสู่ระบบหรือสมัครก่อน แล้วค่อยเปิดใช้งานนะ':'เก็บสิ่งของและ TAP ไว้ในบัญชี ใช้ได้ทุกเครื่อง'}</p>${mrow('wave','มาเข้าบัญชีกันนะ')}<div class="card"><label class="lab" for="lem" style="margin-top:0">อีเมล</label><input class="inp" id="lem" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com"><label class="lab" for="lpw">รหัสผ่าน</label><input class="inp" id="lpw" type="password" autocomplete="current-password" placeholder="อย่างน้อย 8 ตัว"><p class="err" id="lerr" role="alert"></p></div><button class="lnk dim" data-act="localonly" style="margin-top:8px">ใช้ในเครื่องนี้ก่อน</button></div><div class="afoot"><button class="btn" data-act="login">เข้าสู่ระบบ</button><button class="btn ghost" data-act="signup" style="margin-top:10px">สมัครสมาชิก</button></div>`;
 function startApp(){guide=ST.guide!==false;$('#guide').setAttribute('aria-pressed',guide);render()}
 
 $('#toApp').addEventListener('click',()=>{closeOnb();R.stack=[];R.name='items';R.arg=null;render();toast('เพิ่มสิ่งของแล้ว')});
 requestAnimationFrame(()=>{const p=homePt();place(p.x,p.y)});
+
+/* ---- tag links: https://<tap domain>/t/<tag code> opens here (any phone, no app needed) ---- */
+const TAG_KEY='looply.pendingTag';
+(function(){const m=location.pathname.match(/^\/t\/([A-Za-z0-9]{8})\/?$/);if(m){try{sessionStorage.setItem(TAG_KEY,m[1].toUpperCase())}catch(e){}history.replaceState(null,'','/')}})();
+function PENDING_TAG(){try{return sessionStorage.getItem(TAG_KEY)||''}catch(e){return ''}}
+function urlCodeOf(ev){try{for(const r of ev.message.records){if(r.recordType!=='url')continue;const m=new TextDecoder().decode(r.data).match(/\/t\/([A-Za-z0-9]{8})(?:[\/?#]|$)/);if(m)return m[1].toUpperCase()}}catch(e){}return ''}
+async function handleTagLink(){
+  const tc=PENDING_TAG();if(!tc||!sb)return;
+  let st='unknown',itemId=null;
+  try{const {data,error}=await sb.rpc('resolve_tag',{p_tag_code:tc});if(error)throw error;const row=Array.isArray(data)?data[0]:data;st=row&&row.status||'unknown';itemId=row&&row.item_id}
+  catch(e){toast('ตรวจ TAP ไม่สำเร็จ ลองแตะใหม่อีกครั้ง');return}
+  if(st==='unclaimed'&&!SESS){R.stack=[];nav('login',null,{replace:true});return}
+  try{sessionStorage.removeItem(TAG_KEY)}catch(e){}
+  if(st==='unclaimed'){openOnb();S.urlTag=tc;$('#codeerr').textContent='พบ TAP ใหม่แล้ว ใส่รหัสเปิดใช้งานจากการ์ดในแพ็กได้เลย';pose('joy',1400);say('TAP ใหม่! ใส่รหัสบนการ์ดเพื่อเปิดใช้งานนะ');setTimeout(()=>$('#code').focus(),300);return}
+  if(st==='mine'){const it=ST.items.find(i=>i.tagCode===tc||String(i.id)===String(itemId));if(it){R.ctx='';confirmIt(it);toast('แตะ TAP ของ'+it.name+'แล้ว');return}R.stack=[];nav('home',null,{replace:true});return}
+  R.stack=[];nav('found',st,{replace:true})}
+S_.found=st=>`<div class="abody rise"><h1 class="ttl">${st==='owned'?'ของชิ้นนี้มีเจ้าของแล้ว':'ไม่พบ TAP นี้'}</h1><p class="mut">${st==='owned'?'ขอบคุณที่ช่วยแตะนะ หน้าสำหรับติดต่อเจ้าของของจะเปิดให้ใช้เร็ว ๆ นี้':'TAP นี้อาจยังไม่ได้ลงทะเบียน ลองแตะใหม่อีกครั้ง'}</p>${mrow(st==='owned'?'joy':'think',st==='owned'?'เจ้าของต้องดีใจแน่ ๆ':'อืม… ฉันไม่รู้จัก TAP นี้')}${SESS?'':'<button class="btn ghost" data-act="gologin" style="margin-top:14px">เป็นเจ้าของ? เข้าสู่ระบบ</button>'}</div>`;
