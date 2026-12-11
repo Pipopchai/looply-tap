@@ -1,0 +1,31 @@
+# Looply Tap
+
+เว็บแอป (PWA) ของ Looply Tap แยกจากเว็บไซต์หลัก (Hub) ใช้ deploy บนโดเมนย่อย เช่น `tap.<โดเมน>`
+
+## เริ่มใช้งาน
+
+```bash
+npm install
+npm run dev        # พัฒนาในเครื่อง
+npm run build      # build สำหรับ deploy (ผลลัพธ์อยู่ใน dist/)
+npm run preview    # เปิด build ที่ http://localhost:4173
+npm run test:flow  # ทดสอบ flow หลัก (ต้องเปิด preview ไว้ก่อน)
+```
+
+## โครงสร้าง
+
+| ที่อยู่ | หน้าที่ |
+| --- | --- |
+| `index.html` | โครงหน้าจอทั้งหมด และค่า Supabase จาก env |
+| `src/main.ts` | จุดเริ่มต้น โหลด CSS และลงทะเบียน service worker (PWA) |
+| `src/styles.css` | สไตล์ทั้งหมด |
+| `public/legacy/app.js` | โค้ดหน้าจอจากต้นแบบเดิม (กำลังย้ายเป็นโมดูล TypeScript ใน `src/` ทีละส่วน) |
+| `public/img`, `public/fonts` | รูปน้องลูป สิ่งของ และฟอนต์ |
+| `public/icons` | ไอคอนแอปสำหรับติดตั้งบนหน้าจอโฮม |
+| `tests/` | Supabase mock และ Playwright flow test |
+| `netlify.toml` | ตั้งค่า deploy และให้ลิงก์ `/t/<รหัส>` เปิดแอปได้ |
+
+## Environment
+
+ค่า `VITE_SUPABASE_URL` และ `VITE_SUPABASE_KEY` (publishable key เท่านั้น) อยู่ใน `.env.development` และ `.env.production`
+ตอนนี้ทั้งคู่ชี้ไปที่โปรเจกต์ `looply-dev` ต้องเปลี่ยน `.env.production` เป็นโปรเจกต์ production ก่อนเปิดขาย
