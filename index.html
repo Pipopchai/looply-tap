@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2A2260">
+<meta name="description" content="Looply Tap แตะแล้วไม่ลืมของ และได้ของคืนเมื่อทำหาย">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<title>Looply Tap</title>
+<script>window.LOOPLY_CONFIG={sbUrl:'%VITE_SUPABASE_URL%',sbKey:'%VITE_SUPABASE_KEY%'}</script>
+<script type="module" src="/src/main.ts"></script>
+</head>
+<body>
+
+<div class="app" id="app">
+  <div class="splash" id="splash" role="img" aria-label="Looply">
+    <div class="sp-in">
+      <div class="sp-logo"><span class="rg"></span><span class="rg"></span><span class="rg"></span><img class="big" src="/img/logobig.webp" alt=""></div>
+      <img class="sp-word" src="/img/logowhite.webp" alt="">
+      <div class="sp-bar"><i></i></div>
+      <div class="sp-txt">กำลังเข้าสู่ Looply</div>
+    </div>
+  </div>
+  <div class="view" id="vOnb">
+  <header class="head">
+    <button class="back" id="back" aria-label="ย้อนกลับ" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <img class="logo" src="/img/applogo.webp" alt="LOOPLY">
+    <button class="back" id="guide" aria-pressed="true" aria-label="น้องลูปช่วยอธิบาย เปิดอยู่" title="น้องลูปช่วยอธิบาย"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M8 10h8M8 13h5" class="ln"/></svg></button>
+  </header>
+  <div class="prog" id="prog" aria-label="ความคืบหน้า">
+    <div class="segs"><i></i><i></i><i></i></div>
+    <p id="plabel">ขั้นตอน 1 จาก 3 · เชื่อม TAP</p>
+  </div>
+
+  <div class="stg" id="stg">
+  <main class="main" id="main">
+    <!-- 1 -->
+    <section class="step on" id="s1" aria-labelledby="h1a">
+      <h1 id="h1a">แตะ <em>TAP</em><br>เพื่อเริ่มต้น</h1>
+      <p class="sub">แตะสติกเกอร์ที่ด้านหลังมือถือ เราจะตรวจสอบก่อนผูกกับสิ่งของ</p>
+      <div class="card">
+        <div class="hero" id="hero" data-tip="แตะแท็กกับด้านหลังมือถือเบา ๆ ค้างไว้ประมาณหนึ่งวินาทีนะ">
+          <div class="scn" id="scn" aria-hidden="true"><div class="sc3"><div class="ph3" id="ph3"><div class="phb"></div><div class="pshn" id="pshn"></div><div class="glw"><i class="core" id="core"></i><i class="rng" id="r1"></i><i class="rng b" id="r2"></i><i class="rng" id="r3"></i></div><div class="spk" id="spk"></div><div class="tgw" id="tgw"><i class="tsh" id="tsh"></i><i class="tg" id="tg"></i></div><div class="chk" id="chk"><i><svg viewBox="0 0 34 34" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18l7 7 13-14"/></svg></i></div></div></div></div>
+          <div class="cap2"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12a10 10 0 0 1 4-8M8.5 12a5.5 5.5 0 0 1 2.2-4.4M12 12h.01M19 12a10 10 0 0 0-4-8M15.5 12a5.5 5.5 0 0 0-2.2-4.4"/></svg></i>วางสติกเกอร์ชิดด้านหลังเครื่อง</div>
+        </div>
+        <div class="or">หรือใช้รหัสบนการ์ด</div>
+        <label class="lab" for="code" style="margin-top:6px">รหัสเปิดใช้งาน</label>
+        <div class="row2" data-tip="ไม่มีมือถือ NFC ก็ได้ รหัส 8 ตัวอยู่หลังการ์ดในกล่อง">
+          <input class="inp code" id="code" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="9" placeholder="XXXX-XXXX" aria-describedby="codeerr">
+          <button class="btn ghost" id="codego" style="min-height:52px;padding:0 16px;font-size:16px">ตรวจสอบ</button>
+        </div>
+        <p class="err" id="codeerr" role="alert"></p>
+      </div>
+    </section>
+
+    <!-- 2 -->
+    <section class="step" id="s2" aria-labelledby="h2a">
+      <span class="chipok"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>ตรวจสอบ TAP แล้ว <span id="tagid"></span></span>
+      <h1 id="h2a">TAP นี้จะ<br>ติดกับ<em>อะไร</em></h1>
+      <div class="card">
+        <div role="radiogroup" aria-label="หมวดสิ่งของ" class="grid" id="cats" data-tip="เลือกหมวกที่ใกล้เคียงที่สุด เปลี่ยนภายหลังได้"></div>
+        <label class="lab" for="iname">ชื่อสิ่งของ</label>
+        <input data-tip="ตั้งชื่อให้จำง่าย คนที่เจอจะเห็นชื่อนี้" class="inp" id="iname" maxlength="30" placeholder="เช่น ขวดน้ำของฉัน" autocomplete="off">
+        <label class="lab">รูปสิ่งของ (ไม่บังคับ)</label>
+        <div class="photo" data-tip="ใส่รูปจริงได้ ผู้พบจะจำของได้เร็วขึ้น แต่ไม่ใส่ก็ได้">
+          <div class="thumb" id="thumb"><img id="thumbimg" alt="" src="/img/tag.webp"></div>
+          <div style="flex:1">
+            <label data-say="เลือกรูปจากเครื่อง หรือเปิดกล้องถ่ายใหม่ได้เลย" class="btn ghost" style="display:grid;place-items:center;min-height:48px;font-size:16px;cursor:pointer">
+              ถ่ายหรือเลือกรูป<input type="file" id="file" accept="image/*" hidden>
+            </label>
+            <p class="hint" style="margin-top:6px">ถ้ายังไม่มี เราใช้ภาพหมวดแทนให้</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 -->
+    <section class="step" id="s3" aria-labelledby="h3a">
+      <h1 id="h3a">คนที่เจอ<br>จะเห็น<em>อะไร</em></h1>
+      <p class="sub">เลือกเองได้ว่าจะบอกอะไร ข้อมูลส่วนตัวของคุณไม่แสดงถ้าไม่เปิด</p>
+      <div class="card">
+        <label class="lab" for="msg" style="margin-top:0">ข้อความถึงผู้พบ</label>
+        <textarea data-tip="ข้อความนี้คนที่เจอของจะอ่านเป็นอย่างแรก แก้ให้เป็นสไตล์คุณได้" class="inp" id="msg" maxlength="120"></textarea>
+        <div class="tog" data-tip="ปิดเบอร์ไว้ได้ ผู้พบยังส่งข้อความหาคุณผ่านแอปได้">
+          <div><b>แสดงเบอร์โทร</b><span>ปิดไว้ก่อน เปิดภายหลังได้</span></div>
+          <button class="sw" id="phsw" role="switch" aria-checked="false" aria-label="แสดงเบอร์โทร"></button>
+        </div>
+        <div id="phwrap" hidden>
+          <label class="lab" for="phone">เบอร์โทร</label>
+          <input class="inp" id="phone" inputmode="tel" autocomplete="tel" placeholder="08x-xxx-xxxx">
+        </div>
+      </div>
+      <p class="cap">ตัวอย่างหน้าที่ผู้พบเห็น</p>
+      <div class="pv" id="pv" data-tip="นี่คือหน้าที่คนเจอเห็นจริง ๆ ลองอ่านดูว่าเข้าใจง่ายไหม"></div>
+    </section>
+
+    <!-- done -->
+    <section class="step" id="s4" aria-labelledby="h4a">
+      <div class="doneArea">
+        <span class="puff" id="puff1" style="left:calc(16% - 19px);top:27px"></span>
+        <img class="stk t" id="dtag" src="/img/tag.webp" alt="">
+        <img class="stk i" id="ditem" src="" alt="">
+      </div>
+      <h1 id="h4a" style="text-align:center">ผูก TAP แล้ว</h1>
+      <p class="sub" id="donesub" style="text-align:center"></p>
+      <div class="acts">
+        <button class="btn" id="again">เพิ่มของชิ้นต่อไป</button>
+        <button class="btn ghost" id="toApp">ไปที่สิ่งของของฉัน</button>
+        <button class="btn ghost" id="seeview" data-say="เดี๋ยวฉันพาไปดูว่าคนที่เจอของเห็นอะไร">ดูหน้าที่ผู้พบเห็น</button>
+      </div>
+    </section>
+  </main>
+  </div>
+  <div class="roam" id="roam">
+    <div class="fig" id="fig"><i class="sh"></i><div class="jmp" id="jmp"><div class="spr" id="spr"></div></div><button class="hit" id="mas" aria-label="น้องลูป กดเพื่อทักทาย"></button><span class="zzz" aria-hidden="true">z z</span></div>
+    <p class="bubble" id="bubble" aria-hidden="true"></p>
+    <div class="fx" id="fx"></div>
+  </div>
+  <p class="sr" id="sr" role="status" aria-live="polite"></p>
+
+  <footer class="foot" id="foot">
+    <button class="btn" id="cta">เริ่มสแกน TAP</button>
+    <small id="ctahint"></small>
+  </footer>
+
+  <div class="scan" id="scan"><span class="ring"></span><span class="ring"></span><img src="/img/tag.webp" alt=""><p id="scantxt">พบ TAP แล้ว</p><button class="x2" id="scanx">ยกเลิก</button></div>
+  <div class="sheetbg" id="sbg"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-label="หน้าที่ผู้พบเห็น">
+    <div class="top"><h2>หน้าที่ผู้พบเห็น</h2><button class="x" id="sx" aria-label="ปิด"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="pv" id="pv2"></div>
+  </div>
+  </div>
+  <div class="view" id="vApp" aria-live="off">
+    <header class="ahead">
+      <button class="avatar" id="aL" aria-label="โปรไฟล์">พ</button>
+      <img class="logo" src="/img/applogo.webp" alt="LOOPLY">
+      <button class="ib" id="aMenu" aria-label="เมนู"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </header>
+    <div id="scr"></div>
+  </div>
+  <div class="dim" id="aDim"></div>
+  <aside class="drawer" id="drawer" aria-label="เมนู" aria-hidden="true">
+    <div class="dtop"><span class="avatar" id="dAv">พ</span><div><b id="dName">คุณพี</b><span>บัญชีของฉัน</span></div><button class="ib" id="dClose" aria-label="ปิดเมนู"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <nav id="dNav"></nav>
+    <div class="dmas"><span class="say">พกแล้วไม่ลืมแน่นอน!</span><div class="mas" data-pose="wink" role="button" tabindex="0" aria-label="น้องลูป"><img src="/img/s_wink.webp" alt=""><img class="b" src="/img/s_relax.webp" alt=""></div></div>
+  </aside>
+  <div class="notif" id="notif" role="alert"></div>
+  <div class="tg" id="tg" role="status"></div>
+
+</div>
+<script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/legacy/app.js"></script>
+</body>
+</html>
