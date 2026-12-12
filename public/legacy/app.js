@@ -44,7 +44,7 @@ function stopFrames(){clearInterval(frameT);roam.classList.remove('walk');if(!ho
 /* speech: typewriter text with mouth shapes */
 const seg=window.Intl&&Intl.Segmenter?new Intl.Segmenter('th',{granularity:'grapheme'}):null;
 const MOUTH=['soft','talk','idle','loud','talk','soft'];let mi=0;
-function say(t,o={}){
+function say(t,o={}){if(inHole){sr.textContent=t;return}
   const tok=++speakTok;sr.textContent=t;clearTimeout(hideT);clearInterval(typeT);clearInterval(mouthT);bubble.classList.remove('off');side();
   if(o.instant||RM){bubble.textContent=t;scheduleHide(t);return}
   const g=seg?[...seg.segment(t)].map(x=>x.segment):[...t];let i=0;bubble.textContent='';
@@ -76,26 +76,26 @@ async function celebrate(t){pose('ant',260);await sleep(260);hop(64);pose('jump'
 
 /* going places: walk to what was pressed, react, come back */
 async function goBase(){
-  const t=++task;busy=false;const dock=$('#main').scrollTop>100&&S.step!==4;P.docked=dock;fig.classList.toggle('dock',dock);P.home=!dock;
+  if(inHole)return;const t=++task;busy=false;const dock=$('#main').scrollTop>100&&S.step!==4;P.docked=dock;fig.classList.toggle('dock',dock);P.home=!dock;
   const p=dock?dockPt():homePt();await walkTo(p.x,p.y);if(t!==task)return;if(!hold)show(base);if(dock)scheduleHide('')
 }
 async function visitPt(x,y,pz,text,stay=1500){
-  const t=++task;busy=true;P.home=false;P.docked=false;fig.classList.remove('dock');
+  if(inHole)return;const t=++task;busy=true;P.home=false;P.docked=false;fig.classList.remove('dock');
   await walkTo(x,y);if(t!==task)return;pose(pz,stay);if(text)say(text);await sleep(stay);if(t!==task)return;goBase()
 }
 const lane=()=>({x:A().width-72,y:rel($('#foot')).t-2});
 function spot(el){el.classList.remove('spot');void el.offsetWidth;el.classList.add('spot');setTimeout(()=>el.classList.remove('spot'),3600)}
 function visit(el,pz,text,stay=1500){const p=lane();spot(el);return visitPt(p.x,p.y,pz,text,stay)}
-function wake(){lastAct=Date.now();if(sleeping){sleeping=false;base='idle';roam.classList.remove('sleepy');hold=false;show('idle');hop(18);say('อ๊ะ ตื่นแล้ว! ไปต่อกันเลย')}}
+function wake(){lastAct=Date.now();if(sleeping&&!inHole){sleeping=false;base='idle';roam.classList.remove('sleepy');hold=false;show('idle');hop(18);say('อ๊ะ ตื่นแล้ว! ไปต่อกันเลย')}}
 addEventListener('pointerdown',wake);addEventListener('keydown',wake);addEventListener('pointermove',()=>{lastAct=Date.now()},{passive:true});
 $('#mas').addEventListener('click',()=>{wake();giggle();pose('wink',1000);burst(4,'heart');buzz();say(POKE[pk++%POKE.length])});
 const POKE=['จั๊กจี้นะ!','ฮิ ๆ มีอะไรให้ช่วยไหม','เก็บของให้ดี เดี๋ยวฉันช่วยดูเอง','แตะ TAP แล้วไปต่อกันเลย'];let pk=0;
 setInterval(()=>{
-  if(!sleeping&&Date.now()-lastAct>25000&&!busy&&!$('#scan').classList.contains('on')){sleeping=true;base='relax';roam.classList.add('sleepy');pose('relax');say('ง่วงจัง… แตะฉันเมื่อพร้อมนะ')}
+  if(!inHole&&!sleeping&&Date.now()-lastAct>25000&&!busy&&!$('#scan').classList.contains('on')){sleeping=true;base='relax';roam.classList.add('sleepy');pose('relax');say('ง่วงจัง… แตะฉันเมื่อพร้อมนะ')}
 },3000);
 (function blinkLoop(){setTimeout(()=>{if(cur==='idle'&&!hold&&!roam.classList.contains('walk')&&!sleeping){show('relax');setTimeout(()=>{if(cur==='relax'&&base==='idle')show('idle')},140)}blinkLoop()},2800+Math.random()*3200)})();
 setInterval(async()=>{ // idle stroll
-  if(sleeping||busy||P.docked||!P.home||Date.now()-lastAct<9000||document.hidden)return;
+  if(inHole||sleeping||busy||P.docked||!P.home||Date.now()-lastAct<9000||document.hidden)return;
   const t=++task;busy=true;const h=homePt();await walkTo(h.x+60+Math.random()*80,h.y);if(t!==task)return;pose('doubt',900);await sleep(1100);if(t!==task)return;goBase()
 },11000);
 addEventListener('resize',()=>{const p=P.docked?dockPt():homePt();place(p.x,p.y)});
@@ -121,7 +121,7 @@ function validate2(){
   cta.setAttribute('aria-disabled',ok?'false':'true');
   $('#ctahint').textContent=ok?'':(S.cat?'ใส่ชื่อสิ่งของก่อน':'เลือกหมวกก่อน');
 }
-$('#back').addEventListener('click',()=>S.step===1?closeOnb():go(S.step-1));
+$('#back').addEventListener('click',()=>{closeOnb();R.stack=[];R.name='home';R.arg=null;render()});
 $('#cta').addEventListener('click',()=>{
   if(S.step===1)return scanNFC();
   if(S.step===2){if($('#cta').getAttribute('aria-disabled')==='true'){pose('oh',1300);shake();say(S.cat?'ตั้งชื่อให้หน่อยนะ':'เลือกหมวกก่อนนะ');return}go(3)}
@@ -240,7 +240,34 @@ addEventListener('keydown',e=>{if(e.key==='Escape')sheet(false)});
 
 /* guide: walk to the thing being explained, once each */
 let guide=true,lastTip=0;const told=new Set();
-$('#guide').addEventListener('click',e=>{guide=!guide;const b=e.currentTarget;b.setAttribute('aria-pressed',guide);b.setAttribute('aria-label','น้องลูปช่วยอธิบาย '+(guide?'เปิดอยู่':'ปิดอยู่'));say(guide?'โอเค! ฉันจะคอยอธิบายให้นะ':'ได้เลย ฉันจะเงียบ ๆ แล้ว',{instant:true});if(guide)tryTip(600);else goBase()});
+$('#guide').addEventListener('click',()=>setGuide(!guide));
+$('#hole').addEventListener('click',()=>{if(!guide)setGuide(true)});
+/* turning the mascot off sends her into a glowing hole; on brings her back out */
+let inHole=false;const hole=$('#hole');
+function holeAt(){const d=dockPt(),p={x:d.x-4,y:d.y-16};hole.style.left=p.x+'px';hole.style.top=(p.y+2)+'px';return p}
+function guideBtn(){const b=$('#guide');b.setAttribute('aria-pressed',guide);b.setAttribute('aria-label',guide?'ปิดน้องลูป (ตอนนี้เปิดอยู่)':'เปิดน้องลูป (ตอนนี้ปิดอยู่)')}
+function setGuide(on,quiet){guide=on;ST.guide=on;save();guideBtn();if(on)leaveHole(quiet);else enterHole(quiet)}
+async function enterHole(quiet){
+  if(inHole)return;inHole=true;const t=++task;busy=true;clearTimeout(hideT);bubble.classList.add('off');
+  const p=holeAt();
+  if(quiet||RM){place(p.x,p.y);roam.classList.add('inhole','gone');hole.className='hole rest';sr.textContent='ปิดน้องลูปแล้ว';return}
+  pose('doubt',600);hole.className='hole on beam';await sleep(300);if(t!==task)return;
+  P.home=false;P.docked=false;fig.classList.remove('dock');await walkTo(p.x,p.y);if(t!==task)return;
+  roam.classList.add('inhole');pose('wave',600);
+  const an=jmp.animate([{transform:'translateY(0) scale(1,1)'},{transform:'translateY(-18px) scale(.95,1.08)',offset:.3},{transform:'translateY(150px) scale(.9,1.05)'}],{duration:700,easing:'cubic-bezier(.5,0,.8,.4)',fill:'forwards'});
+  await an.finished.catch(()=>{});if(t!==task)return;
+  roam.classList.add('gone');an.cancel();hole.className='hole on';await sleep(250);hole.className='hole rest';sr.textContent='ปิดน้องลูปแล้ว แตะหลุมเพื่อเรียกกลับมา'}
+async function leaveHole(quiet){
+  if(!inHole){if(!quiet)say('โอเค! ฉันจะคอยอธิบายให้นะ',{instant:true});return}
+  inHole=false;const t=++task;busy=true;const p=holeAt();place(p.x,p.y);
+  if(quiet||RM){roam.classList.remove('inhole','gone');hole.className='hole';busy=false;goBase();return}
+  hole.className='hole on beam';await sleep(380);if(t!==task)return;
+  jmp.style.transform='translateY(150px)';roam.classList.remove('gone');pose('jump',900);
+  const an=jmp.animate([{transform:'translateY(150px) scale(.9,1.1)'},{transform:'translateY(-46px) scale(.94,1.1)',offset:.55},{transform:'translateY(0) scale(1.1,.88)',offset:.85},{transform:'translateY(0) scale(1,1)'}],{duration:760,easing:'cubic-bezier(.2,.8,.3,1)'});
+  setTimeout(()=>roam.classList.remove('inhole'),420);
+  await an.finished.catch(()=>{});jmp.style.transform='';roam.classList.remove('inhole');if(t!==task)return;
+  burst(16,'conf');pose('wink',1300);say('ฉันกลับมาช่วยแล้ว!',{instant:true});hole.className='hole on';
+  await sleep(700);hole.className='hole';await sleep(900);if(t!==task)return;busy=false;goBase()}
 async function explain(el,text){
   const t=++task;busy=true;P.home=false;P.docked=false;fig.classList.remove('dock');lastTip=Date.now();
   const p=lane();spot(el);await walkTo(p.x,p.y);if(t!==task)return;pose('wave',800);say(text);await sleep(Math.max(2800,text.length*75));if(t!==task)return;goBase()
@@ -259,7 +286,6 @@ document.addEventListener('click',e=>{ // explain what a pressed button does
   const el=e.target.closest('[data-say]');if(!el||!guide||busy&&false)return;
   const t=el.dataset.say;visit(el,'wave',t,Math.max(2200,t.length*70))
 },true);
-$('#back').addEventListener('click',()=>{if(guide)setTimeout(()=>say('ย้อนกลับมาแล้ว ข้อมูลที่กรอกไว้ยังอยู่นะ'),500)});
 $('#again').addEventListener('click',()=>{told.clear();if(guide)setTimeout(()=>say('มาเชื่อม TAP ใบต่อไปกัน'),500)});
 /* dock the mascot when the page scrolls, bring her home at the top */
 let scT=0;$('#main').addEventListener('scroll',()=>{clearTimeout(scT);scT=setTimeout(()=>{if(busy||sleeping)return;const el=guide&&nextTip();if(el&&Date.now()-lastTip>4500){tryTip(0);return}const want=$('#main').scrollTop>100&&S.step!==4;if(want!==P.docked)goBase()},420)},{passive:true});
@@ -279,7 +305,7 @@ function setT(t){const w=2*Math.PI*t/T;
  let slap=1;if(t>1.5&&t<2.1){const p=(t-1.5)/.6;slap=1+.16*Math.sin(p*Math.PI*2.2)*Math.exp(-p*3.2)}
  const sc=lerp(home.sc,hit.sc,k)*slap,op=t<.25?clamp(t/.25):(t>3.8?clamp(1-(t-3.8)/.2):1);
  const tw=g('tgw');tw.style.transform=`translate3d(${x}px,${y}px,${z}px) rotate(${rot}deg) scale(${sc})`;tw.style.opacity=op;
- g('tg').style.filter=`blur(${bl}px) drop-shadow(0 ${8+z*.05}px ${10+z*.06}px rgba(10,0,60,.45))`;
+ g('tgs').style.filter=`blur(${bl}px) drop-shadow(0 ${8+z*.05}px ${10+z*.06}px rgba(10,0,60,.45))`;
  const sh=g('tsh');sh.style.opacity=clamp(1-z/220)*.9*op;sh.style.transform=`translate(${6+z*.12}px,${8+z*.12}px) scale(${1+z/160})`;
  const rs=(id,d)=>{const p=clamp((t-1.5-d)/1.5),e=1-Math.pow(1-p,2.2),el=g(id);el.style.opacity=p>0&&p<1?(1-p)*.95:0;el.style.transform=`scale(${.35+e*2.6})`;el.style.borderWidth=(5*(1-p)+1)+'px'};rs('r1',0);rs('r2',.22);rs('r3',.44);
  const cp=clamp((t-1.5)/.9),core=g('core');core.style.opacity=t>1.5&&t<3.15?(1-cp)*.9:0;core.style.transform=`scale(${.5+cp*1.4})`;
@@ -432,7 +458,7 @@ function render(){
   const f=S_[R.name];scr.innerHTML=f?f(R.arg):S_.home();
   const hd=$('#aL');const isRoot=['home','login'].includes(R.name);
   if(isRoot){hd.className='avatar';hd.innerHTML=ini();hd.setAttribute('aria-label','โปรไฟล์')}
-  else{hd.className='ib';hd.innerHTML=`<svg viewBox="0 0 24 24">${IC.back}</svg>`;hd.setAttribute('aria-label','ย้อนกลับ')}
+  else{hd.className='ib';hd.innerHTML=`<svg viewBox="0 0 24 24">${IC.back}</svg>`;hd.setAttribute('aria-label','กลับหน้าหลัก')}
   $('#dName').textContent=ST.user;$('#dAv').textContent=ini();
   const cur={home:'home',items:'items',item:'items',reminders:'reminders',account:'account',check:'home',tap:'home',wrong:'home',checkdone:'home'}[R.name];
   $('#dNav').innerHTML=[['home','home','หน้าแรก'],['items','bag','สิ่งของของฉัน'],['reminders','bell','การเตือนของฉัน'],['add','plus','เพิ่ม TAP'],['account','gear','บัญชีและการตั้งค่า']].concat(ST.role==='admin'?[['admin','nfc','เครื่องมือทีมงาน: เขียนแท็ก']]:[]).map(([k,i,t])=>`<button class="mi ${k===cur?'cur':''}" data-menu="${k}">${ic(i)} ${t}</button>`).join('');
@@ -494,7 +520,7 @@ scr.addEventListener('click',e=>{
    case 'home2':R.stack=[];R.name='home';render();break;
    case 'rtog':if(it){if(it.mode==='on'){it.mode='idle'}else{it.mode='on';it.nextAt=Date.now()+it.every*60000;askPerm()}save();render()}break;
    case 'perm':askPerm(true);break;
-   case 'gtog':ST.guide=!ST.guide;guide=ST.guide;$('#guide').setAttribute('aria-pressed',guide);save();render();break;
+   case 'gtog':setGuide(!ST.guide,true);render();break;
    case 'login':doAuth('login');break;
    case 'signup':doSignup();break;
    case 'gosignup':nav('signup');break;
@@ -505,7 +531,7 @@ scr.addEventListener('click',e=>{
   }});
 function armed(b,t){if(b.dataset.arm){return true}b.dataset.arm=1;b.dataset.old=b.textContent;b.textContent=t;setTimeout(()=>{if(b.isConnected&&b.dataset.arm){delete b.dataset.arm;b.textContent=b.dataset.old}},3000);return false}
 function askPerm(force){try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission().then(()=>{if(R.name==='account')render()})}catch(e){}}
-$('#aL').addEventListener('click',()=>{if(R.name==='home')nav('account');else back()});
+$('#aL').addEventListener('click',()=>{if(R.name==='home')nav('account');else{R.stack=[];R.name='home';R.arg=null;render()}});
 /* drawer */
 const dr=$('#drawer'),dm=$('#aDim');
 function drawer(on){dr.classList.toggle('on',on);dm.classList.toggle('on',on);dr.setAttribute('aria-hidden',!on)}
@@ -578,7 +604,7 @@ function cloudRow(){
   if(SESS)return `<div class="setrow"><div><b>บัญชีของคุณ</b><span style="word-break:break-all">${esc(SESS.user&&SESS.user.email||'')}</span></div><button class="btn ghost" style="min-height:44px;font-size:16px;padding:0 14px" data-act="logout">ออก</button></div>`;
   return `<div class="setrow"><div><b>บัญชี</b><span>${sb?'ยังไม่ได้เข้าสู่ระบบ':'ยังเชื่อมต่อบัญชีไม่ได้ ใช้ในเครื่องอยู่'}</span></div>${sb?'<button class="btn ghost" style="min-height:44px;font-size:16px;padding:0 14px" data-act="gologin">เข้าสู่ระบบ</button>':''}</div>`}
 S_.login=()=>`<div class="abody rise"><h1 class="ttl">เข้าสู่ระบบ</h1><p class="mut">${PENDING_TAG()?'TAP ใหม่! เข้าสู่ระบบหรือสมัครก่อน แล้วค่อยเปิดใช้งานนะ':'เก็บสิ่งของและ TAP ไว้ในบัญชี ใช้ได้ทุกเครื่อง'}</p>${mrow('wave','มาเข้าบัญชีกันนะ')}<div class="card"><label class="lab" for="lem" style="margin-top:0">อีเมล</label><input class="inp" id="lem" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com"><label class="lab" for="lpw">รหัสผ่าน</label><input class="inp" id="lpw" type="password" autocomplete="current-password" placeholder="อย่างน้อย 8 ตัว"><p class="err" id="lerr" role="alert"></p></div>${CL.state==='blocked'||CL.state==='off'?'<p class="err" role="alert">ยังเชื่อมต่อระบบบัญชีไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองเปิดใหม่อีกครั้ง</p>':''}</div><div class="afoot"><button class="btn" data-act="login">เข้าสู่ระบบ</button><button class="btn ghost" data-act="gosignup" style="margin-top:10px">ยังไม่มีบัญชี? สมัครสมาชิก</button></div>`;
-function startApp(){guide=ST.guide!==false;$('#guide').setAttribute('aria-pressed',guide);render()}
+function startApp(){guide=ST.guide!==false;guideBtn();if(!guide)enterHole(true);render()}
 
 $('#toApp').addEventListener('click',()=>{closeOnb();R.stack=[];R.name='items';R.arg=null;render();toast('เพิ่มสิ่งของแล้ว')});
 requestAnimationFrame(()=>{const p=homePt();place(p.x,p.y)});

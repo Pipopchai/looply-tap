@@ -28,7 +28,7 @@ button{cursor:pointer}
 .back{width:44px;height:44px;border:1px solid rgba(255,255,255,.95);border-radius:50%;background:rgba(255,255,255,.7);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 8px 18px -8px rgba(70,50,190,.35);display:grid;place-items:center;color:var(--ink)}
 .back[hidden]{display:grid;visibility:hidden}
 #guide[aria-pressed="true"]{background:var(--a1);color:#fff;border-color:transparent}
-#guide[aria-pressed="false"] .ln{display:none}
+#guide .soff{display:none}#guide[aria-pressed="false"] .son{display:none}#guide[aria-pressed="false"] .soff{display:inline}
 #guide[aria-pressed="false"]{color:var(--ink2)}
 .logo{height:46px;width:auto;display:block;filter:drop-shadow(0 6px 10px rgba(80,60,200,.35))}
 .sp{width:44px}
@@ -118,7 +118,7 @@ textarea.inp{padding:12px 14px;min-height:96px;line-height:1.5;resize:none}
 .rng.b{border-color:#FF6FC8;box-shadow:0 0 22px #ff9ad9,inset 0 0 22px #ffc4ea}
 .core{position:absolute;left:-120px;top:-120px;width:240px;height:240px;border-radius:50%;background:radial-gradient(#fff,#b9a6ff66 45%,transparent 70%);opacity:0}
 .tsh{position:absolute;left:-60px;top:-50px;width:120px;height:120px;border-radius:50%;background:radial-gradient(#10003f99,transparent 70%)}
-.tg{position:absolute;left:-62px;top:-63px;width:124px;height:125px;background:url(/img/tag.webp) 0 0/100% 100%}
+.tgs{position:absolute;left:-62px;top:-63px;width:124px;height:125px;background:url(/img/tag.webp) 0 0/100% 100%}
 .chk i{position:absolute;left:-30px;top:-150px;width:60px;height:60px;border-radius:50%;background:linear-gradient(160deg,#6dffb0,#12c46c);box-shadow:0 8px 0 #0a7d45,0 0 30px #5dffa8aa,inset 0 3px 0 #bfffe0;display:grid;place-items:center}
 .chk svg{width:34px;height:34px}
 .spk b{position:absolute;width:9px;height:9px;border-radius:50%;left:-4px;top:-4px;background:#fff;box-shadow:0 0 0 2px #8A6CFF,0 0 12px #b9a6ff}
@@ -539,3 +539,15 @@ body,.mb,.mut,.hint,.sub,input,textarea,.row .tx small,.setrow span,.waitc span,
 .consent a{color:var(--ink);font-weight:600;text-underline-offset:3px}
 .gb>div:first-child{position:relative;z-index:2}
 #aL[hidden],#aMenu[hidden]{display:grid;visibility:hidden;pointer-events:none}
+
+/* mascot hide-out: a glowing hole she dives into when turned off */
+.hole{position:absolute;left:0;top:0;width:110px;height:34px;margin:-17px 0 0 -55px;z-index:29;border:0;padding:0;background:none;opacity:0;transform:scale(.2);transition:opacity .35s,transform .45s cubic-bezier(.3,1.5,.5,1);pointer-events:none;-webkit-tap-highlight-color:transparent}
+.hole .hb{position:absolute;inset:0;border-radius:50%;background:radial-gradient(closest-side,#2A1670 0%,#5B3BD6 58%,#B9A2FF 82%,transparent 100%);box-shadow:0 0 0 3px rgba(255,255,255,.85),0 0 22px 6px rgba(160,120,255,.75)}
+.hole .hr{position:absolute;left:8%;right:8%;bottom:50%;height:90px;background:linear-gradient(to top,rgba(190,160,255,.55),transparent);filter:blur(4px);opacity:0;transition:opacity .4s;border-radius:40% 40% 0 0}
+.hole.on{opacity:1;transform:scale(1)}
+.hole.on.beam .hr{opacity:1}
+.hole.rest{opacity:1;transform:scale(.62);pointer-events:auto;cursor:pointer;animation:hpulse 2.4s ease-in-out infinite}
+@keyframes hpulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.25)}}
+.roam.inhole .fig{clip-path:inset(-400px -80px 4px -80px)}
+.roam.gone{display:none}
+@media (prefers-reduced-motion:reduce){.hole.rest{animation:none}}
