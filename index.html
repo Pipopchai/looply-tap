@@ -23,9 +23,9 @@
   </div>
   <div class="view" id="vOnb">
   <header class="head">
-    <button class="back" id="back" aria-label="ย้อนกลับ" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="back" id="back" aria-label="กลับหน้าหลัก" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
     <img class="logo" src="/img/applogo.webp" alt="LOOPLY">
-    <button class="back" id="guide" aria-pressed="true" aria-label="น้องลูปช่วยอธิบาย เปิดอยู่" title="น้องลูปช่วยอธิบาย"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M8 10h8M8 13h5" class="ln"/></svg></button>
+    <button class="back" id="guide" aria-pressed="true" aria-label="ปิดน้องลูป (ตอนนี้เปิดอยู่)" title="เปิด/ปิดน้องลูป"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" fill-opacity=".18"/><g class="son"><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18.3 6.5a7.5 7.5 0 0 1 0 11"/></g><g class="soff"><path d="M16 9.5l5 5M21 9.5l-5 5"/></g></svg></button>
   </header>
   <div class="prog" id="prog" aria-label="ความคืบหน้า">
     <div class="segs"><i></i><i></i><i></i></div>
@@ -40,7 +40,7 @@
       <p class="sub">แตะสติกเกอร์ที่ด้านหลังมือถือ เราจะตรวจสอบก่อนผูกกับสิ่งของ</p>
       <div class="card">
         <div class="hero" id="hero" data-tip="แตะแท็กกับด้านหลังมือถือเบา ๆ ค้างไว้ประมาณหนึ่งวินาทีนะ">
-          <div class="scn" id="scn" aria-hidden="true"><div class="sc3"><div class="ph3" id="ph3"><div class="phb"></div><div class="pshn" id="pshn"></div><div class="glw"><i class="core" id="core"></i><i class="rng" id="r1"></i><i class="rng b" id="r2"></i><i class="rng" id="r3"></i></div><div class="spk" id="spk"></div><div class="tgw" id="tgw"><i class="tsh" id="tsh"></i><i class="tg" id="tg"></i></div><div class="chk" id="chk"><i><svg viewBox="0 0 34 34" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18l7 7 13-14"/></svg></i></div></div></div></div>
+          <div class="scn" id="scn" aria-hidden="true"><div class="sc3"><div class="ph3" id="ph3"><div class="phb"></div><div class="pshn" id="pshn"></div><div class="glw"><i class="core" id="core"></i><i class="rng" id="r1"></i><i class="rng b" id="r2"></i><i class="rng" id="r3"></i></div><div class="spk" id="spk"></div><div class="tgw" id="tgw"><i class="tsh" id="tsh"></i><i class="tgs" id="tgs"></i></div><div class="chk" id="chk"><i><svg viewBox="0 0 34 34" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18l7 7 13-14"/></svg></i></div></div></div></div>
           <div class="cap2"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12a10 10 0 0 1 4-8M8.5 12a5.5 5.5 0 0 1 2.2-4.4M12 12h.01M19 12a10 10 0 0 0-4-8M15.5 12a5.5 5.5 0 0 0-2.2-4.4"/></svg></i>วางสติกเกอร์ชิดด้านหลังเครื่อง</div>
         </div>
         <div class="or">หรือใช้รหัสบนการ์ด</div>
@@ -111,6 +111,7 @@
     </section>
   </main>
   </div>
+  <button class="hole" id="hole" aria-label="เรียกน้องลูปกลับมา" tabindex="-1"><i class="hb"></i><i class="hr"></i></button>
   <div class="roam" id="roam">
     <div class="fig" id="fig"><i class="sh"></i><div class="jmp" id="jmp"><div class="spr" id="spr"></div></div><button class="hit" id="mas" aria-label="น้องลูป กดเพื่อทักทาย"></button><span class="zzz" aria-hidden="true">z z</span></div>
     <p class="bubble" id="bubble" aria-hidden="true"></p>
