@@ -8,7 +8,7 @@ const S={step:1,tag:'',cat:null,name:'',photo:null,msg:'',showPhone:false,phone:
 const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(16)}catch(e){}};
 
 /* ---------- mascot: a roaming character with real pose art ---------- */
-const SP={w0:'/img/s_w0.webp',w1:'/img/s_w1.webp',w2:'/img/s_w2.webp',w3:'/img/s_w3.webp',w4:'/img/s_w4.webp',w5:'/img/s_w5.webp',w6:'/img/s_w6.webp',w7:'/img/s_w7.webp',idle:'/img/s_idle.webp',soft:'/img/s_soft.webp',talk:'/img/s_talk.webp',loud:'/img/s_loud.webp',oh:'/img/s_oh.webp',doubt:'/img/s_doubt.webp',joy:'/img/s_joy.webp',relax:'/img/s_relax.webp',wink:'/img/s_wink.webp',worry:'/img/s_worry.webp',sad:'/img/s_sad.webp',angry:'/img/s_angry.webp',whisper:'/img/s_whisper.webp',rest:'/img/s_rest.webp',wave:'/img/s_wave.webp',ant:'/img/s_ant.webp',jump:'/img/s_jump.webp',land:'/img/s_land.webp',nfc:'/img/s_nfc.webp'};
+const SP={blink:'/img/s_blink.webp',dive1:'/img/s_dive1.webp',dive2:'/img/s_dive2.webp',pop:'/img/s_pop.webp',cheer:'/img/s_cheer.webp',w0:'/img/s_w0.webp',w1:'/img/s_w1.webp',w2:'/img/s_w2.webp',w3:'/img/s_w3.webp',w4:'/img/s_w4.webp',w5:'/img/s_w5.webp',w6:'/img/s_w6.webp',w7:'/img/s_w7.webp',idle:'/img/s_idle.webp',soft:'/img/s_soft.webp',talk:'/img/s_talk.webp',loud:'/img/s_loud.webp',oh:'/img/s_oh.webp',doubt:'/img/s_doubt.webp',joy:'/img/s_joy.webp',relax:'/img/s_relax.webp',wink:'/img/s_wink.webp',worry:'/img/s_worry.webp',sad:'/img/s_sad.webp',angry:'/img/s_angry.webp',whisper:'/img/s_whisper.webp',rest:'/img/s_rest.webp',wave:'/img/s_wave.webp',ant:'/img/s_ant.webp',jump:'/img/s_jump.webp',land:'/img/s_land.webp',nfc:'/img/s_nfc.webp'};
 const app=$('#app'),roam=$('#roam'),fig=$('#fig'),jmp=$('#jmp'),spr=$('#spr'),bubble=$('#bubble'),fx=$('#fx'),sr=$('#sr'),stg=$('#stg');
 const IM={};Object.keys(SP).forEach(k=>{const i=new Image();i.src=SP[k];i.alt='';spr.appendChild(i);IM[k]=i});
 let cur='idle',base='idle',tmpT=0,hold=false,busy=false,lastAct=Date.now(),task=0,walkTok=0,frameT=0,speakTok=0,typeT=0,mouthT=0,hideT=0,sleeping=false;
@@ -93,7 +93,7 @@ const POKE=['จั๊กจี้นะ!','ฮิ ๆ มีอะไรให�
 setInterval(()=>{
   if(!inHole&&!sleeping&&Date.now()-lastAct>25000&&!busy&&!$('#scan').classList.contains('on')){sleeping=true;base='relax';roam.classList.add('sleepy');pose('relax');say('ง่วงจัง… แตะฉันเมื่อพร้อมนะ')}
 },3000);
-(function blinkLoop(){setTimeout(()=>{if(cur==='idle'&&!hold&&!roam.classList.contains('walk')&&!sleeping){show('relax');setTimeout(()=>{if(cur==='relax'&&base==='idle')show('idle')},140)}blinkLoop()},2800+Math.random()*3200)})();
+(function blinkLoop(){setTimeout(()=>{if(cur==='idle'&&!hold&&!roam.classList.contains('walk')&&!sleeping){show('blink');setTimeout(()=>{if(cur==='blink'&&base==='idle')show('idle')},140)}blinkLoop()},2800+Math.random()*3200)})();
 setInterval(async()=>{ // idle stroll
   if(inHole||sleeping||busy||P.docked||!P.home||Date.now()-lastAct<9000||document.hidden)return;
   const t=++task;busy=true;const h=homePt();await walkTo(h.x+60+Math.random()*80,h.y);if(t!==task)return;pose('doubt',900);await sleep(1100);if(t!==task)return;goBase()
@@ -253,8 +253,9 @@ async function enterHole(quiet){
   if(quiet||RM){place(p.x,p.y);roam.classList.add('inhole','gone');hole.className='hole rest';sr.textContent='ปิดน้องลูปแล้ว';return}
   pose('doubt',600);hole.className='hole on beam';await sleep(300);if(t!==task)return;
   P.home=false;P.docked=false;fig.classList.remove('dock');await walkTo(p.x,p.y);if(t!==task)return;
-  roam.classList.add('inhole');pose('wave',600);
-  const an=jmp.animate([{transform:'translateY(0) scale(1,1)'},{transform:'translateY(-18px) scale(.95,1.08)',offset:.3},{transform:'translateY(150px) scale(.9,1.05)'}],{duration:700,easing:'cubic-bezier(.5,0,.8,.4)',fill:'forwards'});
+  pose('dive1',2000);await new Promise(r=>{const h=jmp.animate([{transform:'translate(0,0)'},{transform:'translate(8px,-22px)',offset:.5},{transform:'translate(14px,0)'}],{duration:420,easing:'ease-out'});h.onfinish=h.oncancel=r});if(t!==task)return;
+  roam.classList.add('inhole');pose('dive2',2000);
+  const an=jmp.animate([{transform:'translate(14px,0)'},{transform:'translate(14px,-6px)',offset:.15},{transform:'translate(14px,150px)'}],{duration:700,easing:'cubic-bezier(.5,0,.9,.5)',fill:'forwards'});
   await an.finished.catch(()=>{});if(t!==task)return;
   roam.classList.add('gone');an.cancel();hole.className='hole on';await sleep(250);hole.className='hole rest';sr.textContent='ปิดน้องลูปแล้ว แตะหลุมเพื่อเรียกกลับมา'}
 async function leaveHole(quiet){
@@ -262,11 +263,11 @@ async function leaveHole(quiet){
   inHole=false;const t=++task;busy=true;const p=holeAt();place(p.x,p.y);
   if(quiet||RM){roam.classList.remove('inhole','gone');hole.className='hole';busy=false;goBase();return}
   hole.className='hole on beam';await sleep(380);if(t!==task)return;
-  jmp.style.transform='translateY(150px)';roam.classList.remove('gone');pose('jump',900);
+  jmp.style.transform='translateY(150px)';roam.classList.remove('gone');pose('pop',900);
   const an=jmp.animate([{transform:'translateY(150px) scale(.9,1.1)'},{transform:'translateY(-46px) scale(.94,1.1)',offset:.55},{transform:'translateY(0) scale(1.1,.88)',offset:.85},{transform:'translateY(0) scale(1,1)'}],{duration:760,easing:'cubic-bezier(.2,.8,.3,1)'});
   setTimeout(()=>roam.classList.remove('inhole'),420);
   await an.finished.catch(()=>{});jmp.style.transform='';roam.classList.remove('inhole');if(t!==task)return;
-  burst(16,'conf');pose('wink',1300);say('ฉันกลับมาช่วยแล้ว!',{instant:true});hole.className='hole on';
+  burst(16,'conf');pose('cheer',1500);hop(16);say('ฉันกลับมาช่วยแล้ว!',{instant:true});hole.className='hole on';
   await sleep(700);hole.className='hole';await sleep(900);if(t!==task)return;busy=false;goBase()}
 async function explain(el,text){
   const t=++task;busy=true;P.home=false;P.docked=false;fig.classList.remove('dock');lastTip=Date.now();
@@ -361,8 +362,8 @@ const buzz2=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}};
 let toastT=0;function toast(t){const e=$('#tg');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)}
 /* ---- mascot row ---- */
 let masN=0;
-const LIVE_POSES=['idle','relax','wave','wink','joy','soft','w0','w1','w2','w3','w4','w5','w6','w7'];
-const masHTML=(pose,cls='')=>cls.includes('live')?`<div class="mas ${cls}" data-pose="${pose}" role="button" tabindex="0" aria-label="น้องลูป กดเพื่อฟังคำแนะนำ">${LIVE_POSES.map(p=>`<img data-p="${p}" class="${p==='idle'?'on':''}" src="${SP[p]}" alt="">`).join('')}</div>`:`<div class="mas ${cls}" data-pose="${pose}" role="button" tabindex="0" aria-label="น้องลูป กดเพื่อฟังคำแนะนำ"><img src="${SP[pose]||SP.idle}" alt=""></div>`;
+const LIVE_POSES=['idle','blink','joy','w0','w1','w2','w3','w4','w5','w6','w7','dive1','dive2','pop','cheer'];
+const masHTML=(pose,cls='')=>cls.includes('live')?`<div class="mas ${cls}${ST.guide===false?' hid':''}" data-pose="${pose}" role="button" tabindex="0" aria-label="${ST.guide===false?'เรียกน้องลูปกลับมา':'น้องลูป กดเพื่อฟังคำแนะนำ'}"><i class="mhole"></i>${LIVE_POSES.map(p=>`<img data-p="${p}" class="${p==='idle'?'on':''}" src="${SP[p]}" alt="">`).join('')}</div>`:`<div class="mas ${cls}" data-pose="${pose}" role="button" tabindex="0" aria-label="น้องลูป กดเพื่อฟังคำแนะนำ"><img src="${SP[pose]||SP.idle}" alt=""></div>`;
 function mrow(pose,text){return `<div class="mrow">${masHTML(pose)}<p class="mb">${text}</p></div>`}
 const masB=p=>masHTML(p,'big'),masX=p=>masHTML(p,'xl');
 const TIPS={
@@ -384,15 +385,27 @@ const rr=(a,b)=>a+Math.random()*(b-a);
 const masHappy=()=>{},masTalk=()=>{},masHop=()=>{},masWave=()=>{};
 function livePose(m,p){const t=m.querySelector('img[data-p="'+p+'"]');if(!t)return;m.querySelectorAll('img.on').forEach(i=>i.classList.remove('on'));t.classList.add('on');m._p=p}
 function liveHold(m,p,ms){if(m._hold)return;m._hold=1;livePose(m,p);setTimeout(()=>{m._hold=0;livePose(m,'idle')},ms)}
-(function liveLoop(){setTimeout(()=>{document.querySelectorAll('#scr .mas.live').forEach(m=>{if(m._hold)return;livePose(m,'relax');setTimeout(()=>{if(!m._hold)livePose(m,'idle')},140)});liveLoop()},2800+Math.random()*3200)})();
+(function liveLoop(){setTimeout(()=>{document.querySelectorAll('#scr .mas.live:not(.hid)').forEach(m=>{if(m._hold)return;livePose(m,'blink');setTimeout(()=>{if(!m._hold)livePose(m,'idle')},140)});liveLoop()},2600+Math.random()*3000)})();
 /* home mascot takes a short stroll using the side-view walk cycle */
 async function liveStroll(m){if(RM||m._hold||!m.isConnected)return;m._hold=1;const dist=Math.min(90,Math.max(50,m.getBoundingClientRect().left-24));
   let f=0;const ft=setInterval(()=>livePose(m,'w'+(f++%8)),100);
   const leg=(from,to,dir)=>new Promise(r=>{m.style.scale=dir<0?'-1 1':'1 1';const an=m.animate([{translate:from+'px 0'},{translate:to+'px 0'}],{duration:Math.abs(to-from)/.09,easing:'linear',fill:'forwards'});an.onfinish=an.oncancel=r});
   await leg(0,-dist,-1);clearInterval(ft);livePose(m,'idle');m.style.scale='-1 1';await sleep(900);if(!m.isConnected)return;
   f=0;const ft2=setInterval(()=>livePose(m,'w'+(f++%8)),100);await leg(-dist,0,1);clearInterval(ft2);m.getAnimations().forEach(a=>{if(a.effect&&a.effect.getKeyframes().some(k=>k.translate))a.cancel()});m.style.scale='';livePose(m,'idle');m._hold=0}
-(function liveAct(){setTimeout(()=>{document.querySelectorAll('#scr .mas.live').forEach(m=>{if(m._hold)return;if(m.classList.contains('big')&&Math.random()<.5)return liveStroll(m);const p=['wave','wink','soft'][Math.floor(Math.random()*3)];m.classList.remove('hop');void m.offsetWidth;if(p==='wave')m.classList.add('hop');liveHold(m,p,p==='wave'?1700:1200)});liveAct()},7000+Math.random()*5000)})();
-document.addEventListener('click',e=>{const m=e.target.closest('#scr .mas.live');if(!m)return;m.classList.remove('hop');void m.offsetWidth;m.classList.add('hop');liveHold(m,'joy',1300)});
+(function liveAct(){setTimeout(()=>{document.querySelectorAll('#scr .mas.live.big:not(.hid)').forEach(m=>{if(!m._hold&&Math.random()<.6)liveStroll(m)});liveAct()},8000+Math.random()*6000)})();
+/* home mascot hides in / pops out of her hole (storyboard poses) */
+function imgsAnim(m,kf,o){return Promise.all([...m.querySelectorAll('img')].map(i=>i.animate(kf,o).finished.catch(()=>{})))}
+let homeGuide=null;function homeMascotSync(){const m=document.querySelector('#scr .mas.live.big');const g=ST.guide!==false;if(!m){return}if(homeGuide===true&&!g){m.classList.remove('hid');setTimeout(()=>liveHide(m),450)}else if(homeGuide===false&&g){m.classList.add('hid');setTimeout(()=>liveShow(m),450)}homeGuide=g}
+async function liveHide(m){if(m._hold)return;m._hold=1;if(RM){m.classList.add('hid');m._hold=0;return}
+  m.classList.add('holeon');livePose(m,'dive1');await m.animate([{translate:'0 0'},{translate:'6px -14px',offset:.5},{translate:'10px 0'}],{duration:420,easing:'ease-out'}).finished.catch(()=>{});
+  livePose(m,'dive2');m.classList.add('sink');await imgsAnim(m,[{translate:'0 0'},{translate:'0 -4%',offset:.15},{translate:'0 100%'}],{duration:650,easing:'cubic-bezier(.5,0,.9,.5)',fill:'forwards'});
+  m.getAnimations({subtree:true}).forEach(a=>{if(a.effect&&a.effect.getKeyframes().some(k=>k.translate))a.cancel()});m.classList.remove('sink','holeon');m.classList.add('hid');livePose(m,'idle');m.setAttribute('aria-label','เรียกน้องลูปกลับมา');m._hold=0}
+async function liveShow(m){if(m._hold)return;m._hold=1;m.classList.remove('hid');m.setAttribute('aria-label','น้องลูป กดเพื่อฟังคำแนะนำ');if(RM){m._hold=0;return}
+  m.classList.add('holeon','sink');livePose(m,'pop');
+  await imgsAnim(m,[{translate:'0 90%'},{translate:'0 -16%',offset:.6},{translate:'0 0'}],{duration:620,easing:'cubic-bezier(.2,.8,.3,1)'});
+  m.classList.remove('sink');livePose(m,'cheer');await m.animate([{translate:'0 0'},{translate:'0 -14px',offset:.4},{translate:'0 0'}],{duration:500,easing:'ease-out'}).finished.catch(()=>{});
+  await sleep(900);m.classList.remove('holeon');livePose(m,'idle');m._hold=0}
+document.addEventListener('click',e=>{const m=e.target.closest('#scr .mas.live');if(!m)return;if(m.classList.contains('hid')){setGuide(true,true);liveShow(m);return}if(m._hold)return;m.classList.remove('hop');void m.offsetWidth;m.classList.add('hop');liveHold(m,'joy',1300)});
 function bubbleOf(m){return m.parentElement.querySelector(':scope>.mb')||(m.closest('.gb')&&m.closest('.gb').nextElementSibling)||(m.nextElementSibling&&m.nextElementSibling.classList&&m.nextElementSibling.classList.contains('mb')?m.nextElementSibling:null)||(m.parentElement.nextElementSibling&&m.parentElement.nextElementSibling.classList.contains('mb')?m.parentElement.nextElementSibling:null)}
 let tipI=0;
 function masTip(m){const bb=bubbleOf(m);if(!bb)return;const t=TIPS[tipKey()]||TIPS.home;tipI=(tipI+1)%t.length;bb.textContent=t[tipI];bb.classList.remove("swp");void bb.offsetWidth;bb.classList.add("swp");masTalk(m,1400)}
@@ -464,6 +477,7 @@ function render(){
   $('#dNav').innerHTML=[['home','home','หน้าแรก'],['items','bag','สิ่งของของฉัน'],['reminders','bell','การเตือนของฉัน'],['add','plus','เพิ่ม TAP'],['account','gear','บัญชีและการตั้งค่า']].concat(ST.role==='admin'?[['admin','nfc','เครื่องมือทีมงาน: เขียนแท็ก']]:[]).map(([k,i,t])=>`<button class="mi ${k===cur?'cur':''}" data-menu="${k}">${ic(i)} ${t}</button>`).join('');
   if(R.name==='item'){const it=byId(R.arg);if(it&&it.mode==='idle')initGauge(it);if(it&&it.mode==='on')tickRing()}
   if(R.name==='items'){const q=$('#q');q&&q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();$('#ig').innerHTML=ST.items.filter(i=>i.name.toLowerCase().includes(v)||(NAMES[i.cat]||'').includes(v)).map(tile).join('')||`<p class="mut" style="grid-column:1/3;text-align:center;padding:20px">ไม่พบสิ่งของ</p>`})}
+  if(R.name==='home')homeMascotSync();
   if(R.name==='tap')startNFC(byId(R.arg));
   decorate();
 }
