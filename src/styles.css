@@ -551,3 +551,13 @@ body,.mb,.mut,.hint,.sub,input,textarea,.row .tx small,.setrow span,.waitc span,
 .roam.inhole .fig{clip-path:inset(-400px -80px 4px -80px)}
 .roam.gone{display:none}
 @media (prefers-reduced-motion:reduce){.hole.rest{animation:none}}
+
+/* home mascot: breathe on the wrapper so swapping frames never restarts motion (no jitter) */
+.mas.live img.on{animation:none}
+.mas.live{animation:breathe2 4.6s ease-in-out infinite}
+.mas.live .mhole{position:absolute;left:50%;bottom:2px;width:78%;height:22%;translate:-50% 50%;border-radius:50%;background:radial-gradient(closest-side,#2A1670 0%,#5B3BD6 58%,#B9A2FF 82%,transparent 100%);box-shadow:0 0 0 3px rgba(255,255,255,.85),0 0 20px 6px rgba(160,120,255,.7);opacity:0;scale:.2;transition:opacity .3s,scale .4s cubic-bezier(.3,1.5,.5,1);pointer-events:none}
+.mas.live.holeon .mhole,.mas.live.hid .mhole{opacity:1;scale:1}
+.mas.live.hid{animation:none}
+.mas.live.hid .mhole{scale:.7;animation:hpulse 2.4s ease-in-out infinite}
+.mas.live.hid img{opacity:0!important}
+.mas.live.sink{clip-path:inset(-200px -80px 0 -80px)}
