@@ -130,7 +130,7 @@ function go(n){
   $('#prog').style.visibility=n===4?'hidden':'visible';
   const cta=$('#cta');
   if(n===1){cta.textContent='เริ่มสแกน TAP';say('สวัสดี! ฉันน้องลูป แตะ TAP ที่หลังมือถือได้เลย');$('#ctahint').textContent=HAS_NFC?'แตะแล้วเครื่องจะอ่านรหัสจากสติกเกอร์จริง':'เครื่องนี้อ่าน NFC บนเว็บไม่ได้ ใช้รหัสบนการ์ดแทน'}
-  if(n===2){cta.textContent='ถัดไป';say('ติด TAP ไว้กับอะไรดีนะ เลือกหมวกเลย');validate2()}
+  if(n===2){cta.textContent='ถัดไป';say('ติด TAP ไว้กับอะไรดีนะ เลือกหมวดเลย');validate2()}
   if(n===3){cta.textContent='บันทึกและผูก TAP';$('#ctahint').textContent='';say('บอกคนที่เจอสั้น ๆ ก็พอ ส่วนเบอร์โทรไม่ต้องเปิดก็ได้');paintPv();cta.setAttribute('aria-disabled','false')}
   if(n===4){$('#foot').style.display='none'}else $('#foot').style.display='';
   hop(20);goBase();tryTip(1700);
@@ -138,12 +138,12 @@ function go(n){
 function validate2(){
   const ok=!!S.cat&&S.name.trim().length>0;const cta=$('#cta');
   cta.setAttribute('aria-disabled',ok?'false':'true');
-  $('#ctahint').textContent=ok?'':(S.cat?'ใส่ชื่อสิ่งของก่อน':'เลือกหมวกก่อน');
+  $('#ctahint').textContent=ok?'':(S.cat?'ใส่ชื่อสิ่งของก่อน':'เลือกหมวดก่อน');
 }
 $('#back').addEventListener('click',()=>{closeOnb();R.stack=[];R.name='home';R.arg=null;render()});
 $('#cta').addEventListener('click',()=>{
   if(S.step===1)return scanNFC();
-  if(S.step===2){if($('#cta').getAttribute('aria-disabled')==='true'){pose('oh',1300);shake();say(S.cat?'ตั้งชื่อให้หน่อยนะ':'เลือกหมวกก่อนนะ');return}go(3)}
+  if(S.step===2){if($('#cta').getAttribute('aria-disabled')==='true'){pose('oh',1300);shake();say(S.cat?'ตั้งชื่อให้หน่อยนะ':'เลือกหมวดก่อนนะ');return}go(3)}
   else if(S.step===3)finish();
 });
 
@@ -333,7 +333,7 @@ function setT(t){const w=2*Math.PI*t/T;
  let slap=1;if(t>1.5&&t<2.1){const p=(t-1.5)/.6;slap=1+.16*Math.sin(p*Math.PI*2.2)*Math.exp(-p*3.2)}
  const sc=lerp(home.sc,hit.sc,k)*slap,op=t<.25?clamp(t/.25):(t>3.8?clamp(1-(t-3.8)/.2):1);
  const tw=g('tgw');tw.style.transform=`translate3d(${x}px,${y}px,${z}px) rotate(${rot}deg) scale(${sc})`;tw.style.opacity=op;
- g('tgs').style.filter=`blur(${bl}px) drop-shadow(0 ${8+z*.05}px ${10+z*.06}px rgba(10,0,60,.45))`;
+ /* no CSS filter here: iOS Safari paints a filtered layer inside a 3D scene as a white box */
  const sh=g('tsh');sh.style.opacity=clamp(1-z/220)*.9*op;sh.style.transform=`translate(${6+z*.12}px,${8+z*.12}px) scale(${1+z/160})`;
  const rs=(id,d)=>{const p=clamp((t-1.5-d)/1.5),e=1-Math.pow(1-p,2.2),el=g(id);el.style.opacity=p>0&&p<1?(1-p)*.95:0;el.style.transform=`scale(${.35+e*2.6})`;el.style.borderWidth=(5*(1-p)+1)+'px'};rs('r1',0);rs('r2',.22);rs('r3',.44);
  const cp=clamp((t-1.5)/.9),core=g('core');core.style.opacity=t>1.5&&t<3.15?(1-cp)*.9:0;core.style.transform=`scale(${.5+cp*1.4})`;
@@ -389,8 +389,9 @@ const buzz2=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}};
 let toastT=0;function toast(t){const e=$('#tg');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)}
 /* ---- mascot row ---- */
 let masN=0;
-const LIVE_POSES=['idle','blink','joy','w0','w1','w2','w3','w4','w5','w6','w7'];
-const masHTML=(pose,cls='')=>cls.includes('live')?`<div class="mas ${cls}${ST.guide===false?' hid':''}" data-pose="${pose}" role="button" tabindex="0" aria-label="${ST.guide===false?'เรียกน้องลูปกลับมา':'น้องลูป กดเพื่อฟังคำแนะนำ'}">${LIVE_POSES.map(p=>`<img data-p="${p}" class="${p==='idle'?'on':''}" src="${SP[p]}" alt="">`).join('')}</div>`:`<div class="mas ${cls}" data-pose="${pose}" role="button" tabindex="0" aria-label="น้องลูป กดเพื่อฟังคำแนะนำ"><img src="${SP[pose]||SP.idle}" alt=""></div>`;
+const LIVE_POSES=['idle','blink','joy','wave','ant','jump','land','w0','w1','w2','w3','w4','w5','w6','w7'];
+const masHTML=(pose,cls='')=>{const big=cls.includes('big'),off=big&&ST.guide===false,ps=LIVE_POSES.includes(pose)?LIVE_POSES:[...LIVE_POSES,pose];
+  return `<div class="mas live ${cls.replace('live','').trim()}${off?' hid':''}" data-pose="${pose}" role="button" tabindex="0" aria-label="${off?'เรียกน้องลูปกลับมา':'น้องลูป กดเพื่อฟังคำแนะนำ'}">${ps.map(p=>`<img data-p="${p}" class="${p==='idle'?'on':''}" src="${SP[p]||SP.idle}" alt="" loading="eager">`).join('')}</div>`};
 function mrow(pose,text){return `<div class="mrow">${masHTML(pose)}<p class="mb">${text}</p></div>`}
 const masB=p=>masHTML(p,'big'),masX=p=>masHTML(p,'xl');
 const TIPS={
@@ -412,14 +413,31 @@ const rr=(a,b)=>a+Math.random()*(b-a);
 const masHappy=()=>{},masTalk=()=>{},masHop=()=>{},masWave=()=>{};
 function livePose(m,p){const t=m.querySelector('img[data-p="'+p+'"]');if(!t)return;m.querySelectorAll('img.on').forEach(i=>i.classList.remove('on'));t.classList.add('on');m._p=p}
 function liveHold(m,p,ms){if(m._hold)return;m._hold=1;livePose(m,p);setTimeout(()=>{m._hold=0;livePose(m,'idle')},ms)}
-(function liveLoop(){setTimeout(()=>{document.querySelectorAll('#scr .mas.live:not(.hid)').forEach(m=>{if(m._hold)return;livePose(m,'blink');setTimeout(()=>{if(!m._hold)livePose(m,'idle')},140)});liveLoop()},2600+Math.random()*3000)})();
-/* home mascot takes a short stroll using the side-view walk cycle */
-async function liveStroll(m){if(RM||m._hold||!m.isConnected)return;m._hold=1;const dist=Math.min(90,Math.max(50,m.getBoundingClientRect().left-24));
-  let f=0;const ft=setInterval(()=>livePose(m,'w'+(f++%8)),100);
-  const leg=(from,to,dir)=>new Promise(r=>{m.style.scale=dir<0?'-1 1':'1 1';const an=m.animate([{translate:from+'px 0'},{translate:to+'px 0'}],{duration:Math.abs(to-from)/.09,easing:'linear',fill:'forwards'});an.onfinish=an.oncancel=r});
-  await leg(0,-dist,-1);clearInterval(ft);livePose(m,'idle');m.style.scale='-1 1';await sleep(900);if(!m.isConnected)return;
-  f=0;const ft2=setInterval(()=>livePose(m,'w'+(f++%8)),100);await leg(-dist,0,1);clearInterval(ft2);m.getAnimations().forEach(a=>{if(a.effect&&a.effect.getKeyframes().some(k=>k.translate))a.cancel()});m.style.scale='';livePose(m,'idle');m._hold=0}
-(function liveAct(){setTimeout(()=>{document.querySelectorAll('#scr .mas.live.big:not(.hid)').forEach(m=>{if(!m._hold&&Math.random()<.6)liveStroll(m)});liveAct()},8000+Math.random()*6000)})();
+(function liveLoop(){setTimeout(()=>{document.querySelectorAll('#scr .mas.live:not(.hid)').forEach(m=>{if(m._hold||m._p!=='idle')return;livePose(m,'blink');setTimeout(()=>{if(!m._hold&&m._p==='blink')livePose(m,'idle')},140)});liveLoop()},2400+Math.random()*2600)})();
+/* every page's mascot is alive: strolls left and right, hops, waves and jumps for joy */
+const untr=m=>m.getAnimations().forEach(a=>{if(a.effect&&a.effect.getKeyframes().some(k=>k.translate))a.cancel()});
+function roomOf(m){const ab=m.closest('.abody')||app,ar=ab.getBoundingClientRect(),mr=m.getBoundingClientRect(),cx=parseFloat(getComputedStyle(m).translate)||0;return{l:Math.max(0,mr.left-cx-ar.left-10),r:Math.max(0,ar.right-(mr.right-cx)-10)}}
+async function liveStroll(m){if(RM||m._hold||!m.isConnected)return;m._hold=1;const rm=roomOf(m);
+  const dir=rm.l>=60&&(rm.r<60||Math.random()<.5)?-1:1,dist=Math.min(dir<0?rm.l:rm.r,110,Math.max(40,(dir<0?rm.l:rm.r)*.7));
+  if(dist<24){m._hold=0;return liveHop(m)}
+  await liveWalk(m,dir*dist,dir);if(!m.isConnected)return;untr(m);m.style.translate=dir*dist+'px 0';livePose(m,'idle');m.style.scale=dir<0?'-1 1':'1 1';
+  await sleep(rr(700,1400));if(!m.isConnected)return;if(Math.random()<.5){livePose(m,'wave');await sleep(900);if(!m.isConnected)return}
+  await liveWalk(m,0,-dir);untr(m);m.style.translate='';m.style.scale='';livePose(m,'idle');m._hold=0}
+async function liveHop(m){if(RM||m._hold||!m.isConnected)return;m._hold=1;livePose(m,'joy');m.classList.remove('hop');void m.offsetWidth;m.classList.add('hop');await sleep(1100);if(m.isConnected)livePose(m,'idle');m._hold=0}
+async function liveWave(m){if(m._hold||!m.isConnected)return;m._hold=1;livePose(m,'wave');await sleep(1500);if(m.isConnected)livePose(m,'idle');m._hold=0}
+async function liveJump(m,times=1){if(RM||m._hold||!m.isConnected)return;m._hold=1;
+  for(let i=0;i<times&&m.isConnected;i++){livePose(m,'ant');await m.animate([{scale:'1 1'},{scale:'1.06 .9'}],{duration:160,easing:'ease-out',fill:'forwards'}).finished.catch(()=>{});
+    livePose(m,'jump');await m.animate([{translate:'0 0',scale:'.95 1.08'},{translate:'0 -46px',scale:'1 1',offset:.5},{translate:'0 0',scale:'1 1'}],{duration:620,easing:'cubic-bezier(.3,.7,.4,1)'}).finished.catch(()=>{});
+    livePose(m,'land');await m.animate([{scale:'1.08 .9'},{scale:'1 1'}],{duration:220,easing:'ease-out'}).finished.catch(()=>{});m.getAnimations().forEach(a=>{if(a.effect&&a.effect.getKeyframes().some(k=>k.scale))a.cancel()})}
+  if(!m.isConnected)return;livePose(m,'joy');await sleep(800);if(m.isConnected)livePose(m,'idle');m._hold=0}
+function liveCheer(m){const r=m.getBoundingClientRect(),a=app.getBoundingClientRect();for(let i=0;i<16;i++){const c=document.createElement('i');c.className='cf';c.style.left=(r.left-a.left+r.width/2)+'px';c.style.top=(r.top-a.top+r.height*.35)+'px';c.style.background=['#7A5CFF','#FF8FB1','#56D6A8','#FFC857','#6FC3FF'][i%5];app.appendChild(c);
+  const ang=Math.random()*Math.PI*2,d=rr(60,140);c.animate([{transform:'translate(0,0) rotate(0)',opacity:1},{transform:`translate(${Math.cos(ang)*d}px,${Math.sin(ang)*d-40}px) rotate(${rr(-360,360)}deg)`,opacity:0}],{duration:rr(800,1300),easing:'cubic-bezier(.2,.7,.4,1)'}).onfinish=()=>c.remove()}}
+function liveIntro(m){if(RM||!m.isConnected||m.classList.contains('hid'))return;const p=m.dataset.pose;
+  if(m.classList.contains('xl')&&p==='joy'){liveCheer(m);liveJump(m,2);return}
+  if(p==='wave'||p==='joy'){m._hold=1;livePose(m,p);setTimeout(()=>{m._hold=0;if(m.isConnected)livePose(m,'idle')},1600);return}
+  liveWave(m)}
+(function liveAct(){setTimeout(()=>{if(ST.guide!==false&&!document.hidden)document.querySelectorAll('#scr .mas.live:not(.hid)').forEach(m=>{if(m._hold)return;const x=Math.random(),cel=m.classList.contains('xl')&&m.dataset.pose==='joy';
+    if(cel)x<.6?liveJump(m):liveHop(m);else if(x<.5)liveStroll(m);else if(x<.68)liveHop(m);else if(x<.84)liveWave(m);else liveJump(m)});liveAct()},3600+Math.random()*2400)})();
 /* home mascot: walks off the right edge and peeks back in */
 let homeGuide=null;
 function homePeek(m){const host=m.closest('.gb')||m.parentElement,ab=m.closest('.abody'),k=peekEl(host,132);host.style.position='relative';
@@ -440,7 +458,7 @@ async function liveShow(m){for(let i=0;m._hold&&i<40;i++)await sleep(100);if(m._
   await peekOut(k);if(!m.isConnected)return;const ar=(m.closest('.abody')||app).getBoundingClientRect(),mr=m.getBoundingClientRect(),off=ar.right-mr.left+20;
   m.style.translate=off+'px 0';m.classList.remove('hid');await liveWalk(m,0,-1);m.getAnimations().forEach(a=>{if(a.effect&&a.effect.getKeyframes().some(x=>x.translate))a.cancel()});m.style.translate='';m.style.scale='';
   livePose(m,'joy');m.classList.remove('hop');void m.offsetWidth;m.classList.add('hop');setTimeout(()=>{livePose(m,'idle');m._hold=0},1200)}
-document.addEventListener('click',e=>{const pk=e.target.closest('#scr .peek');if(pk){const m=document.querySelector('#scr .mas.live.big');setGuide(true,true);homeGuide=true;m&&liveShow(m);return}const m=e.target.closest('#scr .mas.live');if(!m||m.classList.contains('hid'))return;if(m._hold)return;m.classList.remove('hop');void m.offsetWidth;m.classList.add('hop');liveHold(m,'joy',1300)});
+document.addEventListener('click',e=>{const pk=e.target.closest('#scr .peek');if(pk){const m=document.querySelector('#scr .mas.live.big');setGuide(true,true);homeGuide=true;m&&liveShow(m);return}const m=e.target.closest('#scr .mas.live');if(!m||m.classList.contains('hid'))return;if(m._hold)return;Math.random()<.5?liveJump(m):liveHop(m)});
 function bubbleOf(m){return m.parentElement.querySelector(':scope>.mb')||(m.closest('.gb')&&m.closest('.gb').nextElementSibling)||(m.nextElementSibling&&m.nextElementSibling.classList&&m.nextElementSibling.classList.contains('mb')?m.nextElementSibling:null)||(m.parentElement.nextElementSibling&&m.parentElement.nextElementSibling.classList.contains('mb')?m.parentElement.nextElementSibling:null)}
 let tipI=0;
 function masTip(m,speak){const bb=bubbleOf(m);if(!bb)return;const t=TIPS[tipKey()]||TIPS.home;tipI=(tipI+1)%t.length;bb.textContent=t[tipI];bb.classList.remove("swp");void bb.offsetWidth;bb.classList.add("swp");masTalk(m,1400);if(speak){document.querySelectorAll('.mb.talking').forEach(x=>x.classList.remove('talking'));const ms=voice(t[tipI],()=>bb.classList.remove('talking'));if(ms||VOICE_CLIPS[t[tipI]])bb.classList.add('talking')}}
@@ -448,10 +466,10 @@ function decorate(){
   const body=scr.querySelector('.abody');const t=TIPS[tipKey()]||TIPS.home;tipI=0;
   scr.querySelectorAll('.mas.big,.mas.xl').forEach(m=>{const host=m.closest('.gb')||m.parentElement;if(host.nextElementSibling&&host.nextElementSibling.classList.contains('mb'))return;host.insertAdjacentHTML('afterend',`<p class="mb up${m.classList.contains('xl')?' ctr':''}">${t[0]}</p>`)});
   if(body&&!scr.querySelector('.mas'))body.insertAdjacentHTML('beforeend',mrow('idle',t[0]));
-  scr.querySelectorAll('.mas').forEach((m,i)=>setTimeout(()=>{masWave(m,2300);masTalk(m,1500);if(/^(joy|wink|soft)$/.test(m.dataset.pose))masHappy(m,1500)},200+i*150))}
+  scr.querySelectorAll('.mas.live').forEach((m,i)=>setTimeout(()=>liveIntro(m),350+i*150))}
 document.addEventListener('click',e=>{const m=e.target.closest('#vApp .mas');if(!m)return;masHappy(m,1500);if(m.closest('#scr'))masTip(m,true)});
 scr.addEventListener('keydown',e=>{const m=e.target.closest('.mas');if(m&&(e.key==='Enter'||e.key===' ')){e.preventDefault();masHappy(m,1500);masTip(m,true)}});
-setInterval(()=>{if(document.hidden)return;const m=document.querySelector('#scr .mas');if(m&&!document.activeElement.closest('#scr input'))masTip(m)},15000);
+setInterval(()=>{if(document.hidden||ST.guide===false)return;const m=document.querySelector('#scr .mas.live:not(.hid)');if(m&&!document.activeElement.closest('#scr input')){masTip(m);if(!m._hold)liveWave(m)}},11000);
 
 const addBtn=()=>`<button class="btn addg" data-act="addtap" aria-label="เพิ่มสิ่งของ แตะ TAP"><span class="al a1">${ic('plus2')} เพิ่มสิ่งของ</span><span class="al a2" aria-hidden="true"><span class="tp"><img class="ph" src="/img/phone.webp" alt=""><img class="tgi" src="${IMG.tag}" alt=""><i class="rp"></i></span> แตะ TAP</span></button>`;
 const emptyCard=()=>`<div class="emp"><div class="stp"><i>1</i><div><b>ติดสติกเกอร์ TAP</b><span>ติดกับของที่ชอบลืม</span></div></div><div class="stp"><i>2</i><div><b>แตะผูกกับมือถือ</b><span>อ่านจากสติกเกอร์จริง</span></div></div><div class="stp"><i>3</i><div><b>ตั้งเวลาเตือน</b><span>ลูปช่วยดูให้ทุกวัน</span></div></div></div>`;
@@ -485,7 +503,7 @@ S_.item=id=>{const it=byId(id);if(!it){R.name='home';return S_.home()}
   const head=(sub)=>`<div class="dtl"><div class="hpic"><img src="${pic(it)}" alt=""></div><div class="hd"><h1 class="ttl">${esc(it.name)}</h1>${sub}</div></div>`;
   if(it.mode==='idle')return `<div class="abody rise">${head(`<span class="dot" style="margin-top:6px">ยังไม่เปิดเตือน</span>`)}<div class="gauge" id="gauge">${gaugeSVG(it.every)}<div class="gc"><div class="num" id="gNum"></div><div class="un" id="gUn"></div><span class="hint">ลากวงแหวนเพื่อตั้งเวลา</span></div></div><div class="pm"><button data-act="dm" aria-label="ลดเวลา">${ic('minus')}</button><span class="every">${ic('alarm')} <span id="gEv"></span></span><button data-act="dp" aria-label="เพิ่มเวลา">${ic('plus2')}</button></div>${mrow('joy',`ตั้งเวลาแล้ว อย่าลืมนำ${esc(NAMES[it.cat]||'ของ')}ไปด้วยนะ!`)}</div><div class="afoot"><button class="btn" data-act="carry" data-id="${it.id}">นำออกไปด้วย</button><small>เริ่มเตือนเมื่อเปิดใช้งาน</small><button class="lnk dim" data-act="del" data-id="${it.id}" style="margin-top:2px">ลบ ${esc(it.name)}</button></div>`;
   if(it.mode==='on')return `<div class="abody rise">${head(`<span class="dot on" style="margin-top:6px;font-family:var(--fh);font-size:19px">กำลังเตือน</span>`)}<div class="ring" id="ring"><svg viewBox="0 0 240 240"><defs><linearGradient id="gg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7A5CFF"/><stop offset="1" stop-color="#B99CFF"/></linearGradient></defs><circle class="t1" cx="120" cy="120" r="108"/><circle class="t2" id="rArc" cx="120" cy="120" r="108" stroke-dasharray="678.6" stroke-dashoffset="0"/></svg><div class="in"><span class="bell"><svg viewBox="0 0 24 24">${IC.bell}</svg></span><small>เตือนครั้งถัดไป</small><span class="tm" id="rT">--:--</span><span class="ev">ทุก ${fmtEvery(it.every)}</span><span class="left" id="rL">${ic('clock')} …</span></div></div>${mrow('idle','ลูปจะช่วยเตือนให้')}<div class="demo"><button data-act="fire" data-id="${it.id}">จำลองถึงเวลาเตือน (ตัวอย่าง)</button></div></div><div class="afoot"><button class="btn" data-act="tapnow" data-id="${it.id}">แตะ TAP เพื่อยืนยัน</button><button class="lnk" data-act="cancel" data-id="${it.id}" style="margin-top:4px">ยกเลิกการเตือนรอบนี้</button><div class="infob">${ic('info')} เปิดหน้านี้แล้วแตะ TAP ของ${esc(NAMES[it.cat]||it.name)}</div></div>`;
-  return `<div class="abody rise cen"><div class="gb" style="justify-content:flex-start"><div class="hd" style="padding:0;min-height:0;text-align:left"><h1 class="ttl">${esc(it.name)}</h1></div></div><div style="position:relative"><span class="sparkle" style="right:12%;top:10px">✦</span><span class="sparkle" style="right:6%;top:60px;animation-delay:.5s;font-size:18px">✦</span>${masX('joy')}</div><div class="okc"><svg viewBox="0 0 24 24">${IC.check}</svg></div><h2 class="ttl grn-t" style="margin-top:8px">ยืนยันหยิบแล้ว</h2><p class="mut">หยุดการเตือนรอบนี้แล้ว</p><p class="mut" style="font-size:15px;margin-top:10px">เริ่มใหม่เมื่อกดนำออกไปด้วยอีกครั้ง</p></div><div class="afoot"><button class="btn" data-go="items" data-reset="1">กลับไปสิ่งของของฉัน</button></div>`};
+  return `<div class="abody rise cen"><div class="gb" style="justify-content:flex-start"><div class="hd" style="padding:0;min-height:0;text-align:left"><h1 class="ttl">${esc(it.name)}</h1></div></div><div style="position:relative"><span class="sparkle" style="right:12%;top:10px">✦</span><span class="sparkle" style="right:6%;top:60px;animation-delay:.5s;font-size:18px">✦</span>${masX('joy')}</div><div class="okc"><svg viewBox="0 0 24 24">${IC.check}</svg></div><h2 class="ttl grn-t" style="margin-top:8px">ยืนยันหยิบแล้ว</h2><p class="mut">หยุดการเตือนรอบนี้แล้ว</p><p class="mut" style="font-size:15px;margin-top:10px">จะพกอีกรอบ ตั้งเวลาเตือนใหม่ได้เลย</p></div><div class="afoot"><button class="btn" data-act="again" data-id="${it.id}">${ic('alarm')} ตั้งเวลาเตือนใหม่</button><button class="lnk" data-go="items" data-reset="1" style="margin-top:6px;width:100%">กลับไปสิ่งของของฉัน</button></div>`};
 /* tap */
 S_.tap=id=>{const it=byId(id);if(!it)return S_.home();const nm=NAMES[it.cat]||it.name;
   return `<div class="abody rise"><h1 class="ttl">แตะ TAP ของ${esc(nm)}</h1><p class="mut">นำมือถือเข้าใกล้สติกเกอร์</p><div class="tapscene"><img class="ti" src="${pic(it)}" alt=""><svg class="nws" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="nwg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8F6BFF"/><stop offset="1" stop-color="#5A7CFF"/></linearGradient></defs><path class="w3" d="M44 14 A52 52 0 0 0 44 106"/><path class="w2" d="M66 30 A34 34 0 0 0 66 90"/><path class="w1" d="M86 44 A18 18 0 0 0 86 76"/></svg><div class="tph" aria-hidden="true"></div></div><div class="waitc"><span class="wi"><svg viewBox="0 0 24 24">${IC.nfc}</svg></span><div><b>รออ่าน TAP</b><span>ยืนยันเฉพาะ${esc(nm)}ของฉัน</span></div></div>${mrow('nfc','แตะที่สติกเกอร์ได้เลย')}<div class="demo"><button data-act="simok" data-id="${it.id}">ตัวอย่าง: แตะถูกชิ้น</button><button data-act="simbad" data-id="${it.id}">ตัวอย่าง: แตะผิดชิ้น</button></div></div><div class="afoot"><button class="btn line" data-act="backk">กลับไปก่อน</button><div class="infob">${ic('info')} การเตือนยังเปิดอยู่จนกว่าจะยืนยันสำเร็จ</div></div>`};
@@ -559,6 +577,7 @@ scr.addEventListener('click',e=>{
    case 'addtap':openOnb();break;
    case 'dm':scr._dm&&scr._dm();break;case 'dp':scr._dp&&scr._dp();break;
    case 'carry':if(it){it.mode='on';it.with=false;it.due=false;it.nextAt=Date.now()+it.every*60000;save();askPerm();toast('เริ่มเตือนทุก '+fmtEvery(it.every));render()}break;
+   case 'again':if(it){it.mode='idle';it.due=false;it.with=false;save();render();toast('เลือกเวลาเตือนรอบใหม่ได้เลย')}break;
    case 'cancel':if(it){it.mode='idle';it.due=false;save();toast('ยกเลิกการเตือนรอบนี้แล้ว');render()}break;
    case 'del':if(!armed(a,'แตะอีกครั้งเพื่อลบ'))break;cloudDelete(it);ST.items=ST.items.filter(i=>i.id!==it.id);save();R.stack=[];nav('items',null,{replace:true});break;
    case 'tapnow':R.ctx=a.dataset.ctx||R.ctx||'';nav('tap',id);break;
@@ -651,7 +670,10 @@ async function doAuth(kind){
     await cloudPull();R.stack=[];R.name='home';R.arg=null;render();toast('เข้าสู่ระบบแล้ว');if(PENDING_TAG())handleTagLink()
   }catch(e){er.style.color='';er.textContent=authMsg(e)}
   finally{btns.forEach(b=>b.setAttribute('aria-disabled','false'))}}
-async function doLogout(){if(!armed($('[data-act=logout]'),'แตะอีกครั้งเพื่อออก'))return;try{await sb.auth.signOut()}catch(e){}SESS=null;ST=seed();_h.clear();save();R.stack=[];nav('login',null,{replace:true})}
+function confirmBox(title,text,ok,cancel='ยกเลิก'){return new Promise(res=>{const prev=document.activeElement;const w=document.createElement('div');w.className='cfm';w.innerHTML=`<div class="cfm-bg"></div><div class="cfm-card" role="alertdialog" aria-modal="true" aria-labelledby="cfmT" aria-describedby="cfmD"><h2 id="cfmT">${esc(title)}</h2><p id="cfmD">${esc(text)}</p><div class="cfm-b"><button class="btn ghost" data-v="0">${esc(cancel)}</button><button class="btn danger" data-v="1">${esc(ok)}</button></div></div>`;app.appendChild(w);requestAnimationFrame(()=>w.classList.add('on'));
+  const done=v=>{w.classList.remove('on');setTimeout(()=>w.remove(),220);removeEventListener('keydown',key,true);prev&&prev.focus&&prev.focus();res(v)};const key=e=>{if(e.key==='Escape'){e.stopPropagation();done(false)}};addEventListener('keydown',key,true);
+  w.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)done(b.dataset.v==='1');else if(e.target.classList.contains('cfm-bg'))done(false)});w.querySelector('[data-v="0"]').focus()})}
+async function doLogout(){if(!await confirmBox('ออกจากบัญชี?','คุณต้องเข้าสู่ระบบอีกครั้งเพื่อดูสิ่งของและการเตือนของคุณ','ออกจากบัญชี'))return;try{await sb.auth.signOut()}catch(e){}SESS=null;ST=seed();_h.clear();save();R.stack=[];nav('login',null,{replace:true})}
 function cloudRow(){
   if(SESS)return `<div class="setrow"><div><b>บัญชีของคุณ</b><span style="word-break:break-all">${esc(SESS.user&&SESS.user.email||'')}</span></div><button class="btn ghost" style="min-height:44px;font-size:16px;padding:0 14px" data-act="logout">ออก</button></div>`;
   return `<div class="setrow"><div><b>บัญชี</b><span>${sb?'ยังไม่ได้เข้าสู่ระบบ':'ยังเชื่อมต่อบัญชีไม่ได้ ใช้ในเครื่องอยู่'}</span></div>${sb?'<button class="btn ghost" style="min-height:44px;font-size:16px;padding:0 14px" data-act="gologin">เข้าสู่ระบบ</button>':''}</div>`}
