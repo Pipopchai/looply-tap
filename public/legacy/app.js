@@ -335,7 +335,7 @@ const buzz2=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}};
 let toastT=0;function toast(t){const e=$('#tg');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)}
 /* ---- mascot row ---- */
 let masN=0;
-const LIVE_POSES=['idle','relax','wave','wink','joy','soft'];
+const LIVE_POSES=['idle','relax','wave','wink','joy','soft','w0','w1','w2','w3','w4','w5','w6','w7'];
 const masHTML=(pose,cls='')=>cls.includes('live')?`<div class="mas ${cls}" data-pose="${pose}" role="button" tabindex="0" aria-label="น้องลูป กดเพื่อฟังคำแนะนำ">${LIVE_POSES.map(p=>`<img data-p="${p}" class="${p==='idle'?'on':''}" src="${SP[p]}" alt="">`).join('')}</div>`:`<div class="mas ${cls}" data-pose="${pose}" role="button" tabindex="0" aria-label="น้องลูป กดเพื่อฟังคำแนะนำ"><img src="${SP[pose]||SP.idle}" alt=""></div>`;
 function mrow(pose,text){return `<div class="mrow">${masHTML(pose)}<p class="mb">${text}</p></div>`}
 const masB=p=>masHTML(p,'big'),masX=p=>masHTML(p,'xl');
@@ -359,7 +359,13 @@ const masHappy=()=>{},masTalk=()=>{},masHop=()=>{},masWave=()=>{};
 function livePose(m,p){const t=m.querySelector('img[data-p="'+p+'"]');if(!t)return;m.querySelectorAll('img.on').forEach(i=>i.classList.remove('on'));t.classList.add('on');m._p=p}
 function liveHold(m,p,ms){if(m._hold)return;m._hold=1;livePose(m,p);setTimeout(()=>{m._hold=0;livePose(m,'idle')},ms)}
 (function liveLoop(){setTimeout(()=>{document.querySelectorAll('#scr .mas.live').forEach(m=>{if(m._hold)return;livePose(m,'relax');setTimeout(()=>{if(!m._hold)livePose(m,'idle')},140)});liveLoop()},2800+Math.random()*3200)})();
-(function liveAct(){setTimeout(()=>{document.querySelectorAll('#scr .mas.live').forEach(m=>{if(m._hold)return;const p=['wave','wink','soft'][Math.floor(Math.random()*3)];m.classList.remove('hop');void m.offsetWidth;if(p==='wave')m.classList.add('hop');liveHold(m,p,p==='wave'?1700:1200)});liveAct()},7000+Math.random()*5000)})();
+/* home mascot takes a short stroll using the side-view walk cycle */
+async function liveStroll(m){if(RM||m._hold||!m.isConnected)return;m._hold=1;const dist=Math.min(90,Math.max(50,m.getBoundingClientRect().left-24));
+  let f=0;const ft=setInterval(()=>livePose(m,'w'+(f++%8)),100);
+  const leg=(from,to,dir)=>new Promise(r=>{m.style.scale=dir<0?'-1 1':'1 1';const an=m.animate([{translate:from+'px 0'},{translate:to+'px 0'}],{duration:Math.abs(to-from)/.09,easing:'linear',fill:'forwards'});an.onfinish=an.oncancel=r});
+  await leg(0,-dist,-1);clearInterval(ft);livePose(m,'idle');m.style.scale='-1 1';await sleep(900);if(!m.isConnected)return;
+  f=0;const ft2=setInterval(()=>livePose(m,'w'+(f++%8)),100);await leg(-dist,0,1);clearInterval(ft2);m.getAnimations().forEach(a=>{if(a.effect&&a.effect.getKeyframes().some(k=>k.translate))a.cancel()});m.style.scale='';livePose(m,'idle');m._hold=0}
+(function liveAct(){setTimeout(()=>{document.querySelectorAll('#scr .mas.live').forEach(m=>{if(m._hold)return;if(m.classList.contains('big')&&Math.random()<.5)return liveStroll(m);const p=['wave','wink','soft'][Math.floor(Math.random()*3)];m.classList.remove('hop');void m.offsetWidth;if(p==='wave')m.classList.add('hop');liveHold(m,p,p==='wave'?1700:1200)});liveAct()},7000+Math.random()*5000)})();
 document.addEventListener('click',e=>{const m=e.target.closest('#scr .mas.live');if(!m)return;m.classList.remove('hop');void m.offsetWidth;m.classList.add('hop');liveHold(m,'joy',1300)});
 function bubbleOf(m){return m.parentElement.querySelector(':scope>.mb')||(m.closest('.gb')&&m.closest('.gb').nextElementSibling)||(m.nextElementSibling&&m.nextElementSibling.classList&&m.nextElementSibling.classList.contains('mb')?m.nextElementSibling:null)||(m.parentElement.nextElementSibling&&m.parentElement.nextElementSibling.classList.contains('mb')?m.parentElement.nextElementSibling:null)}
 let tipI=0;
