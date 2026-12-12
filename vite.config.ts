@@ -5,7 +5,7 @@ import { resolve } from 'node:path'
 export default defineConfig({
   build: {
     rollupOptions: {
-      input: { main: resolve(__dirname, 'index.html'), admin: resolve(__dirname, 'admin.html') },
+      input: { main: resolve(__dirname, 'index.html'), admin: resolve(__dirname, 'admin.html'), privacy: resolve(__dirname, 'privacy.html'), terms: resolve(__dirname, 'terms.html') },
     },
   },
   plugins: [
@@ -31,7 +31,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,webp,jpg,png}'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/admin/],
+        navigateFallbackDenylist: [/^\/(admin|privacy|terms)/],
         globIgnores: ['**/admin*'],
       },
     }),
