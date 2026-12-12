@@ -31,7 +31,7 @@ await p.click('[data-act=dp]',F);await p.waitForTimeout(1600);
 console.log('every in db',await p.evaluate(()=>__DB.items[0].remind_every_min));
 // logout clears
 await p.evaluate(()=>{R.stack=[];R.name='account';render()});await p.waitForTimeout(300);await p.screenshot({path:__dirname+'/out/p2.png'});
-await p.click('[data-act=logout]',F);await p.click('[data-act=logout]',F);await p.waitForTimeout(600);console.log('after logout',await p.evaluate(()=>[R.name,!!SESS,ST.items.length]));
+await p.click('[data-act=logout]',F);await p.waitForTimeout(300);console.log('logout asks first',await p.evaluate(()=>[!!document.querySelector('.cfm.on'),!!SESS]));await p.click('.cfm [data-v="0"]',F);await p.waitForTimeout(300);console.log('cancel keeps session',await p.evaluate(()=>[!document.querySelector('.cfm'),!!SESS]));if(!(await p.evaluate(()=>!!SESS)))process.exit(1);await p.click('[data-act=logout]',F);await p.waitForTimeout(300);await p.click('.cfm [data-v="1"]',F);await p.waitForTimeout(600);console.log('after logout',await p.evaluate(()=>[R.name,!!SESS,ST.items.length]));
 // delete test: login again, pull
 await p.fill('#lem','a@b.co');await p.fill('#lpw','goodpass1');await p.click('[data-act=login]',F);await p.waitForTimeout(900);console.log('re-login items',await p.evaluate(()=>[ST.items.length,ST.items[0]&&ST.items[0].tagId,ST.items[0]&&ST.items[0].every]));
 console.log(errs);await b.close()})();
