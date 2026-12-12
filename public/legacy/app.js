@@ -244,9 +244,9 @@ $('#guide').addEventListener('click',()=>setGuide(!guide));
 $('#mas').addEventListener('click',e=>{if(inHole){e.stopImmediatePropagation();setGuide(true)}},true);
 roam.parentElement.addEventListener('click',e=>{if(e.target.closest('.peek')&&inHole)setGuide(true)});
 /* turning the mascot off: she walks off the edge of the screen and peeks back in (key pose 03); on: she walks back */
-const PEEK_IMG='/img/s_peek.webp';{const i=new Image();i.src=PEEK_IMG}
+const PEEK_IMG='/img/s_peek.webp',PEEK_BLINK='/img/s_peek_blink.webp';[PEEK_IMG,PEEK_BLINK].forEach(u=>{const i=new Image();i.src=u})
 let inHole=false;
-function peekEl(host,h){let k=host.querySelector(':scope>.peek');if(!k){k=document.createElement('button');k.type='button';k.className='peek';k.hidden=true;k.setAttribute('aria-label','เรียกน้องลูปกลับมา');k.innerHTML=`<img src="${PEEK_IMG}" alt="">`;host.appendChild(k)}k.style.height=h+'px';return k}
+function peekEl(host,h){let k=host.querySelector(':scope>.peek');if(!k){k=document.createElement('button');k.type='button';k.className='peek';k.hidden=true;k.setAttribute('aria-label','เรียกน้องลูปกลับมา');k.innerHTML=`<img src="${PEEK_IMG}" alt=""><img class="b" src="${PEEK_BLINK}" alt="">`;host.appendChild(k)}k.style.height=h+'px';return k}
 async function peekIn(k,instant){k.hidden=false;k.classList.remove('on');k.getAnimations().forEach(a=>a.cancel());
   if(instant||RM){k.style.translate='0 0';k.classList.add('on');return}
   k.style.translate='100% 0';await k.animate([{translate:'100% 0'},{translate:'40% 0',offset:.4},{translate:'52% 0',offset:.6},{translate:'0 -6px',offset:.85},{translate:'0 0'}],{duration:1300,easing:'ease-out'}).finished.catch(()=>{});
@@ -254,6 +254,7 @@ async function peekIn(k,instant){k.hidden=false;k.classList.remove('on');k.getAn
 async function peekOut(k,instant){if(k.hidden)return;k.classList.remove('on');k.getAnimations().forEach(a=>a.cancel());
   if(!instant&&!RM)await k.animate([{translate:'0 0'},{translate:'0 -6px',offset:.3},{translate:'100% 0'}],{duration:420,easing:'ease-in'}).finished.catch(()=>{});
   k.style.translate='100% 0';k.hidden=true}
+(function peekBlink(){setTimeout(()=>{const ks=[...document.querySelectorAll('.peek.on')].filter(k=>!k.hidden&&k.offsetParent);const once=k=>{k.classList.add('blink');setTimeout(()=>k.classList.remove('blink'),150)};ks.forEach(k=>{once(k);if(Math.random()<.3)setTimeout(()=>once(k),320)});peekBlink()},2200+Math.random()*2800)})();
 const roamPeek=()=>{const k=peekEl(roam.parentElement,108);k.style.top=(rel($('#foot')).t-118)+'px';return k};
 const offPt=()=>({x:A().width+90,y:dockPt().y});
 function guideBtn(){const b=$('#guide');b.setAttribute('aria-pressed',guide);b.setAttribute('aria-label',guide?'ปิดน้องลูป (ตอนนี้เปิดอยู่)':'เปิดน้องลูป (ตอนนี้ปิดอยู่)')}
