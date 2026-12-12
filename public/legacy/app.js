@@ -242,34 +242,39 @@ addEventListener('keydown',e=>{if(e.key==='Escape')sheet(false)});
 let guide=true,lastTip=0;const told=new Set();
 $('#guide').addEventListener('click',()=>setGuide(!guide));
 $('#mas').addEventListener('click',e=>{if(inHole){e.stopImmediatePropagation();setGuide(true)}},true);
-/* turning the mascot off: she steps into a portal hole frame by frame (storyboard); on: she climbs back out */
-const SEQ_D=['h_d1','h_d2','h_d3','h_d4','h_d5'],SEQ_U=['h_u1','h_u2','h_u3','h_u4','h_u5'];
-[...SEQ_D,...SEQ_U].forEach(n=>{const i=new Image();i.src='/img/'+n+'.webp'});
-function seqEl(host){let q=host.querySelector(':scope>.seq');if(!q){q=document.createElement('div');q.className='seq';q.setAttribute('aria-hidden','true');q.innerHTML='<img alt=""><img alt="">';host.appendChild(q)}return q}
-function seqShow(q,n){const [a,b]=q.querySelectorAll('img'),on=a.classList.contains('on')?a:b,off=on===a?b:a;off.src='/img/'+n+'.webp';off.classList.add('on');on.classList.remove('on')}
-async function seqPlay(q,names,step,isCur,beat){for(let i=0;i<names.length;i++){if(!isCur())return false;seqShow(q,names[i]);if(beat&&!RM)q.animate([{scale:'1 1',translate:'0 0'},{scale:'1.035 .96',translate:'0 2px',offset:.3},{scale:'.99 1.015',translate:'0 -1px',offset:.65},{scale:'1 1',translate:'0 0'}],{duration:step+60,easing:'ease-in-out'});await sleep(names[i]==='h_d4'||names[i]==='h_u3'?step+220:step)}return true}
+roam.parentElement.addEventListener('click',e=>{if(e.target.closest('.peek')&&inHole)setGuide(true)});
+/* turning the mascot off: she walks off the edge of the screen and peeks back in (key pose 03); on: she walks back */
+const PEEK_IMG='/img/s_peek.webp';{const i=new Image();i.src=PEEK_IMG}
 let inHole=false;
-function holeAt(){const d=dockPt();return{x:d.x-10,y:d.y-22}}
+function peekEl(host,h){let k=host.querySelector(':scope>.peek');if(!k){k=document.createElement('button');k.type='button';k.className='peek';k.hidden=true;k.setAttribute('aria-label','เรียกน้องลูปกลับมา');k.innerHTML=`<img src="${PEEK_IMG}" alt="">`;host.appendChild(k)}k.style.height=h+'px';return k}
+async function peekIn(k,instant){k.hidden=false;k.classList.remove('on');k.getAnimations().forEach(a=>a.cancel());
+  if(instant||RM){k.style.translate='0 0';k.classList.add('on');return}
+  k.style.translate='100% 0';await k.animate([{translate:'100% 0'},{translate:'40% 0',offset:.4},{translate:'52% 0',offset:.6},{translate:'0 -6px',offset:.85},{translate:'0 0'}],{duration:1300,easing:'ease-out'}).finished.catch(()=>{});
+  k.style.translate='0 0';k.classList.add('on')}
+async function peekOut(k,instant){if(k.hidden)return;k.classList.remove('on');k.getAnimations().forEach(a=>a.cancel());
+  if(!instant&&!RM)await k.animate([{translate:'0 0'},{translate:'0 -6px',offset:.3},{translate:'100% 0'}],{duration:420,easing:'ease-in'}).finished.catch(()=>{});
+  k.style.translate='100% 0';k.hidden=true}
+const roamPeek=()=>{const k=peekEl(roam.parentElement,108);k.style.top=(rel($('#foot')).t-118)+'px';return k};
+const offPt=()=>({x:A().width+90,y:dockPt().y});
 function guideBtn(){const b=$('#guide');b.setAttribute('aria-pressed',guide);b.setAttribute('aria-label',guide?'ปิดน้องลูป (ตอนนี้เปิดอยู่)':'เปิดน้องลูป (ตอนนี้ปิดอยู่)')}
 function setGuide(on,quiet){guide=on;ST.guide=on;save();guideBtn();if(on)leaveHole(quiet);else enterHole(quiet)}
 async function enterHole(quiet){
   if(inHole)return;inHole=true;const t=++task;busy=true;clearTimeout(hideT);bubble.classList.add('off');
-  const p=holeAt(),q=seqEl(fig);
-  if(quiet||RM){place(p.x,p.y);fig.classList.remove('dock');roam.classList.add('inhole','gone');sr.textContent='ปิดน้องลูปแล้ว';return}
+  const k=roamPeek(),o=offPt();
+  if(quiet||RM){place(o.x,o.y);fig.classList.remove('dock');roam.classList.add('inhole','gone');peekIn(k,true);sr.textContent='ปิดน้องลูปแล้ว';return}
   pose('doubt',600);await sleep(350);if(t!==task)return;
-  P.home=false;P.docked=false;fig.classList.remove('dock');await walkTo(p.x,p.y);if(t!==task)return;
-  spr.style.setProperty('--dir',1);seqShow(q,'h_d1');roam.classList.add('seqon');
-  if(!await seqPlay(q,SEQ_D,280,()=>t===task,true))return;
-  roam.classList.add('inhole');await q.animate([{opacity:1,scale:'1 1'},{opacity:0,scale:'.4 .2'}],{duration:420,easing:'cubic-bezier(.5,0,.8,.4)',fill:'forwards'}).finished.catch(()=>{});
-  if(t!==task)return;roam.classList.add('gone');q.getAnimations().forEach(a=>a.cancel());sr.textContent='ปิดน้องลูปแล้ว กดปุ่มลำโพงเพื่อเรียกกลับมา'}
+  P.home=false;P.docked=false;fig.classList.remove('dock');const d=dockPt();
+  if(P.x<d.x-40){await walkTo(d.x,d.y);if(t!==task)return}
+  pose('wave',700);await sleep(650);if(t!==task)return;
+  await walkTo(o.x,o.y);if(t!==task)return;roam.classList.add('inhole','gone');
+  await sleep(450);if(t!==task)return;await peekIn(k);sr.textContent='ปิดน้องลูปแล้ว แตะน้องลูปที่ขอบจอเพื่อเรียกกลับมา'}
 async function leaveHole(quiet){
   if(!inHole){if(!quiet)say('โอเค! ฉันจะคอยอธิบายให้นะ',{instant:true});return}
-  inHole=false;const t=++task;busy=true;const q=seqEl(fig);roam.classList.remove('inhole');
-  if(quiet||RM){roam.classList.remove('seqon','gone');busy=false;show('idle');goBase();return}
-  const p=holeAt();place(p.x,p.y);fig.classList.remove('dock');seqShow(q,'h_u1');roam.classList.add('seqon');roam.classList.remove('gone');
-  await q.animate([{opacity:0,scale:'.4 .2'},{opacity:1,scale:'1 1'}],{duration:360,easing:'cubic-bezier(.2,.8,.3,1.2)'}).finished.catch(()=>{});
-  buzz();if(!await seqPlay(q,SEQ_U,280,()=>t===task,true))return;
-  await sleep(250);roam.classList.remove('seqon');show('idle');hop(26);burst(16,'conf');pose('joy',1200);say('ฉันกลับมาช่วยแล้ว!',{instant:true});
+  inHole=false;const t=++task;busy=true;const k=roamPeek();roam.classList.remove('inhole');
+  if(quiet||RM){peekOut(k,true);roam.classList.remove('gone');busy=false;show('idle');goBase();return}
+  await peekOut(k);if(t!==task)return;const o=offPt(),d=dockPt();place(o.x,o.y);fig.classList.remove('dock');roam.classList.remove('gone');
+  await walkTo(d.x,d.y);if(t!==task)return;buzz();
+  hop(26);burst(16,'conf');pose('joy',1200);say('ฉันกลับมาช่วยแล้ว!',{instant:true});
   await sleep(1600);if(t!==task)return;busy=false;goBase()}
 async function explain(el,text){
   const t=++task;busy=true;P.home=false;P.docked=false;fig.classList.remove('dock');lastTip=Date.now();
@@ -395,16 +400,27 @@ async function liveStroll(m){if(RM||m._hold||!m.isConnected)return;m._hold=1;con
   await leg(0,-dist,-1);clearInterval(ft);livePose(m,'idle');m.style.scale='-1 1';await sleep(900);if(!m.isConnected)return;
   f=0;const ft2=setInterval(()=>livePose(m,'w'+(f++%8)),100);await leg(-dist,0,1);clearInterval(ft2);m.getAnimations().forEach(a=>{if(a.effect&&a.effect.getKeyframes().some(k=>k.translate))a.cancel()});m.style.scale='';livePose(m,'idle');m._hold=0}
 (function liveAct(){setTimeout(()=>{document.querySelectorAll('#scr .mas.live.big:not(.hid)').forEach(m=>{if(!m._hold&&Math.random()<.6)liveStroll(m)});liveAct()},8000+Math.random()*6000)})();
-/* home mascot uses the same portal-hole frames */
-let homeGuide=null;function homeMascotSync(){const m=document.querySelector('#scr .mas.live.big');const g=ST.guide!==false;if(!m)return;if(ST.guide===false)seqShow(seqEl(m),'h_d5');if(homeGuide===true&&!g){m.classList.remove('hid');setTimeout(()=>liveHide(m),450)}else if(homeGuide===false&&g){m.classList.add('hid');setTimeout(()=>liveShow(m),450)}homeGuide=g}
-async function liveHide(m){if(m._hold)return;m._hold=1;const q=seqEl(m);if(RM){seqShow(q,'h_d5');m.classList.add('hid');m._hold=0;return}
-  seqShow(q,'h_d1');m.classList.add('seqon');await seqPlay(q,SEQ_D,280,()=>m.isConnected,true);
-  m.classList.remove('seqon');m.classList.add('hid');m.setAttribute('aria-label','เรียกน้องลูปกลับมา');m._hold=0}
-async function liveShow(m){if(m._hold)return;m._hold=1;const q=seqEl(m);m.setAttribute('aria-label','น้องลูป กดเพื่อฟังคำแนะนำ');
-  if(RM){m.classList.remove('hid');m._hold=0;return}
-  m.classList.remove('hid');m.classList.add('seqon');await seqPlay(q,SEQ_U,280,()=>m.isConnected,true);await sleep(250);
-  m.classList.remove('seqon');livePose(m,'joy');m.classList.remove('hop');void m.offsetWidth;m.classList.add('hop');setTimeout(()=>{livePose(m,'idle');m._hold=0},1200)}
-document.addEventListener('click',e=>{const m=e.target.closest('#scr .mas.live');if(!m)return;if(m.classList.contains('hid')){setGuide(true,true);liveShow(m);return}if(m._hold)return;m.classList.remove('hop');void m.offsetWidth;m.classList.add('hop');liveHold(m,'joy',1300)});
+/* home mascot: walks off the right edge and peeks back in */
+let homeGuide=null;
+function homePeek(m){const host=m.closest('.gb')||m.parentElement,ab=m.closest('.abody'),k=peekEl(host,132);host.style.position='relative';
+  const hr=host.getBoundingClientRect(),ar=(ab||app).getBoundingClientRect(),mr=m.getBoundingClientRect();k.style.right=-(ar.right-hr.right)+'px';k.style.top=Math.max(0,mr.top-hr.top+6)+'px';return k}
+function homeMascotSync(){const m=document.querySelector('#scr .mas.live.big');const g=ST.guide!==false;if(!m)return;
+  if(!g&&homeGuide!==true){m.classList.add('hid');peekIn(homePeek(m),true)}
+  if(homeGuide===true&&!g){m.classList.remove('hid');setTimeout(()=>liveHide(m),450)}else if(homeGuide===false&&g){setTimeout(()=>liveShow(m),450)}homeGuide=g}
+function liveWalk(m,to,dir){return new Promise(r=>{const from=parseFloat(getComputedStyle(m).translate)||0;let f=0;const ft=setInterval(()=>livePose(m,'w'+(f++%8)),100);m.style.scale=dir<0?'-1 1':'1 1';
+  const an=m.animate([{translate:from+'px 0'},{translate:to+'px 0'}],{duration:Math.max(500,Math.abs(to-from)/.16),easing:'cubic-bezier(.4,0,.6,1)',fill:'forwards'});an.onfinish=an.oncancel=()=>{clearInterval(ft);r()}})}
+async function liveHide(m){if(m._hold)return;m._hold=1;const k=homePeek(m);
+  if(RM){m.classList.add('hid');peekIn(k,true);m._hold=0;return}
+  livePose(m,'joy');await sleep(500);if(!m.isConnected)return;
+  const ar=(m.closest('.abody')||app).getBoundingClientRect(),mr=m.getBoundingClientRect();await liveWalk(m,ar.right-mr.left+20,1);
+  if(!m.isConnected)return;m.classList.add('hid');m.getAnimations().forEach(a=>{if(a.effect&&a.effect.getKeyframes().some(x=>x.translate))a.cancel()});m.style.scale='';livePose(m,'idle');
+  await sleep(400);await peekIn(k);m._hold=0}
+async function liveShow(m){for(let i=0;m._hold&&i<40;i++)await sleep(100);if(m._hold||!m.isConnected||ST.guide===false)return;m._hold=1;const k=homePeek(m);
+  if(RM){peekOut(k,true);m.classList.remove('hid');m._hold=0;return}
+  await peekOut(k);if(!m.isConnected)return;const ar=(m.closest('.abody')||app).getBoundingClientRect(),mr=m.getBoundingClientRect(),off=ar.right-mr.left+20;
+  m.style.translate=off+'px 0';m.classList.remove('hid');await liveWalk(m,0,-1);m.getAnimations().forEach(a=>{if(a.effect&&a.effect.getKeyframes().some(x=>x.translate))a.cancel()});m.style.translate='';m.style.scale='';
+  livePose(m,'joy');m.classList.remove('hop');void m.offsetWidth;m.classList.add('hop');setTimeout(()=>{livePose(m,'idle');m._hold=0},1200)}
+document.addEventListener('click',e=>{const pk=e.target.closest('#scr .peek');if(pk){const m=document.querySelector('#scr .mas.live.big');setGuide(true,true);homeGuide=true;m&&liveShow(m);return}const m=e.target.closest('#scr .mas.live');if(!m||m.classList.contains('hid'))return;if(m._hold)return;m.classList.remove('hop');void m.offsetWidth;m.classList.add('hop');liveHold(m,'joy',1300)});
 function bubbleOf(m){return m.parentElement.querySelector(':scope>.mb')||(m.closest('.gb')&&m.closest('.gb').nextElementSibling)||(m.nextElementSibling&&m.nextElementSibling.classList&&m.nextElementSibling.classList.contains('mb')?m.nextElementSibling:null)||(m.parentElement.nextElementSibling&&m.parentElement.nextElementSibling.classList.contains('mb')?m.parentElement.nextElementSibling:null)}
 let tipI=0;
 function masTip(m){const bb=bubbleOf(m);if(!bb)return;const t=TIPS[tipKey()]||TIPS.home;tipI=(tipI+1)%t.length;bb.textContent=t[tipI];bb.classList.remove("swp");void bb.offsetWidth;bb.classList.add("swp");masTalk(m,1400)}

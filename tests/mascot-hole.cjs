@@ -1,4 +1,4 @@
-// Mascot on/off hides her in a hole and brings her back; header back goes home; demo sticker is visible.
+// Mascot off: she walks off the screen edge and peeks back in; on (or tapping the peek) brings her back; header back goes home; demo sticker is visible.
 const { chromium } = require('playwright'); const fs = require('fs')
 const BASE = process.env.APP_URL || 'http://localhost:4173'
 let fail = 0
@@ -14,16 +14,27 @@ const check = (name, ok, got) => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? 
   await p.fill('#lem', 'a@b.co'); await p.fill('#lpw', 'goodpass1'); await p.click('[data-act=login]', { force: true }); await p.waitForTimeout(1500)
   await p.evaluate(() => openOnb()); await p.waitForTimeout(1500)
   check('demo sticker visible', await p.evaluate(() => getComputedStyle(document.getElementById('tgs')).opacity !== '0' ), '')
+  await p.click('#guide'); await p.waitForTimeout(6500)
+  const off = await p.evaluate(() => { const k = roam.parentElement.querySelector('.peek'); k.style.animation = 'none'; const r = k && k.getBoundingClientRect(), a = app.getBoundingClientRect(); return [inHole, ST.guide, roam.className, document.querySelector('#guide').getAttribute('aria-pressed'), !!k && !k.hidden, r && Math.round(a.right - r.right), r && r.width] })
+  check('off: mascot walked off and peeks from the right edge', off[0] === true && off[1] === false && /gone/.test(off[2]) && off[3] === 'false' && off[4] && Math.abs(off[5]) <= 2 && off[6] > 40, off)
+  await p.evaluate(() => { roam.parentElement.querySelector('.peek').style.animation = '' }); await p.screenshot({ path: '/tmp/peek-onb.png' })
+  await p.click('#vOnb .peek', { force: true }); await p.waitForTimeout(4200)
+  const on = await p.evaluate(() => [inHole, ST.guide, roam.className, roam.parentElement.querySelector('.peek').hidden])
+  check('tapping the peek brings her back', on[0] === false && on[1] === true && !/inhole|gone/.test(on[2]) && on[3], on)
   await p.click('#guide'); await p.waitForTimeout(4200)
-  const off = await p.evaluate(() => [inHole, ST.guide, roam.className, document.querySelector('#guide').getAttribute('aria-pressed'), (document.querySelector('#fig .seq img.on')||{}).src||''])
-  check('off: mascot went into the hole, then the hole closed', off[0] === true && off[1] === false && /inhole/.test(off[2]) && /gone/.test(off[2]) && off[3] === 'false' && /h_d5/.test(off[4]), off)
   await p.click('#guide'); await p.waitForTimeout(4200)
-  const on = await p.evaluate(() => [inHole, ST.guide, roam.className])
-  check('on: mascot climbed back out', on[0] === false && on[1] === true && !/seqon|inhole|gone/.test(on[2]), on)
+  check('speaker button brings her back too', await p.evaluate(() => !inHole && ST.guide && !/gone/.test(roam.className)), '')
   await p.click('#back'); await p.waitForTimeout(400)
   check('onboarding back goes home', await p.evaluate(() => R.name === 'home' && !document.querySelector('#vOnb').classList.contains('show')), '')
   await p.evaluate(() => { nav('items'); nav('account') }); await p.click('#aL'); await p.waitForTimeout(300)
   check('header back goes straight home', await p.evaluate(() => R.name === 'home' && R.stack.length === 0), await p.evaluate(() => R.name))
+  // home: switching off in settings, then the home mascot peeks from the edge; tapping brings her back
+  await p.evaluate(() => { setGuide(false, true); R.stack = []; R.name = 'home'; render() }); await p.waitForTimeout(3800)
+  const hm = await p.evaluate(() => { const m = document.querySelector('#scr .mas.live.big'), k = document.querySelector('#scr .peek'); if (k) k.style.animation = 'none'; const r = k && k.getBoundingClientRect(), a = app.getBoundingClientRect(); return [m && m.classList.contains('hid'), !!k && !k.hidden, r && Math.round(a.right - r.right)] })
+  check('home: mascot peeks from the edge while off', hm[0] && hm[1] && Math.abs(hm[2]) <= 2, hm)
+  await p.evaluate(() => { const k = document.querySelector('#scr .peek'); if (k) k.style.animation = '' }); await p.screenshot({ path: '/tmp/peek-home.png' })
+  await p.click('#scr .peek', { force: true }); await p.waitForTimeout(3500)
+  check('home: tapping the peek walks her back', await p.evaluate(() => ST.guide === true && !document.querySelector('#scr .mas.live.big').classList.contains('hid') && document.querySelector('#scr .peek').hidden), '')
   check('no page errors', errs.length === 0, errs)
   await b.close(); process.exit(fail ? 1 : 0)
 })()
