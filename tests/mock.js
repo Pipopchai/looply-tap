@@ -10,7 +10,7 @@ function qb(t){const st={t,op:'select',row:null,flt:[],single:false};
  const b={select(){if(st.op==='select')st.op='select';return b},insert(r){st.op='insert';st.row=r;return b},update(r){st.op='update';st.row=r;return b},delete(){st.op='delete';return b},eq(k,v){st.flt.push([k,v]);return b},order(){return b},single(){st.single=true;return b},
   then(res,rej){return Promise.resolve(run()).then(res,rej)}};return b}
 window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:sess}}),onAuthStateChange(){},
- signInWithPassword:async({email,password})=>{if(password==='wrongpass')return{data:{},error:{message:'Invalid login credentials'}};sess={user:{email}};return{data:{session:sess},error:null}},
+ signInWithPassword:async({email,password})=>{if(password==='wrongpass')return{data:{},error:{message:'Invalid login credentials'}};sess={user:{id:uid,email}};return{data:{session:sess},error:null}},
  signUp:async(a)=>{__signups.push(a);return{data:{session:null},error:null}},signOut:async()=>{sess=null}},from:t=>qb(t),
  rpc:async(fn,a)=>{const c=String(a.p_code||'').toUpperCase().trim();
   if(fn==='check_tap'){return{data:!(c in __DB.codes)?'invalid':__DB.codes[c]?'used':'ok',error:null}}

@@ -536,6 +536,8 @@ scr.addEventListener('click',e=>{
    case 'gtog':setGuide(!ST.guide,true);render();break;
    case 'login':doAuth('login');break;
    case 'signup':doSignup();break;
+   case 'editprof':nav('profile');break;
+   case 'saveprof':saveProfile();break;
    case 'gosignup':nav('signup');break;
    case 'goadmin':location.href='/admin';break;
    case 'logout':doLogout();break;
@@ -644,7 +646,30 @@ const TERMS_VERSION='2026-12-draft';
 async function loadProfile(){if(!sb||!SESS)return;try{const {data}=await sb.from('user_profiles').select('role,display_name,full_name,phone').eq('user_id',SESS.user.id).single();if(!data)return;ST.role=data.role||'';ST.user=(data.display_name||(data.full_name||'').split(' ')[0]||'').trim();ST.fullName=data.full_name||'';ST.phone=data.phone||'';save();render()}catch(e){}}
 function authReady(to){if(AUTH_READY)return;AUTH_READY=true;R.stack=[];R.name=to;R.arg=null;render()}
 S_.boot=()=>`<div class="abody rise" style="display:grid;place-items:center;min-height:60vh"><p class="mut" role="status">กำลังโหลด…</p></div>`;
-function profileRows(){const r=(k,v)=>`<div class="setrow"><div><b>${k}</b><span style="word-break:break-all">${esc(v||'—')}</span></div></div>`;return r('ชื่อที่ให้ลูปเรียก',ST.user)+r('ชื่อ-นามสกุล',ST.fullName)+r('เบอร์มือถือ',ST.phone)}
+function profileRows(){const ed=SESS&&sb?`<button class="btn ghost" style="min-height:44px;font-size:16px;padding:0 14px" data-act="editprof" aria-label="แก้ไขข้อมูลส่วนตัว">แก้ไข</button>`:'';const r=(k,v,b)=>`<div class="setrow"><div><b>${k}</b><span style="word-break:break-all">${esc(v||'—')}</span></div>${b||''}</div>`;return r('ชื่อที่ให้ลูปเรียก',ST.user,ed)+r('ชื่อ-นามสกุล',ST.fullName,ed)+r('เบอร์มือถือ',ST.phone,ed)}
+S_.profile=()=>`<div class="abody rise"><h1 class="ttl">แก้ไขข้อมูลส่วนตัว</h1><p class="mut">น้องลูปจะเรียกคุณตามชื่อนี้ เบอร์ใช้ติดต่อเมื่อมีคนเจอของ</p><div style="height:12px"></div>
+<div class="card">
+<label class="lab" for="pnick" style="margin-top:0">ชื่อที่ให้น้องลูปเรียก</label><input class="inp" id="pnick" maxlength="16" autocomplete="nickname" value="${esc(ST.user||'')}">
+<label class="lab" for="pname">ชื่อ-นามสกุล</label><input class="inp" id="pname" maxlength="120" autocomplete="name" value="${esc(ST.fullName||'')}">
+<label class="lab" for="pphone">เบอร์มือถือ</label><input class="inp" id="pphone" type="tel" inputmode="tel" maxlength="12" autocomplete="tel-national" placeholder="08xxxxxxxx" value="${esc(ST.phone||'')}">
+<p class="mut" style="font-size:13px;margin:6px 2px 0">เบอร์มือถือจะไม่แสดงให้คนอื่นเห็น เว้นแต่คุณเปิดให้แสดงในหน้าผู้พบเห็นของสิ่งของชิ้นนั้นเอง</p>
+<p class="err" id="perr" role="alert"></p></div></div>
+<div class="afoot"><button class="btn" data-act="saveprof">บันทึก</button><button class="lnk" data-act="backk" style="margin-top:8px;width:100%">ยกเลิก</button></div>`;
+async function saveProfile(){
+  const v=id=>(($('#'+id)||{}).value||'').trim(),er=$('#perr');if(!er)return;er.textContent='';
+  const nick=v('pnick'),name=v('pname'),phone=v('pphone').replace(/[^0-9]/g,'');
+  const bad=(id,m)=>{er.textContent=m;const e=$('#'+id);e&&e.focus();pose('oh',1300);shake()};
+  if(!sb||!SESS)return bad('pnick','ยังเชื่อมต่อบัญชีไม่ได้ในตอนนี้ ลองใหม่อีกครั้ง');
+  if(!nick)return bad('pnick','ใส่ชื่อที่ให้น้องลูปเรียกก่อนนะ');
+  if(name.length<2||!/\s/.test(name))return bad('pname','ใส่ทั้งชื่อและนามสกุล');
+  if(!/^0[0-9]{8,9}$/.test(phone))return bad('pphone','เบอร์มือถือต้องขึ้นต้นด้วย 0 และมี 9–10 หลัก');
+  const btn=document.querySelector('#scr .afoot .btn');btn&&btn.setAttribute('aria-disabled','true');
+  try{
+    const {error}=await sb.from('user_profiles').update({display_name:nick,full_name:name,phone}).eq('user_id',SESS.user.id);
+    if(error)throw error;
+    ST.user=nick;ST.fullName=name;ST.phone=phone;save();back();toast('บันทึกข้อมูลแล้ว');cheer('เรียบร้อย '+nick+'!')
+  }catch(e){bad('pnick','บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง')}
+  finally{btn&&btn.setAttribute('aria-disabled','false')}}
 S_.signup=()=>`<div class="abody rise"><h1 class="ttl">สมัครสมาชิก</h1><p class="mut">ใช้เวลาไม่ถึงนาที ข้อมูลนี้ใช้ติดต่อคุณเมื่อมีคนเจอของ</p>${mrow('joy','ยินดีต้อนรับนะ!')}
 <div class="card">
 <label class="lab" for="snick" style="margin-top:0">ชื่อที่ให้น้องลูปเรียก</label><input class="inp" id="snick" maxlength="16" autocomplete="nickname" placeholder="เช่น พี">
