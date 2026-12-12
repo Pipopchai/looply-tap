@@ -538,3 +538,4 @@ body,.mb,.mut,.hint,.sub,input,textarea,.row .tx small,.setrow span,.waitc span,
 .consent input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--ink)}
 .consent a{color:var(--ink);font-weight:600;text-underline-offset:3px}
 .gb>div:first-child{position:relative;z-index:2}
+#aL[hidden],#aMenu[hidden]{display:grid;visibility:hidden;pointer-events:none}
