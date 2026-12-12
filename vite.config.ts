@@ -34,7 +34,7 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/(admin|privacy|terms)/],
         globIgnores: ['**/admin*'],
         // น้องลูป's voice clips: cached on first play, not precached (2 MB)
-        runtimeCaching: [{ urlPattern: ({ url }) => url.pathname.startsWith('/audio/'), handler: 'CacheFirst', options: { cacheName: 'loop-voice', expiration: { maxEntries: 120 }, rangeRequests: true } }],
+        runtimeCaching: [{ urlPattern: ({ url }) => url.pathname.startsWith('/audio/') && url.pathname.endsWith('.mp3'), handler: 'CacheFirst', options: { cacheName: 'loop-voice', expiration: { maxEntries: 160 }, rangeRequests: true } }],
       },
     }),
   ],
