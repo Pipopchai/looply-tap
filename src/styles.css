@@ -549,18 +549,17 @@ body,.mb,.mut,.hint,.sub,input,textarea,.row .tx small,.setrow span,.waitc span,
 
 /* portal-hole frame sequence (storyboard frames, 300x400, hole centre at y=330) */
 .seq{position:absolute;pointer-events:none;display:none;transform-origin:50% 82%}
-.seq img{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .12s linear}
+.seq img{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .22s ease-in-out}
 .seq img.on{opacity:1}
 .fig .seq{left:-3px;top:-30px;width:135px;height:180px}
 .roam.seqon .seq{display:block}
 .roam.seqon .spr,.roam.seqon .sh{visibility:hidden}
 .roam.seqon .spr img.on{visibility:hidden}
-.roam.inhole .hit{pointer-events:auto}
-.roam.inhole .seq{animation:hpulse 2.4s ease-in-out infinite}
+.roam.gone{display:none}
 .mas.live .seq{left:-4px;top:-29px;width:156px;height:208px}
 .mas.live.seqon .seq,.mas.live.hid .seq{display:block}
 .mas.live.seqon img:not(.seq img),.mas.live.hid img:not(.seq img){opacity:0!important}
 .mas.live.hid{animation:none}
 .mas.live.hid .seq{animation:hpulse 2.4s ease-in-out infinite}
 @keyframes hpulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.12)}}
-@media (prefers-reduced-motion:reduce){.roam.inhole .seq,.mas.live.hid .seq{animation:none}}
+@media (prefers-reduced-motion:reduce){.mas.live.hid .seq{animation:none}}
