@@ -1,0 +1,6 @@
+@font-face{font-family:Anuphan;src:url(/fonts/anuphan.woff2) format('woff2');font-display:swap}
+body{margin:0;font-family:Anuphan,system-ui,sans-serif;background:#F7F4FF;color:#2A2260;line-height:1.7}
+main{max-width:720px;margin:0 auto;padding:24px 20px 64px}
+h1{font-size:26px;margin:8px 0 4px}h2{font-size:19px;margin:28px 0 6px}
+.draft{background:#FFE3B8;color:#7A3600;border-radius:12px;padding:10px 14px;margin:14px 0}
+a{color:#2A2260}

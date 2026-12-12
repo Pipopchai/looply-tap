@@ -422,7 +422,7 @@ function render(){
   else{hd.className='ib';hd.innerHTML=`<svg viewBox="0 0 24 24">${IC.back}</svg>`;hd.setAttribute('aria-label','ย้อนกลับ')}
   $('#dName').textContent=ST.user;$('#dAv').textContent=ini();
   const cur={home:'home',items:'items',item:'items',reminders:'reminders',account:'account',check:'home',tap:'home',wrong:'home',checkdone:'home'}[R.name];
-  $('#dNav').innerHTML=[['home','home','หน้าแรก'],['items','bag','สิ่งของของฉัน'],['reminders','bell','การเตือนของฉัน'],['add','plus','เพิ่ม TAP'],['account','gear','บัญชีและการตั้งค่า']].map(([k,i,t])=>`<button class="mi ${k===cur?'cur':''}" data-menu="${k}">${ic(i)} ${t}</button>`).join('');
+  $('#dNav').innerHTML=[['home','home','หน้าแรก'],['items','bag','สิ่งของของฉัน'],['reminders','bell','การเตือนของฉัน'],['add','plus','เพิ่ม TAP'],['account','gear','บัญชีและการตั้งค่า']].concat(ST.role==='admin'?[['admin','nfc','เครื่องมือทีมงาน: เขียนแท็ก']]:[]).map(([k,i,t])=>`<button class="mi ${k===cur?'cur':''}" data-menu="${k}">${ic(i)} ${t}</button>`).join('');
   if(R.name==='item'){const it=byId(R.arg);if(it&&it.mode==='idle')initGauge(it);if(it&&it.mode==='on')tickRing()}
   if(R.name==='items'){const q=$('#q');q&&q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();$('#ig').innerHTML=ST.items.filter(i=>i.name.toLowerCase().includes(v)||(NAMES[i.cat]||'').includes(v)).map(tile).join('')||`<p class="mut" style="grid-column:1/3;text-align:center;padding:20px">ไม่พบสิ่งของ</p>`})}
   if(R.name==='account'){const u=$('#uname');u&&u.addEventListener('input',()=>{ST.user=u.value.trim()||'คุณพี';save();$('#dName').textContent=ST.user})}
@@ -483,7 +483,10 @@ scr.addEventListener('click',e=>{
    case 'rtog':if(it){if(it.mode==='on'){it.mode='idle'}else{it.mode='on';it.nextAt=Date.now()+it.every*60000;askPerm()}save();render()}break;
    case 'perm':askPerm(true);break;
    case 'gtog':ST.guide=!ST.guide;guide=ST.guide;$('#guide').setAttribute('aria-pressed',guide);save();render();break;
-   case 'login':case 'signup':doAuth(a.dataset.act);break;
+   case 'login':doAuth('login');break;
+   case 'signup':doSignup();break;
+   case 'gosignup':nav('signup');break;
+   case 'goadmin':location.href='/admin';break;
    case 'localonly':ST.localOnly=true;save();R.stack=[];R.name='home';render();break;
    case 'logout':doLogout();break;
    case 'gologin':R.stack=[];nav('login');break;
@@ -497,7 +500,7 @@ const dr=$('#drawer'),dm=$('#aDim');
 function drawer(on){dr.classList.toggle('on',on);dm.classList.toggle('on',on);dr.setAttribute('aria-hidden',!on)}
 $('#aMenu').addEventListener('click',()=>drawer(true));$('#dClose').addEventListener('click',()=>drawer(false));dm.addEventListener('click',()=>drawer(false));
 addEventListener('keydown',e=>{if(e.key==='Escape')drawer(false)});
-$('#dNav').addEventListener('click',e=>{const b=e.target.closest('[data-menu]');if(!b)return;drawer(false);const k=b.dataset.menu;R.stack=[];if(k==='add')openOnb();else{R.name=k==='home'?'home':k;R.arg=null;render()}});
+$('#dNav').addEventListener('click',e=>{const b=e.target.closest('[data-menu]');if(!b)return;drawer(false);const k=b.dataset.menu;R.stack=[];if(k==='admin'){location.href='/admin';return}if(k==='add')openOnb();else{R.name=k==='home'?'home':k;R.arg=null;render()}});
 /* ---- onboarding <-> app ---- */
 function openOnb(){$('#vOnb').classList.add('show');$('#again').click();S.step=1;go(1)}
 function closeOnb(silent){$('#vOnb').classList.remove('show')}
@@ -523,7 +526,7 @@ async function cloudPull(){
   CL.state='sync';
   try{const {data,error}=await sb.from('items').select('id,category,name,message,remind_every_min,mode,next_at,done_at,tag_id,tags(tag_uid,kind,tag_code)').order('created_at',{ascending:false});
     if(error)throw error;
-    const loc=ST.items.filter(i=>!i.cloud);ST.items=data.map(fromRow).concat(loc);ST.items.forEach(i=>_h.set(i.id,hashOf(i)));CL.state='in';save();render()}
+    loadProfile();const loc=ST.items.filter(i=>!i.cloud);ST.items=data.map(fromRow).concat(loc);ST.items.forEach(i=>_h.set(i.id,hashOf(i)));CL.state='in';save();render()}
   catch(e){CL.state='err';CL.err=String(e&&e.message||e);toast('ดึงข้อมูลจากบัญชีไม่สำเร็จ')}}
 async function cloudCreate(it){
   const tg=await sb.rpc('claim_tap',{p_code:it.tagId,p_tag_code:it.tagCode||null});
@@ -559,11 +562,11 @@ async function doAuth(kind){
     await cloudPull();R.stack=[];R.name='home';R.arg=null;render();toast('เข้าสู่ระบบแล้ว');if(PENDING_TAG())handleTagLink()
   }catch(e){er.style.color='';er.textContent=authMsg(e)}
   finally{btns.forEach(b=>b.setAttribute('aria-disabled','false'))}}
-async function doLogout(){if(!armed($('[data-act=logout]'),'แตะอีกครั้งเพื่อออก'))return;try{await sb.auth.signOut()}catch(e){}SESS=null;ST.items=[];ST.localOnly=false;_h.clear();save();R.stack=[];nav('login',null,{replace:true})}
+async function doLogout(){if(!armed($('[data-act=logout]'),'แตะอีกครั้งเพื่อออก'))return;try{await sb.auth.signOut()}catch(e){}SESS=null;ST.role='';ST.items=[];ST.localOnly=false;_h.clear();save();R.stack=[];nav('login',null,{replace:true})}
 function cloudRow(){
   if(SESS)return `<div class="setrow"><div><b>บัญชีของคุณ</b><span style="word-break:break-all">${esc(SESS.user&&SESS.user.email||'')}</span></div><button class="btn ghost" style="min-height:44px;font-size:16px;padding:0 14px" data-act="logout">ออก</button></div>`;
   return `<div class="setrow"><div><b>บัญชี</b><span>${sb?'ยังไม่ได้เข้าสู่ระบบ':'ยังเชื่อมต่อบัญชีไม่ได้ ใช้ในเครื่องอยู่'}</span></div>${sb?'<button class="btn ghost" style="min-height:44px;font-size:16px;padding:0 14px" data-act="gologin">เข้าสู่ระบบ</button>':''}</div>`}
-S_.login=()=>`<div class="abody rise"><h1 class="ttl">เข้าสู่ระบบ</h1><p class="mut">${PENDING_TAG()?'TAP ใหม่! เข้าสู่ระบบหรือสมัครก่อน แล้วค่อยเปิดใช้งานนะ':'เก็บสิ่งของและ TAP ไว้ในบัญชี ใช้ได้ทุกเครื่อง'}</p>${mrow('wave','มาเข้าบัญชีกันนะ')}<div class="card"><label class="lab" for="lem" style="margin-top:0">อีเมล</label><input class="inp" id="lem" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com"><label class="lab" for="lpw">รหัสผ่าน</label><input class="inp" id="lpw" type="password" autocomplete="current-password" placeholder="อย่างน้อย 8 ตัว"><p class="err" id="lerr" role="alert"></p></div><button class="lnk dim" data-act="localonly" style="margin-top:8px">ใช้ในเครื่องนี้ก่อน</button></div><div class="afoot"><button class="btn" data-act="login">เข้าสู่ระบบ</button><button class="btn ghost" data-act="signup" style="margin-top:10px">สมัครสมาชิก</button></div>`;
+S_.login=()=>`<div class="abody rise"><h1 class="ttl">เข้าสู่ระบบ</h1><p class="mut">${PENDING_TAG()?'TAP ใหม่! เข้าสู่ระบบหรือสมัครก่อน แล้วค่อยเปิดใช้งานนะ':'เก็บสิ่งของและ TAP ไว้ในบัญชี ใช้ได้ทุกเครื่อง'}</p>${mrow('wave','มาเข้าบัญชีกันนะ')}<div class="card"><label class="lab" for="lem" style="margin-top:0">อีเมล</label><input class="inp" id="lem" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com"><label class="lab" for="lpw">รหัสผ่าน</label><input class="inp" id="lpw" type="password" autocomplete="current-password" placeholder="อย่างน้อย 8 ตัว"><p class="err" id="lerr" role="alert"></p></div><button class="lnk dim" data-act="localonly" style="margin-top:8px">ใช้ในเครื่องนี้ก่อน</button></div><div class="afoot"><button class="btn" data-act="login">เข้าสู่ระบบ</button><button class="btn ghost" data-act="gosignup" style="margin-top:10px">ยังไม่มีบัญชี? สมัครสมาชิก</button></div>`;
 function startApp(){guide=ST.guide!==false;$('#guide').setAttribute('aria-pressed',guide);render()}
 
 $('#toApp').addEventListener('click',()=>{closeOnb();R.stack=[];R.name='items';R.arg=null;render();toast('เพิ่มสิ่งของแล้ว')});
@@ -585,3 +588,43 @@ async function handleTagLink(){
   if(st==='mine'){const it=ST.items.find(i=>i.tagCode===tc||String(i.id)===String(itemId));if(it){R.ctx='';confirmIt(it);toast('แตะ TAP ของ'+it.name+'แล้ว');return}R.stack=[];nav('home',null,{replace:true});return}
   R.stack=[];nav('found',st,{replace:true})}
 S_.found=st=>`<div class="abody rise"><h1 class="ttl">${st==='owned'?'ของชิ้นนี้มีเจ้าของแล้ว':'ไม่พบ TAP นี้'}</h1><p class="mut">${st==='owned'?'ขอบคุณที่ช่วยแตะนะ หน้าสำหรับติดต่อเจ้าของของจะเปิดให้ใช้เร็ว ๆ นี้':'TAP นี้อาจยังไม่ได้ลงทะเบียน ลองแตะใหม่อีกครั้ง'}</p>${mrow(st==='owned'?'joy':'think',st==='owned'?'เจ้าของต้องดีใจแน่ ๆ':'อืม… ฉันไม่รู้จัก TAP นี้')}${SESS?'':'<button class="btn ghost" data-act="gologin" style="margin-top:14px">เป็นเจ้าของ? เข้าสู่ระบบ</button>'}</div>`;
+
+/* ---- profile + sign-up (name, mobile, PDPA consent) ---- */
+const TERMS_VERSION='2026-12-draft';
+async function loadProfile(){if(!sb||!SESS)return;try{const {data}=await sb.from('user_profiles').select('role,display_name').eq('user_id',SESS.user.id).single();if(!data)return;const was=ST.role;ST.role=data.role||'';if(data.display_name&&(!ST.user||ST.user==='คุณ'))ST.user=data.display_name;save();if(was!==ST.role)render()}catch(e){}}
+S_.signup=()=>`<div class="abody rise"><h1 class="ttl">สมัครสมาชิก</h1><p class="mut">ใช้เวลาไม่ถึงนาที ข้อมูลนี้ใช้ติดต่อคุณเมื่อมีคนเจอของ</p>${mrow('joy','ยินดีต้อนรับนะ!')}
+<div class="card">
+<label class="lab" for="snick" style="margin-top:0">ชื่อที่ให้น้องลูปเรียก</label><input class="inp" id="snick" maxlength="16" autocomplete="nickname" placeholder="เช่น พี">
+<label class="lab" for="sname">ชื่อ-นามสกุล</label><input class="inp" id="sname" maxlength="120" autocomplete="name" placeholder="ชื่อ นามสกุล">
+<label class="lab" for="sphone">เบอร์มือถือ</label><input class="inp" id="sphone" type="tel" inputmode="tel" maxlength="12" autocomplete="tel-national" placeholder="08xxxxxxxx">
+<label class="lab" for="sem">อีเมล</label><input class="inp" id="sem" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com">
+<label class="lab" for="spw">รหัสผ่าน</label><input class="inp" id="spw" type="password" autocomplete="new-password" placeholder="อย่างน้อย 8 ตัว">
+<label class="lab" for="spw2">ยืนยันรหัสผ่าน</label><input class="inp" id="spw2" type="password" autocomplete="new-password" placeholder="พิมพ์รหัสผ่านอีกครั้ง">
+<label class="consent"><input type="checkbox" id="sterms"> <span>ฉันยอมรับ <a href="/terms" target="_blank" rel="noopener">ข้อกำหนดการใช้งาน</a> และ <a href="/privacy" target="_blank" rel="noopener">นโยบายความเป็นส่วนตัว</a></span></label>
+<label class="consent"><input type="checkbox" id="smkt"> <span>รับข่าวสารและโปรโมชันจาก Looply (ไม่บังคับ)</span></label>
+<p class="mut" style="font-size:13px;margin:6px 2px 0">เบอร์มือถือจะไม่แสดงให้คนอื่นเห็น เว้นแต่คุณเปิดให้แสดงในหน้าผู้พบเห็นของสิ่งของชิ้นนั้นเอง</p>
+<p class="err" id="serr" role="alert"></p></div></div>
+<div class="afoot"><button class="btn" data-act="signup">สมัครสมาชิก</button><button class="lnk" data-act="gologin" style="margin-top:8px;width:100%">มีบัญชีแล้ว? เข้าสู่ระบบ</button></div>`;
+async function doSignup(){
+  const v=id=>(($('#'+id)||{}).value||'').trim(),er=$('#serr');if(!er)return;er.style.color='';er.textContent='';
+  const nick=v('snick'),name=v('sname'),phone=v('sphone').replace(/[^0-9]/g,''),em=v('sem'),pw=($('#spw')||{}).value||'',pw2=($('#spw2')||{}).value||'';
+  const bad=(id,m)=>{er.textContent=m;const e=$('#'+id);e&&e.focus();pose('oh',1300);shake();return};
+  if(!sb)return bad('sem',CL.state==='blocked'?'หน้านี้เชื่อมต่อฐานข้อมูลไม่ได้':'ยังเชื่อมต่อบัญชีไม่ได้ในตอนนี้ ลองใหม่อีกครั้ง');
+  if(!nick)return bad('snick','ใส่ชื่อที่ให้น้องลูปเรียกก่อนนะ');
+  if(name.length<2||!/\s/.test(name))return bad('sname','ใส่ทั้งชื่อและนามสกุล');
+  if(!/^0[0-9]{8,9}$/.test(phone))return bad('sphone','เบอร์มือถือต้องขึ้นต้นด้วย 0 และมี 9–10 หลัก');
+  if(!/^\S+@\S+\.\S+$/.test(em))return bad('sem','กรอกอีเมลให้ถูกต้อง');
+  if(pw.length<8)return bad('spw','รหัสผ่านอย่างน้อย 8 ตัว');
+  if(pw!==pw2)return bad('spw2','รหัสผ่านสองช่องไม่ตรงกัน');
+  if(!$('#sterms').checked)return bad('sterms','ต้องยอมรับข้อกำหนดและนโยบายความเป็นส่วนตัวก่อนสมัคร');
+  const btn=document.querySelector('#scr .afoot .btn');btn&&btn.setAttribute('aria-disabled','true');
+  try{
+    const res=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+'/',data:{display_name:nick,full_name:name,phone,terms_version:TERMS_VERSION,marketing_opt_in:$('#smkt').checked}}});
+    if(res.error)throw res.error;
+    ST.user=nick;save();
+    if(!res.data.session){er.style.color='#127A47';er.textContent='ส่งลิงก์ยืนยันไปที่ '+em+' แล้ว กดลิงก์ในอีเมล แล้วกลับมาเข้าสู่ระบบนะ';cheer('เช็กอีเมลได้เลย!');return}
+    SESS=res.data.session;ST.localOnly=false;
+    for(const it of ST.items.filter(i=>!i.cloud&&i.tagId)){try{await cloudCreate(it)}catch(e){}}
+    await cloudPull();R.stack=[];R.name='home';R.arg=null;render();toast('สมัครสมาชิกเรียบร้อย');if(PENDING_TAG())handleTagLink()
+  }catch(e){er.textContent=authMsg(e)}
+  finally{btn&&btn.setAttribute('aria-disabled','false')}}
