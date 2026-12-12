@@ -247,7 +247,7 @@ const SEQ_D=['h_d1','h_d2','h_d3','h_d4','h_d5'],SEQ_U=['h_u1','h_u2','h_u3','h_
 [...SEQ_D,...SEQ_U].forEach(n=>{const i=new Image();i.src='/img/'+n+'.webp'});
 function seqEl(host){let q=host.querySelector(':scope>.seq');if(!q){q=document.createElement('div');q.className='seq';q.setAttribute('aria-hidden','true');q.innerHTML='<img alt=""><img alt="">';host.appendChild(q)}return q}
 function seqShow(q,n){const [a,b]=q.querySelectorAll('img'),on=a.classList.contains('on')?a:b,off=on===a?b:a;off.src='/img/'+n+'.webp';off.classList.add('on');on.classList.remove('on')}
-async function seqPlay(q,names,step,isCur,beat){for(let i=0;i<names.length;i++){if(!isCur())return false;seqShow(q,names[i]);if(beat&&!RM)q.animate([{scale:'1 1'},{scale:'1.04 .95',offset:.35},{scale:'1 1'}],{duration:step,easing:'ease-out'});await sleep(names[i]==='h_d4'||names[i]==='h_u3'?step+180:step)}return true}
+async function seqPlay(q,names,step,isCur,beat){for(let i=0;i<names.length;i++){if(!isCur())return false;seqShow(q,names[i]);if(beat&&!RM)q.animate([{scale:'1 1',translate:'0 0'},{scale:'1.035 .96',translate:'0 2px',offset:.3},{scale:'.99 1.015',translate:'0 -1px',offset:.65},{scale:'1 1',translate:'0 0'}],{duration:step+60,easing:'ease-in-out'});await sleep(names[i]==='h_d4'||names[i]==='h_u3'?step+220:step)}return true}
 let inHole=false;
 function holeAt(){const d=dockPt();return{x:d.x-10,y:d.y-22}}
 function guideBtn(){const b=$('#guide');b.setAttribute('aria-pressed',guide);b.setAttribute('aria-label',guide?'ปิดน้องลูป (ตอนนี้เปิดอยู่)':'เปิดน้องลูป (ตอนนี้ปิดอยู่)')}
@@ -255,17 +255,20 @@ function setGuide(on,quiet){guide=on;ST.guide=on;save();guideBtn();if(on)leaveHo
 async function enterHole(quiet){
   if(inHole)return;inHole=true;const t=++task;busy=true;clearTimeout(hideT);bubble.classList.add('off');
   const p=holeAt(),q=seqEl(fig);
-  if(quiet||RM){place(p.x,p.y);fig.classList.remove('dock');seqShow(q,'h_d5');roam.classList.add('seqon','inhole');sr.textContent='ปิดน้องลูปแล้ว';return}
+  if(quiet||RM){place(p.x,p.y);fig.classList.remove('dock');roam.classList.add('inhole','gone');sr.textContent='ปิดน้องลูปแล้ว';return}
   pose('doubt',600);await sleep(350);if(t!==task)return;
   P.home=false;P.docked=false;fig.classList.remove('dock');await walkTo(p.x,p.y);if(t!==task)return;
   spr.style.setProperty('--dir',1);seqShow(q,'h_d1');roam.classList.add('seqon');
-  if(!await seqPlay(q,SEQ_D,230,()=>t===task,true))return;
-  roam.classList.add('inhole');sr.textContent='ปิดน้องลูปแล้ว แตะหลุมเพื่อเรียกกลับมา'}
+  if(!await seqPlay(q,SEQ_D,280,()=>t===task,true))return;
+  roam.classList.add('inhole');await q.animate([{opacity:1,scale:'1 1'},{opacity:0,scale:'.4 .2'}],{duration:420,easing:'cubic-bezier(.5,0,.8,.4)',fill:'forwards'}).finished.catch(()=>{});
+  if(t!==task)return;roam.classList.add('gone');q.getAnimations().forEach(a=>a.cancel());sr.textContent='ปิดน้องลูปแล้ว กดปุ่มลำโพงเพื่อเรียกกลับมา'}
 async function leaveHole(quiet){
   if(!inHole){if(!quiet)say('โอเค! ฉันจะคอยอธิบายให้นะ',{instant:true});return}
   inHole=false;const t=++task;busy=true;const q=seqEl(fig);roam.classList.remove('inhole');
-  if(quiet||RM){roam.classList.remove('seqon');busy=false;show('idle');goBase();return}
-  buzz();if(!await seqPlay(q,SEQ_U,230,()=>t===task,true))return;
+  if(quiet||RM){roam.classList.remove('seqon','gone');busy=false;show('idle');goBase();return}
+  const p=holeAt();place(p.x,p.y);fig.classList.remove('dock');seqShow(q,'h_u1');roam.classList.add('seqon');roam.classList.remove('gone');
+  await q.animate([{opacity:0,scale:'.4 .2'},{opacity:1,scale:'1 1'}],{duration:360,easing:'cubic-bezier(.2,.8,.3,1.2)'}).finished.catch(()=>{});
+  buzz();if(!await seqPlay(q,SEQ_U,280,()=>t===task,true))return;
   await sleep(250);roam.classList.remove('seqon');show('idle');hop(26);burst(16,'conf');pose('joy',1200);say('ฉันกลับมาช่วยแล้ว!',{instant:true});
   await sleep(1600);if(t!==task)return;busy=false;goBase()}
 async function explain(el,text){
@@ -395,11 +398,11 @@ async function liveStroll(m){if(RM||m._hold||!m.isConnected)return;m._hold=1;con
 /* home mascot uses the same portal-hole frames */
 let homeGuide=null;function homeMascotSync(){const m=document.querySelector('#scr .mas.live.big');const g=ST.guide!==false;if(!m)return;if(ST.guide===false)seqShow(seqEl(m),'h_d5');if(homeGuide===true&&!g){m.classList.remove('hid');setTimeout(()=>liveHide(m),450)}else if(homeGuide===false&&g){m.classList.add('hid');setTimeout(()=>liveShow(m),450)}homeGuide=g}
 async function liveHide(m){if(m._hold)return;m._hold=1;const q=seqEl(m);if(RM){seqShow(q,'h_d5');m.classList.add('hid');m._hold=0;return}
-  seqShow(q,'h_d1');m.classList.add('seqon');await seqPlay(q,SEQ_D,230,()=>m.isConnected,true);
+  seqShow(q,'h_d1');m.classList.add('seqon');await seqPlay(q,SEQ_D,280,()=>m.isConnected,true);
   m.classList.remove('seqon');m.classList.add('hid');m.setAttribute('aria-label','เรียกน้องลูปกลับมา');m._hold=0}
 async function liveShow(m){if(m._hold)return;m._hold=1;const q=seqEl(m);m.setAttribute('aria-label','น้องลูป กดเพื่อฟังคำแนะนำ');
   if(RM){m.classList.remove('hid');m._hold=0;return}
-  m.classList.remove('hid');m.classList.add('seqon');await seqPlay(q,SEQ_U,230,()=>m.isConnected,true);await sleep(250);
+  m.classList.remove('hid');m.classList.add('seqon');await seqPlay(q,SEQ_U,280,()=>m.isConnected,true);await sleep(250);
   m.classList.remove('seqon');livePose(m,'joy');m.classList.remove('hop');void m.offsetWidth;m.classList.add('hop');setTimeout(()=>{livePose(m,'idle');m._hold=0},1200)}
 document.addEventListener('click',e=>{const m=e.target.closest('#scr .mas.live');if(!m)return;if(m.classList.contains('hid')){setGuide(true,true);liveShow(m);return}if(m._hold)return;m.classList.remove('hop');void m.offsetWidth;m.classList.add('hop');liveHold(m,'joy',1300)});
 function bubbleOf(m){return m.parentElement.querySelector(':scope>.mb')||(m.closest('.gb')&&m.closest('.gb').nextElementSibling)||(m.nextElementSibling&&m.nextElementSibling.classList&&m.nextElementSibling.classList.contains('mb')?m.nextElementSibling:null)||(m.parentElement.nextElementSibling&&m.parentElement.nextElementSibling.classList.contains('mb')?m.parentElement.nextElementSibling:null)}
