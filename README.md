@@ -45,3 +45,12 @@ npm run test:flow  # ทดสอบ flow หลัก (ต้องเปิด
 4. ดาวน์โหลด CSV ของล็อตเพื่อพิมพ์การ์ดรหัสเปิดใช้งาน
 
 ห้ามล็อกแท็กที่จะขายจนกว่าจะตั้ง `VITE_TAG_BASE_URL` เป็นโดเมนจริง
+
+## น้องลูปเรียกชื่อ (name calling)
+
+- 320 common Thai nicknames ship as clips: `public/audio/names/<key>.mp3`, listed in `index.json`
+  (`key` = first 16 hex of SHA-1 of the cleaned name: Thai letters only, no leading "คุณ"). The names are in `scripts/thai-nicknames.txt`.
+- Any other Thai nickname is made once by the `loop-name` Edge Function (`supabase/functions/loop-name`) and kept in the public bucket `loop-names`.
+  Setup: run `supabase/migrations/20261212170000_loop_names.sql`, deploy the function, and set the secret `ELEVENLABS_API_KEY`.
+  Limits: 3 new names per user per day, 300 for everyone per day.
+- Names typed in English letters never get a clip; น้องลูป says the line without the name.

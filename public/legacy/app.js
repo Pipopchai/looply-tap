@@ -63,11 +63,35 @@ function hush(){try{TTS&&TTS.cancel()}catch(e){}if(clipA){clipA.pause();clipA=nu
 /* speaks t; calls done() when finished. Returns estimated ms, or 0 when silent. */
 function voice(t,done){hush();if(!voiceOn())return 0;const clean=String(t).replace(/[\u{1F300}-\u{1FAFF}☀-➿!]/gu,'').trim();if(!clean)return 0;
   const cl=clipOf(t);
-  if(cl){const a=VA;clipA=a;let fin=false;const end=()=>{if(!fin){fin=true;if(clipA===a)clipA=null;done&&done()}};a.onended=end;a.onerror=end;a.src='/audio/loop/loop_'+cl[0]+'.mp3';try{const pr=a.play();pr&&pr.catch(end)}catch(e){end()}return cl[1]}
+  if(cl){const a=VA;clipA=a;let fin=false;const end=()=>{if(!fin){fin=true;if(clipA===a)clipA=null;done&&done()}};
+    const line='/audio/loop/loop_'+cl[0]+'.mp3',nm=withName===true?nameUrl():(withName||'');withName=false;
+    const go=src=>{a.src=src;try{const pr=a.play();pr&&pr.catch(end)}catch(e){end()}};
+    /* "คุณ<name>!" first, then the line, on the same unlocked player */
+    if(nm){a.onerror=()=>{if(clipA!==a)return;a.onended=end;a.onerror=end;go(line)};a.onended=()=>{if(clipA!==a)return;a.onended=end;a.onerror=end;go(line)};go(nm);return cl[1]+NAME_MS}
+    a.onended=end;a.onerror=end;go(line);return cl[1]}
+  withName=false;
   if(!TTS||!thVoice)return 0;
   const u=new SpeechSynthesisUtterance(clean);u.voice=thVoice;u.lang=thVoice.lang||'th-TH';u.pitch=1.45;u.rate=1.08;u.volume=1;let fin=false;const end=()=>{if(!fin){fin=true;done&&done()}};u.onend=end;u.onerror=end;
   try{TTS.speak(u)}catch(e){return 0}
   return Math.max(900,clean.length*68/u.rate)}
+/* name calling: น้องลูป says "คุณ<nickname>!" in her own voice before a few lines (home greeting, voice on, profile saved).
+   One clip per Thai spelling: shipped ones in /audio/names (index.json), others made once by the loop-name Edge Function.
+   English/Latin spellings never get a name: she uses the line alone. */
+const NAME_MS=900;let withName=false,NAMES_IDX=null,NAMEC={n:'',url:''};
+function nameNorm(r){const s=String(r||'').normalize('NFC');if(/[A-Za-z]/.test(s))return '';const n=s.replace(/[^\u0E00-\u0E7F]/g,'').replace(/^คุณ/,'');return n.length>=1&&n.length<=20?n:''}
+async function nameKey(n){if(!n||!(window.crypto&&crypto.subtle))return '';const d=await crypto.subtle.digest('SHA-1',new TextEncoder().encode(n));return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,16)}
+async function namesIdx(){if(NAMES_IDX)return NAMES_IDX;try{const r=await fetch('/audio/names/index.json',{cache:'no-cache'});NAMES_IDX=new Set(r.ok?await r.json():[])}catch(e){NAMES_IDX=new Set()}return NAMES_IDX}
+/* finds (or asks the server to make) the clip for a nickname; '' when there is none */
+async function nameClip(raw,make){const n=nameNorm(raw);if(!n)return '';const k=await nameKey(n);if(!k)return '';
+  if((await namesIdx()).has(k))return '/audio/names/'+k+'.mp3';
+  if(SB_URL){const u=SB_URL+'/storage/v1/object/public/loop-names/'+k+'.mp3';try{const h=await fetch(u,{method:'HEAD'});if(h.ok)return u}catch(e){}}
+  if(make&&sb&&SESS){try{const {data,error}=await sb.functions.invoke('loop-name',{body:{name:n}});if(!error&&data&&data.url)return data.url}catch(e){}}
+  return ''}
+async function syncName(){const n=ST.user||'';if(NAMEC.n===n&&NAMEC.url)return;NAMEC={n,url:''};const u=await nameClip(n,true);if(NAMEC.n===n)NAMEC.url=u}
+function nameUrl(){return ST.callName!==false&&NAMEC.n===(ST.user||'')?NAMEC.url:''}
+/* speak t with the customer's name in front, when there is a clip */
+function sayName(t,o){withName=true;say(t,o);withName=false}
+function voiceName(t,done,url){withName=url||true;const r=voice(t,done);withName=false;return r}
 function say(t,o={}){if(inHole){sr.textContent=t;return}
   const tok=++speakTok;sr.textContent=t;clearTimeout(hideT);clearInterval(typeT);clearInterval(mouthT);bubble.classList.remove('off');side();
   let talking=true;const stopTalk=()=>{if(tok!==speakTok)return;talking=false;bubble.classList.remove('talking');clearInterval(mouthT);if(!hold&&!roam.classList.contains('walk'))show(base)};
@@ -373,7 +397,7 @@ let ST=null;
 try{ST=JSON.parse(localStorage.getItem(SKEY))}catch(e){}
 function seed(){return{user:'',guide:true,items:[]}}
 if(!ST||!Array.isArray(ST.items))ST=seed();
-if(ST.user==='คุณพี')ST.user='';delete ST.localOnly;
+if(ST.user==='คุณพี')ST.user='';delete ST.localOnly;setTimeout(syncName,0);
 /* signed-in only: these screens are open without an account */
 const PUBLIC_SCREENS=['login','signup','found','boot'];let AUTH_READY=false;
 let sb=null,SESS=null;const CL={state:'off',err:''};
@@ -476,9 +500,9 @@ function decorate(){
   if(body&&!scr.querySelector('.mas'))body.insertAdjacentHTML('beforeend',mrow('idle',t[0]));
   scr.querySelectorAll('.mas.live').forEach((m,i)=>setTimeout(()=>liveIntro(m),350+i*150));
   /* she reads the page's line aloud when you arrive; auto tips are spoken once each per visit */
-  tipSaid=0;const pg=++pageTok;setTimeout(()=>{if(pg!==pageTok)return;const m=scr.querySelector('.mas.live:not(.hid)');const bb=m&&bubbleOf(m);if(bb)masSpeak(bb,bb.textContent)},900)}
-let pageTok=0,tipSaid=0;
-function masSpeak(bb,t){if(!voiceOn()||!t)return;document.querySelectorAll('.mb.talking').forEach(x=>x.classList.remove('talking'));const ms=voice(t,()=>bb.classList.remove('talking'));if(ms)bb.classList.add('talking')}
+  tipSaid=0;const pg=++pageTok;setTimeout(()=>{if(pg!==pageTok)return;const m=scr.querySelector('.mas.live:not(.hid)');const bb=m&&bubbleOf(m);if(bb){const g=R.name==='home'&&!greeted&&ST.callName!==false&&!!nameNorm(ST.user);if(!g)return masSpeak(bb,bb.textContent);greeted=true;Promise.race([syncName(),sleep(1500)]).then(()=>{if(pg===pageTok)masSpeak(bb,bb.textContent,true)})}},900)}
+let pageTok=0,tipSaid=0,greeted=false;
+function masSpeak(bb,t,nm){if(!voiceOn()||!t)return;document.querySelectorAll('.mb.talking').forEach(x=>x.classList.remove('talking'));const ms=(nm?voiceName:voice)(t,()=>bb.classList.remove('talking'));if(ms)bb.classList.add('talking')}
 document.addEventListener('click',e=>{const m=e.target.closest('#vApp .mas');if(!m)return;masHappy(m,1500);if(m.closest('#scr'))masTip(m,true)});
 scr.addEventListener('keydown',e=>{const m=e.target.closest('.mas');if(m&&(e.key==='Enter'||e.key===' ')){e.preventDefault();masHappy(m,1500);masTip(m,true)}});
 setInterval(()=>{if(document.hidden||ST.guide===false)return;const m=document.querySelector('#scr .mas.live:not(.hid)');if(m&&!document.activeElement.closest('#scr input')){const n=(TIPS[tipKey()]||TIPS.home).length;if(tipSaid>=n-1||(clipA||(TTS&&TTS.speaking)))return;tipSaid++;masTip(m,true);if(!m._hold)liveWave(m)}},11000);
@@ -509,7 +533,7 @@ S_.home=()=>{
 function tile(it){const [k,t]=stateOf(it);return `<button class="tile" data-act="item" data-id="${it.id}"><span class="pic"><img src="${pic(it)}" alt=""></span><b>${esc(it.name)}</b><span class="dot ${k}">${t}</span></button>`}
 S_.items=()=>`<div class="abody rise"><h1 class="ttl">สิ่งของของฉัน</h1><p class="mut">ดูแลของสำคัญในทุกวัน</p>${mrow('wave',ST.items.length?'สวัสดี! มาดูสิ่งของของคุณกัน':'ยังไม่มีสิ่งของ ผูก TAP ชิ้นแรกกันนะ')}${ST.items.length?`<label class="search">${ic('search')}<input id="q" type="search" placeholder="ค้นหาสิ่งของ…" aria-label="ค้นหาสิ่งของ" autocomplete="off"></label><div class="igrid" id="ig">${ST.items.map(tile).join('')}</div>`:emptyCard()}</div><div class="afoot">${addBtn()}</div>`;
 S_.reminders=()=>`<div class="abody rise"><h1 class="ttl">การเตือนของฉัน</h1><p class="mut">เปิดหรือปิดการเตือนแต่ละชิ้น</p><div style="height:12px"></div>${ST.items.length?'':emptyCard()}<div class="rows">${ST.items.map(it=>`<div class="row"><button class="row" style="padding:0;border:0;flex:1;width:auto" data-act="item" data-id="${it.id}"><span class="th"><img src="${pic(it)}" alt=""></span><span class="tx"><b>${esc(it.name)}</b><span class="${it.mode==='on'?'vio':''}">${it.mode==='on'?'เตือน '+hhmm(it.nextAt)+' · ':''}ทุก ${fmtEvery(it.every)}</span></span></button><button class="sw" role="switch" aria-checked="${it.mode==='on'}" aria-label="เตือน ${esc(it.name)}" data-act="rtog" data-id="${it.id}"></button></div>`).join('')}</div>${mrow('idle','เปิดเตือนไว้ ลูปจะช่วยเตือนก่อนออกจากที่นี่')}</div>`;
-S_.account=()=>{const perm=('Notification' in window)?Notification.permission:'unsupported';return `<div class="abody rise"><h1 class="ttl">บัญชีและการตั้งค่า</h1><p class="mut">จัดการข้อมูลของคุณ</p><div style="height:12px"></div><div class="rows">${cloudRow()}${profileRows()}<div class="setrow"><div><b>การแจ้งเตือนบนเครื่อง</b><span>${perm==='granted'?'เปิดอยู่':perm==='denied'?'ถูกปิดในเบราว์เซอร์':perm==='unsupported'?'เบราว์เซอร์นี้ไม่รองรับ':'ยังไม่ได้อนุญาต'}</span></div><button class="btn ghost" style="min-height:44px;font-size:16px;padding:0 14px" data-act="perm" ${perm==='granted'||perm==='unsupported'?'disabled':''}>เปิด</button></div><div class="setrow"><div><b>น้องลูปช่วยอธิบาย</b><span>ตอนเพิ่มสิ่งของใหม่</span></div><button class="sw" role="switch" aria-checked="${ST.guide}" aria-label="น้องลูปช่วยอธิบาย" data-act="gtog"></button></div><div class="setrow"><div><b>เสียงน้องลูป</b><span>${TTS&&thVoice?'น้องลูปพูดออกเสียงพร้อมข้อความ':'เครื่องนี้ยังไม่มีเสียงภาษาไทย'}</span></div><button class="sw" role="switch" aria-checked="${ST.voice!==false}" aria-label="เสียงน้องลูป" data-act="vtog"></button></div>${SESS?'':`<div class="setrow"><div><b>ล้างข้อมูลในเครื่อง</b><span>กลับไปเริ่มต้นใหม่</span></div><button class="btn ghost" style="min-height:44px;font-size:16px;padding:0 14px" data-act="reset">ล้าง</button></div>`}</div><p class="mut" style="font-size:14px;margin-top:14px;text-align:center">Looply TAP<br>${SESS?'ข้อมูลเก็บในบัญชีของคุณ':'ข้อมูลเก็บในเครื่องนี้เท่านั้น'}</p></div>`};
+S_.account=()=>{const perm=('Notification' in window)?Notification.permission:'unsupported';return `<div class="abody rise"><h1 class="ttl">บัญชีและการตั้งค่า</h1><p class="mut">จัดการข้อมูลของคุณ</p><div style="height:12px"></div><div class="rows">${cloudRow()}${profileRows()}<div class="setrow"><div><b>การแจ้งเตือนบนเครื่อง</b><span>${perm==='granted'?'เปิดอยู่':perm==='denied'?'ถูกปิดในเบราว์เซอร์':perm==='unsupported'?'เบราว์เซอร์นี้ไม่รองรับ':'ยังไม่ได้อนุญาต'}</span></div><button class="btn ghost" style="min-height:44px;font-size:16px;padding:0 14px" data-act="perm" ${perm==='granted'||perm==='unsupported'?'disabled':''}>เปิด</button></div><div class="setrow"><div><b>น้องลูปช่วยอธิบาย</b><span>ตอนเพิ่มสิ่งของใหม่</span></div><button class="sw" role="switch" aria-checked="${ST.guide}" aria-label="น้องลูปช่วยอธิบาย" data-act="gtog"></button></div><div class="setrow"><div><b>เสียงน้องลูป</b><span>${TTS&&thVoice?'น้องลูปพูดออกเสียงพร้อมข้อความ':'เครื่องนี้ยังไม่มีเสียงภาษาไทย'}</span></div><button class="sw" role="switch" aria-checked="${ST.voice!==false}" aria-label="เสียงน้องลูป" data-act="vtog"></button></div><div class="setrow"><div><b>น้องลูปเรียกชื่อ</b><span>ทักด้วยชื่อเล่นภาษาไทยของคุณ</span></div><button class="sw" role="switch" aria-checked="${ST.callName!==false}" aria-label="น้องลูปเรียกชื่อ" data-act="ctog"></button></div>${SESS?'':`<div class="setrow"><div><b>ล้างข้อมูลในเครื่อง</b><span>กลับไปเริ่มต้นใหม่</span></div><button class="btn ghost" style="min-height:44px;font-size:16px;padding:0 14px" data-act="reset">ล้าง</button></div>`}</div><p class="mut" style="font-size:14px;margin-top:14px;text-align:center">Looply TAP<br>${SESS?'ข้อมูลเก็บในบัญชีของคุณ':'ข้อมูลเก็บในเครื่องนี้เท่านั้น'}</p></div>`};
 /* item detail: idle / on / done */
 S_.item=id=>{const it=byId(id);if(!it){R.name='home';return S_.home()}
   const head=(sub)=>`<div class="dtl"><div class="hpic"><img src="${pic(it)}" alt=""></div><div class="hd"><h1 class="ttl">${esc(it.name)}</h1>${sub}</div></div>`;
@@ -601,7 +625,9 @@ scr.addEventListener('click',e=>{
    case 'rtog':if(it){if(it.mode==='on'){it.mode='idle'}else{it.mode='on';it.nextAt=Date.now()+it.every*60000;askPerm()}save();render()}break;
    case 'perm':askPerm(true);break;
    case 'gtog':setGuide(!ST.guide,true);render();break;
-   case 'vtog':ST.voice=ST.voice===false;save();if(!ST.voice)hush();else voice('สวัสดี ฉันพูดได้แล้วนะ');render();break;
+   case 'vtog':ST.voice=ST.voice===false;save();if(!ST.voice)hush();else voiceName('สวัสดี ฉันพูดได้แล้วนะ');render();break;
+   case 'ctog':ST.callName=ST.callName===false;save();if(ST.callName)voiceName('สวัสดี ฉันพูดได้แล้วนะ');render();break;
+   case 'namepv':namePreview();break;
    case 'login':doAuth('login');break;
    case 'signup':doSignup();break;
    case 'editprof':nav('profile');break;
@@ -714,18 +740,26 @@ S_.found=st=>`<div class="abody rise"><h1 class="ttl">${st==='owned'?'ของ�
 
 /* ---- profile + sign-up (name, mobile, PDPA consent) ---- */
 const TERMS_VERSION='2026-12-draft';
-async function loadProfile(){if(!sb||!SESS)return;try{const {data}=await sb.from('user_profiles').select('role,display_name,full_name,phone').eq('user_id',SESS.user.id).single();if(!data)return;ST.role=data.role||'';ST.user=(data.display_name||(data.full_name||'').split(' ')[0]||'').trim();ST.fullName=data.full_name||'';ST.phone=data.phone||'';save();render()}catch(e){}}
+async function loadProfile(){if(!sb||!SESS)return;try{const {data}=await sb.from('user_profiles').select('role,display_name,full_name,phone').eq('user_id',SESS.user.id).single();if(!data)return;ST.role=data.role||'';ST.user=(data.display_name||(data.full_name||'').split(' ')[0]||'').trim();ST.fullName=data.full_name||'';ST.phone=data.phone||'';save();render();syncName()}catch(e){}}
 function authReady(to){if(AUTH_READY)return;AUTH_READY=true;R.stack=[];R.name=to;R.arg=null;render()}
 S_.boot=()=>`<div class="abody rise" style="display:grid;place-items:center;min-height:60vh"><p class="mut" role="status">กำลังโหลด…</p></div>`;
 function profileRows(){const ed=SESS&&sb?`<button class="btn ghost" style="min-height:44px;font-size:16px;padding:0 14px" data-act="editprof" aria-label="แก้ไขข้อมูลส่วนตัว">แก้ไข</button>`:'';const r=(k,v,b)=>`<div class="setrow"><div><b>${k}</b><span style="word-break:break-all">${esc(v||'—')}</span></div>${b||''}</div>`;return r('ชื่อที่ให้ลูปเรียก',ST.user,ed)+r('ชื่อ-นามสกุล',ST.fullName,ed)+r('เบอร์มือถือ',ST.phone,ed)}
 S_.profile=()=>`<div class="abody rise"><h1 class="ttl">แก้ไขข้อมูลส่วนตัว</h1><p class="mut">น้องลูปจะเรียกคุณตามชื่อนี้ เบอร์ใช้ติดต่อเมื่อมีคนเจอของ</p><div style="height:12px"></div>
 <div class="card">
 <label class="lab" for="pnick" style="margin-top:0">ชื่อที่ให้น้องลูปเรียก</label><input class="inp" id="pnick" maxlength="16" autocomplete="nickname" value="${esc(ST.user||'')}">
+<div style="display:flex;align-items:center;gap:10px;margin-top:8px"><button class="btn ghost" type="button" style="min-height:44px;font-size:16px;padding:0 14px;width:auto" data-act="namepv">ฟังเสียงชื่อ</button><span class="mut" id="pnmsg" role="status" style="font-size:13px">พิมพ์ชื่อเล่นเป็นภาษาไทย น้องลูปจะเรียกชื่อได้</span></div>
 <label class="lab" for="pname">ชื่อ-นามสกุล</label><input class="inp" id="pname" maxlength="120" autocomplete="name" value="${esc(ST.fullName||'')}">
 <label class="lab" for="pphone">เบอร์มือถือ</label><input class="inp" id="pphone" type="tel" inputmode="tel" maxlength="12" autocomplete="tel-national" placeholder="08xxxxxxxx" value="${esc(ST.phone||'')}">
 <p class="mut" style="font-size:13px;margin:6px 2px 0">เบอร์มือถือจะไม่แสดงให้คนอื่นเห็น เว้นแต่คุณเปิดให้แสดงในหน้าผู้พบเห็นของสิ่งของชิ้นนั้นเอง</p>
 <p class="err" id="perr" role="alert"></p></div></div>
 <div class="afoot"><button class="btn" data-act="saveprof">บันทึก</button><button class="lnk" data-act="backk" style="margin-top:8px;width:100%">ยกเลิก</button></div>`;
+async function namePreview(){const i=$('#pnick'),m=$('#pnmsg');if(!i||!m)return;const raw=i.value.trim();
+  if(!raw){m.textContent='ใส่ชื่อเล่นก่อนนะ';return}
+  if(!nameNorm(raw)){m.textContent='ชื่อภาษาอังกฤษ น้องลูปจะทักแบบไม่เอ่ยชื่อนะ';voice('ยินดีต้อนรับนะ!');return}
+  if(ST.voice===false){m.textContent='เปิด "เสียงน้องลูป" ในหน้าตั้งค่าก่อนนะ';return}
+  m.textContent='กำลังเตรียมเสียง…';const u=await nameClip(raw,true);if(i.value.trim()!==raw)return;
+  if(!u){m.textContent='ยังไม่มีเสียงชื่อนี้ น้องลูปจะทักแบบไม่เอ่ยชื่อไปก่อนนะ';voice('ยินดีต้อนรับนะ!');return}
+  m.textContent='น้องลูปจะเรียกแบบนี้';voiceName('ยินดีต้อนรับนะ!',null,u)}
 async function saveProfile(){
   const v=id=>(($('#'+id)||{}).value||'').trim(),er=$('#perr');if(!er)return;er.textContent='';
   const nick=v('pnick'),name=v('pname'),phone=v('pphone').replace(/[^0-9]/g,'');
@@ -738,7 +772,7 @@ async function saveProfile(){
   try{
     const {error}=await sb.from('user_profiles').update({display_name:nick,full_name:name,phone}).eq('user_id',SESS.user.id);
     if(error)throw error;
-    ST.user=nick;ST.fullName=name;ST.phone=phone;save();back();toast('บันทึกข้อมูลแล้ว');cheer('เรียบร้อย '+nick+'!')
+    ST.user=nick;ST.fullName=name;ST.phone=phone;save();back();toast('บันทึกข้อมูลแล้ว');cheer();syncName().then(()=>{if(ST.user===nick)sayName('เรียบร้อย '+nick+'!')})
   }catch(e){bad('pnick','บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง')}
   finally{btn&&btn.setAttribute('aria-disabled','false')}}
 S_.signup=()=>`<div class="abody rise"><h1 class="ttl">สมัครสมาชิก</h1><p class="mut">ใช้เวลาไม่ถึงนาที ข้อมูลนี้ใช้ติดต่อคุณเมื่อมีคนเจอของ</p>${mrow('joy','ยินดีต้อนรับนะ!')}
