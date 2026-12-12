@@ -540,24 +540,27 @@ body,.mb,.mut,.hint,.sub,input,textarea,.row .tx small,.setrow span,.waitc span,
 .gb>div:first-child{position:relative;z-index:2}
 #aL[hidden],#aMenu[hidden]{display:grid;visibility:hidden;pointer-events:none}
 
-/* mascot hide-out: a glowing hole she dives into when turned off */
-.hole{position:absolute;left:0;top:0;width:110px;height:34px;margin:-17px 0 0 -55px;z-index:29;border:0;padding:0;background:none;opacity:0;transform:scale(.2);transition:opacity .35s,transform .45s cubic-bezier(.3,1.5,.5,1);pointer-events:none;-webkit-tap-highlight-color:transparent}
-.hole .hb{position:absolute;inset:0;border-radius:50%;background:radial-gradient(closest-side,#2A1670 0%,#5B3BD6 58%,#B9A2FF 82%,transparent 100%);box-shadow:0 0 0 3px rgba(255,255,255,.85),0 0 22px 6px rgba(160,120,255,.75)}
-.hole .hr{position:absolute;left:8%;right:8%;bottom:50%;height:90px;background:linear-gradient(to top,rgba(190,160,255,.55),transparent);filter:blur(4px);opacity:0;transition:opacity .4s;border-radius:40% 40% 0 0}
-.hole.on{opacity:1;transform:scale(1)}
-.hole.on.beam .hr{opacity:1}
-.hole.rest{opacity:1;transform:scale(.62);pointer-events:auto;cursor:pointer;animation:hpulse 2.4s ease-in-out infinite}
-@keyframes hpulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.25)}}
-.roam.inhole .fig{clip-path:inset(-400px -80px 4px -80px)}
-.roam.gone{display:none}
-@media (prefers-reduced-motion:reduce){.hole.rest{animation:none}}
+
 
 /* home mascot: breathe on the wrapper so swapping frames never restarts motion (no jitter) */
 .mas.live img.on{animation:none}
 .mas.live{animation:breathe2 4.6s ease-in-out infinite}
-.mas.live .mhole{position:absolute;left:50%;bottom:2px;width:78%;height:22%;translate:-50% 50%;border-radius:50%;background:radial-gradient(closest-side,#2A1670 0%,#5B3BD6 58%,#B9A2FF 82%,transparent 100%);box-shadow:0 0 0 3px rgba(255,255,255,.85),0 0 20px 6px rgba(160,120,255,.7);opacity:0;scale:.2;transition:opacity .3s,scale .4s cubic-bezier(.3,1.5,.5,1);pointer-events:none}
-.mas.live.holeon .mhole,.mas.live.hid .mhole{opacity:1;scale:1}
+
+
+/* portal-hole frame sequence (storyboard frames, 300x400, hole centre at y=330) */
+.seq{position:absolute;pointer-events:none;display:none;transform-origin:50% 82%}
+.seq img{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .12s linear}
+.seq img.on{opacity:1}
+.fig .seq{left:-3px;top:-30px;width:135px;height:180px}
+.roam.seqon .seq{display:block}
+.roam.seqon .spr,.roam.seqon .sh{visibility:hidden}
+.roam.seqon .spr img.on{visibility:hidden}
+.roam.inhole .hit{pointer-events:auto}
+.roam.inhole .seq{animation:hpulse 2.4s ease-in-out infinite}
+.mas.live .seq{left:-4px;top:-29px;width:156px;height:208px}
+.mas.live.seqon .seq,.mas.live.hid .seq{display:block}
+.mas.live.seqon img:not(.seq img),.mas.live.hid img:not(.seq img){opacity:0!important}
 .mas.live.hid{animation:none}
-.mas.live.hid .mhole{scale:.7;animation:hpulse 2.4s ease-in-out infinite}
-.mas.live.hid img{opacity:0!important}
-.mas.live.sink{clip-path:inset(-200px -80px 0 -80px)}
+.mas.live.hid .seq{animation:hpulse 2.4s ease-in-out infinite}
+@keyframes hpulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.12)}}
+@media (prefers-reduced-motion:reduce){.roam.inhole .seq,.mas.live.hid .seq{animation:none}}
