@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test:flow": "node tests/legacy-flow.cjs && node tests/tag-link.cjs && node tests/signup.cjs"
+    "test:flow": "node tests/legacy-flow.cjs && node tests/tag-link.cjs && node tests/signup.cjs && node tests/auth-gate.cjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

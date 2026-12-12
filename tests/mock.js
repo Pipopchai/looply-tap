@@ -1,4 +1,4 @@
-window.__DB={tags:[],items:[],codes:{'AAAA-1111':null,'BBBB-2222':null,'CCCC-3333':'u2'},tagCodes:{'AB23CD45':'AAAA-1111','ZX98WV76':'CCCC-3333'},user_profiles:[{user_id:'u1',role:'admin',display_name:'พี'}]};window.__signups=[];window.__log=[];
+window.__DB={tags:[],items:[],codes:{'AAAA-1111':null,'BBBB-2222':null,'CCCC-3333':'u2'},tagCodes:{'AB23CD45':'AAAA-1111','ZX98WV76':'CCCC-3333'},user_profiles:[{user_id:'u1',role:'admin',display_name:'มายด์',full_name:'มายด์ ทดสอบ',phone:'0812345678'}]};window.__signups=[];window.__log=[];
 let sess=null;const uid='u1';let n=0;
 function qb(t){const st={t,op:'select',row:null,flt:[],single:false};
  const run=()=>{const T=__DB[st.t];let r={data:null,error:null};
