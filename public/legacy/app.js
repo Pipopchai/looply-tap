@@ -432,7 +432,7 @@ async function liveJump(m,times=1){if(RM||m._hold||!m.isConnected)return;m._hold
   if(!m.isConnected)return;livePose(m,'joy');await sleep(800);if(m.isConnected)livePose(m,'idle');m._hold=0}
 function liveCheer(m){const r=m.getBoundingClientRect(),a=app.getBoundingClientRect();for(let i=0;i<16;i++){const c=document.createElement('i');c.className='cf';c.style.left=(r.left-a.left+r.width/2)+'px';c.style.top=(r.top-a.top+r.height*.35)+'px';c.style.background=['#7A5CFF','#FF8FB1','#56D6A8','#FFC857','#6FC3FF'][i%5];app.appendChild(c);
   const ang=Math.random()*Math.PI*2,d=rr(60,140);c.animate([{transform:'translate(0,0) rotate(0)',opacity:1},{transform:`translate(${Math.cos(ang)*d}px,${Math.sin(ang)*d-40}px) rotate(${rr(-360,360)}deg)`,opacity:0}],{duration:rr(800,1300),easing:'cubic-bezier(.2,.7,.4,1)'}).onfinish=()=>c.remove()}}
-function liveIntro(m){if(RM||!m.isConnected||m.classList.contains('hid'))return;const p=m.dataset.pose;
+function liveIntro(m){if(RM||!m.isConnected||m.classList.contains('hid')||ST.guide===false)return;const p=m.dataset.pose;
   if(m.classList.contains('xl')&&p==='joy'){liveCheer(m);liveJump(m,2);return}
   if(p==='wave'||p==='joy'){m._hold=1;livePose(m,p);setTimeout(()=>{m._hold=0;if(m.isConnected)livePose(m,'idle')},1600);return}
   liveWave(m)}
@@ -447,7 +447,7 @@ function homeMascotSync(){const m=document.querySelector('#scr .mas.live.big');c
   if(homeGuide===true&&!g){m.classList.remove('hid');setTimeout(()=>liveHide(m),450)}else if(homeGuide===false&&g){setTimeout(()=>liveShow(m),450)}homeGuide=g}
 function liveWalk(m,to,dir){return new Promise(r=>{const from=parseFloat(getComputedStyle(m).translate)||0;let f=0;const ft=setInterval(()=>livePose(m,'w'+(f++%8)),100);m.style.scale=dir<0?'-1 1':'1 1';
   const an=m.animate([{translate:from+'px 0'},{translate:to+'px 0'}],{duration:Math.max(500,Math.abs(to-from)/.16),easing:'cubic-bezier(.4,0,.6,1)',fill:'forwards'});an.onfinish=an.oncancel=()=>{clearInterval(ft);r()}})}
-async function liveHide(m){if(m._hold)return;m._hold=1;const k=homePeek(m);
+async function liveHide(m){for(let i=0;m._hold&&i<40;i++)await sleep(100);if(m._hold||!m.isConnected||ST.guide!==false)return;m._hold=1;const k=homePeek(m);
   if(RM){m.classList.add('hid');peekIn(k,true);m._hold=0;return}
   livePose(m,'joy');await sleep(500);if(!m.isConnected)return;
   const ar=(m.closest('.abody')||app).getBoundingClientRect(),mr=m.getBoundingClientRect();await liveWalk(m,ar.right-mr.left+20,1);
