@@ -44,11 +44,30 @@ function stopFrames(){clearInterval(frameT);roam.classList.remove('walk');if(!ho
 /* speech: typewriter text with mouth shapes */
 const seg=window.Intl&&Intl.Segmenter?new Intl.Segmenter('th',{granularity:'grapheme'}):null;
 const MOUTH=['soft','talk','idle','loud','talk','soft'];let mi=0;
+/* voice: น้องลูป reads her lines aloud with the text. Recorded clips in VOICE_CLIPS win; otherwise the device's Thai voice. */
+const VOICE_CLIPS={};
+const TTS=window.speechSynthesis||null;let thVoice=null;
+function pickVoice(){if(!TTS)return;const v=TTS.getVoices().filter(x=>/^th/i.test(x.lang));thVoice=v.find(x=>/female|kanya|narisa|premwadee|achara/i.test(x.name))||v.find(x=>x.localService)||v[0]||null}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hush()});
+if(TTS){pickVoice();TTS.addEventListener&&TTS.addEventListener('voiceschanged',pickVoice)}
+let clipA=null;
+function voiceOn(){return ST.voice!==false&&ST.guide!==false&&!document.hidden}
+function hush(){try{TTS&&TTS.cancel()}catch(e){}if(clipA){clipA.pause();clipA=null}}
+/* speaks t; calls done() when finished. Returns estimated ms, or 0 when silent. */
+function voice(t,done){hush();if(!voiceOn())return 0;const clean=String(t).replace(/[\u{1F300}-\u{1FAFF}☀-➿!]/gu,'').trim();if(!clean)return 0;
+  if(VOICE_CLIPS[t]){clipA=new Audio(VOICE_CLIPS[t]);clipA.onended=()=>done&&done();clipA.play().catch(()=>done&&done());return 0}
+  if(!TTS||!thVoice)return 0;
+  const u=new SpeechSynthesisUtterance(clean);u.voice=thVoice;u.lang=thVoice.lang||'th-TH';u.pitch=1.45;u.rate=1.08;u.volume=1;let fin=false;const end=()=>{if(!fin){fin=true;done&&done()}};u.onend=end;u.onerror=end;
+  try{TTS.speak(u)}catch(e){return 0}
+  return Math.max(900,clean.length*68/u.rate)}
 function say(t,o={}){if(inHole){sr.textContent=t;return}
   const tok=++speakTok;sr.textContent=t;clearTimeout(hideT);clearInterval(typeT);clearInterval(mouthT);bubble.classList.remove('off');side();
-  if(o.instant||RM){bubble.textContent=t;scheduleHide(t);return}
+  let talking=true;const stopTalk=()=>{if(tok!==speakTok)return;talking=false;bubble.classList.remove('talking');clearInterval(mouthT);if(!hold&&!roam.classList.contains('walk'))show(base)};
+  const est=voice(t,stopTalk);if(est||VOICE_CLIPS[t])bubble.classList.add('talking');else talking=false;
+  if(o.instant||RM){bubble.textContent=t;scheduleHide(t);if(!talking)clearInterval(mouthT);if(est||VOICE_CLIPS[t])mouthT=setInterval(()=>{if(tok!==speakTok||hold||roam.classList.contains('walk'))return;show(MOUTH[mi++%MOUTH.length])},135);return}
   const g=seg?[...seg.segment(t)].map(x=>x.segment):[...t];let i=0;bubble.textContent='';
-  typeT=setInterval(()=>{if(tok!==speakTok)return clearInterval(typeT);i++;bubble.textContent=g.slice(0,i).join('');if(i>=g.length){clearInterval(typeT);clearInterval(mouthT);if(!hold&&!roam.classList.contains('walk'))show(base);scheduleHide(t)}},34);
+  const step=est?Math.max(34,Math.min(110,est/g.length)):34;
+  typeT=setInterval(()=>{if(tok!==speakTok)return clearInterval(typeT);i++;bubble.textContent=g.slice(0,i).join('');if(i>=g.length){clearInterval(typeT);if(!talking){clearInterval(mouthT);if(!hold&&!roam.classList.contains('walk'))show(base)}scheduleHide(t)}},step);
   mouthT=setInterval(()=>{if(tok!==speakTok||hold||roam.classList.contains('walk'))return;show(MOUTH[mi++%MOUTH.length])},135);
 }
 function scheduleHide(t){clearTimeout(hideT);if(P.home&&!P.docked)return;hideT=setTimeout(()=>bubble.classList.add('off'),2400+t.length*45)}
@@ -258,7 +277,7 @@ async function peekOut(k,instant){if(k.hidden)return;k.classList.remove('on');k.
 const roamPeek=()=>{const k=peekEl(roam.parentElement,108);k.style.top=(rel($('#foot')).t-118)+'px';return k};
 const offPt=()=>({x:A().width+90,y:dockPt().y});
 function guideBtn(){const b=$('#guide');b.setAttribute('aria-pressed',guide);b.setAttribute('aria-label',guide?'ปิดน้องลูป (ตอนนี้เปิดอยู่)':'เปิดน้องลูป (ตอนนี้ปิดอยู่)')}
-function setGuide(on,quiet){guide=on;ST.guide=on;save();guideBtn();if(on)leaveHole(quiet);else enterHole(quiet)}
+function setGuide(on,quiet){guide=on;ST.guide=on;save();guideBtn();if(!on)hush();if(on)leaveHole(quiet);else enterHole(quiet)}
 async function enterHole(quiet){
   if(inHole)return;inHole=true;const t=++task;busy=true;clearTimeout(hideT);bubble.classList.add('off');
   const k=roamPeek(),o=offPt();
@@ -424,14 +443,14 @@ async function liveShow(m){for(let i=0;m._hold&&i<40;i++)await sleep(100);if(m._
 document.addEventListener('click',e=>{const pk=e.target.closest('#scr .peek');if(pk){const m=document.querySelector('#scr .mas.live.big');setGuide(true,true);homeGuide=true;m&&liveShow(m);return}const m=e.target.closest('#scr .mas.live');if(!m||m.classList.contains('hid'))return;if(m._hold)return;m.classList.remove('hop');void m.offsetWidth;m.classList.add('hop');liveHold(m,'joy',1300)});
 function bubbleOf(m){return m.parentElement.querySelector(':scope>.mb')||(m.closest('.gb')&&m.closest('.gb').nextElementSibling)||(m.nextElementSibling&&m.nextElementSibling.classList&&m.nextElementSibling.classList.contains('mb')?m.nextElementSibling:null)||(m.parentElement.nextElementSibling&&m.parentElement.nextElementSibling.classList.contains('mb')?m.parentElement.nextElementSibling:null)}
 let tipI=0;
-function masTip(m){const bb=bubbleOf(m);if(!bb)return;const t=TIPS[tipKey()]||TIPS.home;tipI=(tipI+1)%t.length;bb.textContent=t[tipI];bb.classList.remove("swp");void bb.offsetWidth;bb.classList.add("swp");masTalk(m,1400)}
+function masTip(m,speak){const bb=bubbleOf(m);if(!bb)return;const t=TIPS[tipKey()]||TIPS.home;tipI=(tipI+1)%t.length;bb.textContent=t[tipI];bb.classList.remove("swp");void bb.offsetWidth;bb.classList.add("swp");masTalk(m,1400);if(speak){document.querySelectorAll('.mb.talking').forEach(x=>x.classList.remove('talking'));const ms=voice(t[tipI],()=>bb.classList.remove('talking'));if(ms||VOICE_CLIPS[t[tipI]])bb.classList.add('talking')}}
 function decorate(){
   const body=scr.querySelector('.abody');const t=TIPS[tipKey()]||TIPS.home;tipI=0;
   scr.querySelectorAll('.mas.big,.mas.xl').forEach(m=>{const host=m.closest('.gb')||m.parentElement;if(host.nextElementSibling&&host.nextElementSibling.classList.contains('mb'))return;host.insertAdjacentHTML('afterend',`<p class="mb up${m.classList.contains('xl')?' ctr':''}">${t[0]}</p>`)});
   if(body&&!scr.querySelector('.mas'))body.insertAdjacentHTML('beforeend',mrow('idle',t[0]));
   scr.querySelectorAll('.mas').forEach((m,i)=>setTimeout(()=>{masWave(m,2300);masTalk(m,1500);if(/^(joy|wink|soft)$/.test(m.dataset.pose))masHappy(m,1500)},200+i*150))}
-document.addEventListener('click',e=>{const m=e.target.closest('#vApp .mas');if(!m)return;masHappy(m,1500);if(m.closest('#scr'))masTip(m)});
-scr.addEventListener('keydown',e=>{const m=e.target.closest('.mas');if(m&&(e.key==='Enter'||e.key===' ')){e.preventDefault();masHappy(m,1500);masTip(m)}});
+document.addEventListener('click',e=>{const m=e.target.closest('#vApp .mas');if(!m)return;masHappy(m,1500);if(m.closest('#scr'))masTip(m,true)});
+scr.addEventListener('keydown',e=>{const m=e.target.closest('.mas');if(m&&(e.key==='Enter'||e.key===' ')){e.preventDefault();masHappy(m,1500);masTip(m,true)}});
 setInterval(()=>{if(document.hidden)return;const m=document.querySelector('#scr .mas');if(m&&!document.activeElement.closest('#scr input'))masTip(m)},15000);
 
 const addBtn=()=>`<button class="btn addg" data-act="addtap" aria-label="เพิ่มสิ่งของ แตะ TAP"><span class="al a1">${ic('plus2')} เพิ่มสิ่งของ</span><span class="al a2" aria-hidden="true"><span class="tp"><img class="ph" src="/img/phone.webp" alt=""><img class="tgi" src="${IMG.tag}" alt=""><i class="rp"></i></span> แตะ TAP</span></button>`;
@@ -460,7 +479,7 @@ S_.home=()=>{
 function tile(it){const [k,t]=stateOf(it);return `<button class="tile" data-act="item" data-id="${it.id}"><span class="pic"><img src="${pic(it)}" alt=""></span><b>${esc(it.name)}</b><span class="dot ${k}">${t}</span></button>`}
 S_.items=()=>`<div class="abody rise"><h1 class="ttl">สิ่งของของฉัน</h1><p class="mut">ดูแลของสำคัญในทุกวัน</p>${mrow('wave',ST.items.length?'สวัสดี! มาดูสิ่งของของคุณกัน':'ยังไม่มีสิ่งของ ผูก TAP ชิ้นแรกกันนะ')}${ST.items.length?`<label class="search">${ic('search')}<input id="q" type="search" placeholder="ค้นหาสิ่งของ…" aria-label="ค้นหาสิ่งของ" autocomplete="off"></label><div class="igrid" id="ig">${ST.items.map(tile).join('')}</div>`:emptyCard()}</div><div class="afoot">${addBtn()}</div>`;
 S_.reminders=()=>`<div class="abody rise"><h1 class="ttl">การเตือนของฉัน</h1><p class="mut">เปิดหรือปิดการเตือนแต่ละชิ้น</p><div style="height:12px"></div>${ST.items.length?'':emptyCard()}<div class="rows">${ST.items.map(it=>`<div class="row"><button class="row" style="padding:0;border:0;flex:1;width:auto" data-act="item" data-id="${it.id}"><span class="th"><img src="${pic(it)}" alt=""></span><span class="tx"><b>${esc(it.name)}</b><span class="${it.mode==='on'?'vio':''}">${it.mode==='on'?'เตือน '+hhmm(it.nextAt)+' · ':''}ทุก ${fmtEvery(it.every)}</span></span></button><button class="sw" role="switch" aria-checked="${it.mode==='on'}" aria-label="เตือน ${esc(it.name)}" data-act="rtog" data-id="${it.id}"></button></div>`).join('')}</div>${mrow('idle','เปิดเตือนไว้ ลูปจะช่วยเตือนก่อนออกจากที่นี่')}</div>`;
-S_.account=()=>{const perm=('Notification' in window)?Notification.permission:'unsupported';return `<div class="abody rise"><h1 class="ttl">บัญชีและการตั้งค่า</h1><p class="mut">จัดการข้อมูลของคุณ</p><div style="height:12px"></div><div class="rows">${cloudRow()}${profileRows()}<div class="setrow"><div><b>การแจ้งเตือนบนเครื่อง</b><span>${perm==='granted'?'เปิดอยู่':perm==='denied'?'ถูกปิดในเบราว์เซอร์':perm==='unsupported'?'เบราว์เซอร์นี้ไม่รองรับ':'ยังไม่ได้อนุญาต'}</span></div><button class="btn ghost" style="min-height:44px;font-size:16px;padding:0 14px" data-act="perm" ${perm==='granted'||perm==='unsupported'?'disabled':''}>เปิด</button></div><div class="setrow"><div><b>น้องลูปช่วยอธิบาย</b><span>ตอนเพิ่มสิ่งของใหม่</span></div><button class="sw" role="switch" aria-checked="${ST.guide}" aria-label="น้องลูปช่วยอธิบาย" data-act="gtog"></button></div>${SESS?'':`<div class="setrow"><div><b>ล้างข้อมูลในเครื่อง</b><span>กลับไปเริ่มต้นใหม่</span></div><button class="btn ghost" style="min-height:44px;font-size:16px;padding:0 14px" data-act="reset">ล้าง</button></div>`}</div><p class="mut" style="font-size:14px;margin-top:14px;text-align:center">Looply TAP<br>${SESS?'ข้อมูลเก็บในบัญชีของคุณ':'ข้อมูลเก็บในเครื่องนี้เท่านั้น'}</p></div>`};
+S_.account=()=>{const perm=('Notification' in window)?Notification.permission:'unsupported';return `<div class="abody rise"><h1 class="ttl">บัญชีและการตั้งค่า</h1><p class="mut">จัดการข้อมูลของคุณ</p><div style="height:12px"></div><div class="rows">${cloudRow()}${profileRows()}<div class="setrow"><div><b>การแจ้งเตือนบนเครื่อง</b><span>${perm==='granted'?'เปิดอยู่':perm==='denied'?'ถูกปิดในเบราว์เซอร์':perm==='unsupported'?'เบราว์เซอร์นี้ไม่รองรับ':'ยังไม่ได้อนุญาต'}</span></div><button class="btn ghost" style="min-height:44px;font-size:16px;padding:0 14px" data-act="perm" ${perm==='granted'||perm==='unsupported'?'disabled':''}>เปิด</button></div><div class="setrow"><div><b>น้องลูปช่วยอธิบาย</b><span>ตอนเพิ่มสิ่งของใหม่</span></div><button class="sw" role="switch" aria-checked="${ST.guide}" aria-label="น้องลูปช่วยอธิบาย" data-act="gtog"></button></div><div class="setrow"><div><b>เสียงน้องลูป</b><span>${TTS&&thVoice?'น้องลูปพูดออกเสียงพร้อมข้อความ':'เครื่องนี้ยังไม่มีเสียงภาษาไทย'}</span></div><button class="sw" role="switch" aria-checked="${ST.voice!==false}" aria-label="เสียงน้องลูป" data-act="vtog"></button></div>${SESS?'':`<div class="setrow"><div><b>ล้างข้อมูลในเครื่อง</b><span>กลับไปเริ่มต้นใหม่</span></div><button class="btn ghost" style="min-height:44px;font-size:16px;padding:0 14px" data-act="reset">ล้าง</button></div>`}</div><p class="mut" style="font-size:14px;margin-top:14px;text-align:center">Looply TAP<br>${SESS?'ข้อมูลเก็บในบัญชีของคุณ':'ข้อมูลเก็บในเครื่องนี้เท่านั้น'}</p></div>`};
 /* item detail: idle / on / done */
 S_.item=id=>{const it=byId(id);if(!it){R.name='home';return S_.home()}
   const head=(sub)=>`<div class="dtl"><div class="hpic"><img src="${pic(it)}" alt=""></div><div class="hd"><h1 class="ttl">${esc(it.name)}</h1>${sub}</div></div>`;
@@ -551,6 +570,7 @@ scr.addEventListener('click',e=>{
    case 'rtog':if(it){if(it.mode==='on'){it.mode='idle'}else{it.mode='on';it.nextAt=Date.now()+it.every*60000;askPerm()}save();render()}break;
    case 'perm':askPerm(true);break;
    case 'gtog':setGuide(!ST.guide,true);render();break;
+   case 'vtog':ST.voice=ST.voice===false;save();if(!ST.voice)hush();else voice('สวัสดี ฉันพูดได้แล้วนะ');render();break;
    case 'login':doAuth('login');break;
    case 'signup':doSignup();break;
    case 'editprof':nav('profile');break;

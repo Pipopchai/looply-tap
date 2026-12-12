@@ -560,3 +560,9 @@ body,.mb,.mut,.hint,.sub,input,textarea,.row .tx small,.setrow span,.waitc span,
 .peek:focus-visible{outline:3px solid var(--vio,#6B4EFF);outline-offset:2px;border-radius:16px}
 @keyframes peekidle{0%,100%{translate:0 0}22%{translate:0 -4px}40%{translate:0 0}56%{translate:32% 0}70%{translate:32% 0}82%{translate:0 0}}
 @media (prefers-reduced-motion:reduce){.peek.on{animation:none}}
+
+/* speech bubbles: clear glass */
+.bubble,.mb{background:linear-gradient(150deg,rgba(255,255,255,.62),rgba(255,255,255,.34));-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6);border:1px solid rgba(255,255,255,.9);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(140,110,255,.10),0 12px 26px -12px rgba(70,50,190,.38);color:#2A2260}
+.bubble::before,.roam.L .bubble::before{display:none}
+.bubble.talking,.mb.talking{border-color:rgba(255,255,255,1);box-shadow:inset 0 1.5px 0 #fff,0 0 0 3px rgba(106,76,245,.14),0 12px 26px -12px rgba(70,50,190,.42)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.bubble,.mb{background:rgba(255,255,255,.9)}}
