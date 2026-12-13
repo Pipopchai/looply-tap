@@ -25,7 +25,7 @@ const key = n => crypto.createHash('sha1').update(n.normalize('NFC')).digest('he
   await p.fill('#lem', 'a@b.co'); await p.fill('#lpw', 'goodpass1'); await p.click('[data-act=login]', { force: true }); await p.waitForTimeout(2500)
 
   const idx = await p.evaluate(async () => (await (await fetch('/audio/names/index.json')).json()).length)
-  check('320 nickname clips are listed', idx === 320, idx)
+  check('2625 nickname clips are listed', idx === 2625, idx)
   const k = await p.evaluate(async () => [await nameKey(nameNorm('คุณ ต้น ✨')), nameNorm('Ton'), nameNorm('ต้นTon'), nameNorm('จันทร์')])
   check('names are cleaned the same way as the clip files (no คุณ, spaces, emoji; Latin = none)', k[0] === key('ต้น') && k[1] === '' && k[2] === '' && k[3] === 'จันทร์', k)
   const hd = await p.evaluate(async k => (await fetch('/audio/names/' + k + '.mp3', { method: 'HEAD' })).headers.get('content-type'), key('มายด์'))
