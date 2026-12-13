@@ -700,3 +700,12 @@ body,.mb,.mut,.hint,.sub,input,textarea,.row .tx small,.setrow span,.waitc span,
 .fld input{min-height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--field);padding:0 14px;font-size:17px;color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.dial,.dial .sky b{transition:none;animation:none}}
 .na:has(>button:nth-child(3)){grid-template-columns:1.2fr 1fr 1fr}.na:has(>button:nth-child(3)) button{font-size:15px}
+/* settings link badge: a clock and a bell take turns, the bell rings */
+.swapic{position:relative;flex:none;width:44px;height:44px;border-radius:50%;background:linear-gradient(150deg,#8F6BFF,#5B35D5);box-shadow:0 8px 16px -8px rgba(70,50,190,.7),inset 0 1px 0 rgba(255,255,255,.35);display:grid;place-items:center;overflow:hidden}
+.swapic .ico{position:absolute;width:22px;height:22px;stroke:#fff;stroke-width:2.2}
+.swapic .a{animation:swA 3.2s ease-in-out infinite}
+.swapic .b{animation:swB 3.2s ease-in-out infinite;transform-origin:50% 15%}
+@keyframes swA{0%,40%{opacity:1;transform:none}50%,90%{opacity:0;transform:rotate(90deg) scale(.4)}100%{opacity:1;transform:none}}
+@keyframes swB{0%,40%{opacity:0;transform:translateY(10px) scale(.5)}50%{opacity:1;transform:none}55%{transform:rotate(14deg)}60%{transform:rotate(-12deg)}65%{transform:rotate(8deg)}70%,90%{opacity:1;transform:none}100%{opacity:0;transform:translateY(10px) scale(.5)}}
+@media (prefers-reduced-motion:reduce){.swapic .a,.swapic .b{animation:none}.swapic .b{opacity:0}}
+.abody>.setlink{border:1px solid rgba(140,110,255,.3);background:linear-gradient(150deg,#fff,#F4F0FF);box-shadow:0 10px 22px -14px rgba(70,50,190,.45)}
