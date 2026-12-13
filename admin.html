@@ -20,11 +20,31 @@
     <div class="card">
       <label for="batch">ชื่อล็อต</label>
       <input id="batch" autocomplete="off" placeholder="เช่น TEST-01 หรือ 2027-01-A">
-      <label class="row"><input type="checkbox" id="lock"> ล็อกชิปหลังเขียน (เขียนทับไม่ได้อีก ใช้กับแท็กที่จะขายเท่านั้น)</label>
+      <label class="row" id="lockrow"><input type="checkbox" id="lock"> ล็อกชิปหลังเขียน (เขียนทับไม่ได้อีก ใช้กับแท็กที่จะขายเท่านั้น)</label>
       <p class="hint">URL ที่จะเขียน: <b id="base"></b>/t/xxxxxxxx</p>
       <p class="warn" id="basewarn" hidden>โดเมนนี้ยังเป็นโดเมนชั่วคราว ห้ามล็อกแท็กที่จะขาย</p>
       <button class="btn" id="start">เริ่มเขียนแท็ก</button>
       <button class="btn ghost" id="stop" hidden>หยุด</button>
+    </div>
+    <div class="card manual" id="manual" hidden>
+      <p class="note" id="manualnote">iPhone เขียน NFC ผ่านเว็บไม่ได้ ใช้แอป <b>NFC Tools</b> เขียนลิงก์แทน หน้านี้จะสร้างรหัสและลิงก์ให้</p>
+      <div id="job" hidden>
+        <p class="lbl">ลิงก์ของแท็กชิ้นนี้</p>
+        <input id="url" readonly aria-label="ลิงก์ของแท็ก">
+        <div class="two"><button class="btn" id="copy">คัดลอกลิงก์</button><button class="btn ghost" id="copyshort">คัดลอกแบบไม่มี https://</button></div>
+        <div class="qr" id="qr" aria-hidden="true"></div>
+        <p class="lbl">รหัสเปิดใช้งาน (พิมพ์ลงการ์ด)</p>
+        <p class="actcode" id="actcode"></p>
+        <ol class="steps">
+          <li>กด <b>คัดลอกลิงก์</b></li>
+          <li>เปิดแอป <b>NFC Tools</b> แล้วไปแท็บ <b>Write</b></li>
+          <li>กด <b>Add a record</b> แล้วเลือก <b>URL / URI</b> วางลิงก์ แล้วกด <b>OK</b> (ถ้าช่องมี <b>https://</b> ให้อยู่แล้ว ให้ใช้ปุ่ม “คัดลอกแบบไม่มี https://”)</li>
+          <li>กด <b>Write</b> แล้วแตะแท็กเปล่าที่ขอบบนด้านหลัง iPhone ค้างไว้ จนแอปขึ้นว่าเขียนสำเร็จ</li>
+          <li><b>ห้ามกด Lock tag / Make read-only</b> กับแท็กทดสอบ เพราะจะแก้ไม่ได้อีก</li>
+          <li>กลับมาหน้านี้ แล้วกด <b>เขียนเสร็จแล้ว</b></li>
+        </ol>
+        <button class="btn ok" id="done">เขียนเสร็จแล้ว</button>
+      </div>
     </div>
     <div class="card status" id="status" aria-live="polite">กด “เริ่มเขียนแท็ก” แล้วแตะแท็กเปล่าที่หลังมือถือทีละชิ้น</div>
     <div class="card">

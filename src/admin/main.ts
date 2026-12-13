@@ -1,5 +1,6 @@
 import './admin.css'
 import { supabase } from '../lib/supabase'
+import qrcode from 'qrcode-generator'
 import { tagBaseUrl, tagUrl } from '../lib/tags'
 
 // Minimal Web NFC types (Chrome on Android only; not in TypeScript's DOM lib).
@@ -20,7 +21,13 @@ const el = {
   batch: $<HTMLInputElement>('batch'), lock: $<HTMLInputElement>('lock'), base: $<HTMLElement>('base'),
   baseWarn: $<HTMLElement>('basewarn'), start: $<HTMLButtonElement>('start'), stop: $<HTMLButtonElement>('stop'),
   status: $<HTMLElement>('status'), rows: $<HTMLElement>('rows'), count: $<HTMLElement>('count'), csv: $<HTMLButtonElement>('csv'),
+  lockRow: $<HTMLElement>('lockrow'), manual: $<HTMLElement>('manual'), job: $<HTMLElement>('job'), url: $<HTMLInputElement>('url'),
+  copy: $<HTMLButtonElement>('copy'), copyShort: $<HTMLButtonElement>('copyshort'), qr: $<HTMLElement>('qr'),
+  actCode: $<HTMLElement>('actcode'), done: $<HTMLButtonElement>('done'),
 }
+
+/** Android Chrome writes tags from the page; iPhone (no Web NFC) gets a link to write with the NFC Tools app. */
+const webNfc = () => typeof window.NDEFReader === 'function'
 
 let rows: Row[] = []
 let abort: AbortController | null = null
@@ -133,6 +140,65 @@ const writeLoop = async () => {
   }
 }
 
+let job: { tag_code: string; code: string } | null = null
+
+const manualNext = async () => {
+  if (!supabase) return
+  const batch = batchName()
+  if (!batch) { setStatus('err', 'ตั้งชื่อล็อตก่อนเริ่ม'); el.batch.focus(); return }
+  el.start.disabled = true
+  try {
+    const next = await supabase.rpc('admin_next_tag', { p_batch: batch })
+    if (next.error) throw next.error
+    job = (next.data as { tag_code: string; code: string }[])[0]
+    const url = tagUrl(job.tag_code)
+    el.url.value = url
+    el.actCode.textContent = job.code
+    const qr = qrcode(0, 'M')
+    qr.addData(url)
+    qr.make()
+    el.qr.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true })
+    el.job.hidden = false
+    el.start.hidden = true
+    el.batch.disabled = true
+    setStatus('wait', `แท็กชิ้นที่ ${rows.length + 1}: คัดลอกลิงก์ไปเขียนด้วย NFC Tools`)
+    el.job.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  } catch (e) {
+    setStatus('err', errorText(e))
+  } finally {
+    el.start.disabled = false
+  }
+}
+
+const copyText = async (text: string, btn: HTMLButtonElement) => {
+  try { await navigator.clipboard.writeText(text) } catch {
+    el.url.value = text; el.url.select(); document.execCommand('copy'); el.url.value = job ? tagUrl(job.tag_code) : ''
+  }
+  const was = btn.textContent
+  btn.textContent = 'คัดลอกแล้ว ✓'
+  setTimeout(() => { btn.textContent = was }, 1500)
+}
+
+const manualDone = async () => {
+  if (!supabase || !job) return
+  el.done.disabled = true
+  try {
+    const mark = await supabase.rpc('admin_mark_written', { p_tag_code: job.tag_code, p_locked: false })
+    if (mark.error) throw mark.error
+    rows.push({ tag_code: job.tag_code, code: job.code, written_at: new Date().toISOString(), locked: false, claimed: false })
+    renderRows()
+    setStatus('ok', `ชิ้นที่ ${rows.length} บันทึกแล้ว · รหัสเปิดใช้งานสำหรับการ์ด`, job.code)
+    job = null
+    el.job.hidden = true
+    el.start.hidden = false
+    el.batch.disabled = false
+  } catch (e) {
+    setStatus('err', errorText(e))
+  } finally {
+    el.done.disabled = false
+  }
+}
+
 const downloadCsv = () => {
   const head = ['no', 'tag_code', 'url', 'activation_code', 'locked', 'written_at']
   const lines = rows.map((r, i) => [i + 1, r.tag_code, tagUrl(r.tag_code), r.code, r.locked, r.written_at].join(','))
@@ -153,6 +219,13 @@ const init = async () => {
   const base = tagBaseUrl()
   el.base.textContent = base
   el.baseWarn.hidden = !isTemporaryBase(base)
+  if (!webNfc()) {
+    el.manual.hidden = false
+    el.lockRow.hidden = true
+    el.lock.checked = false
+    el.start.textContent = 'สร้างแท็กชิ้นต่อไป'
+    setStatus('', 'กด “สร้างแท็กชิ้นต่อไป” แล้วทำตามขั้นตอนเพื่อเขียนลิงก์ด้วยแอป NFC Tools')
+  }
   el.tool.hidden = false
   el.batch.value = localStorage.getItem('looply.admin.batch') ?? ''
   loadBatch()
@@ -164,7 +237,10 @@ el.batch.addEventListener('input', () => {
   clearTimeout(t)
   t = window.setTimeout(loadBatch, 400)
 })
-el.start.addEventListener('click', writeLoop)
+el.start.addEventListener('click', () => (webNfc() ? writeLoop() : manualNext()))
+el.copy.addEventListener('click', () => copyText(el.url.value, el.copy))
+el.copyShort.addEventListener('click', () => copyText(el.url.value.replace(/^https?:\/\//, ''), el.copyShort))
+el.done.addEventListener('click', manualDone)
 el.stop.addEventListener('click', () => abort?.abort())
 el.csv.addEventListener('click', downloadCsv)
 init()
