@@ -9,7 +9,7 @@ function qb(t){const st={t,op:'select',row:null,flt:[],single:false};
   __log.push([st.op,st.t]);return r};
  const b={select(){if(st.op==='select')st.op='select';return b},insert(r){st.op='insert';st.row=r;return b},update(r){st.op='update';st.row=r;return b},delete(){st.op='delete';return b},eq(k,v){st.flt.push([k,v]);return b},order(){return b},single(){st.single=true;return b},
   then(res,rej){return Promise.resolve(run()).then(res,rej)}};return b}
-window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:sess}}),onAuthStateChange(){},
+window.supabase={createClient:()=>({functions:{invoke:async(f,o)=>{(window.__fn=window.__fn||[]).push([f,o&&o.body]);return window.__fnUrl?{data:{url:window.__fnUrl},error:null}:{data:null,error:{message:'mock'}}}},auth:{getSession:async()=>({data:{session:sess}}),onAuthStateChange(){},
  signInWithPassword:async({email,password})=>{if(password==='wrongpass')return{data:{},error:{message:'Invalid login credentials'}};sess={user:{id:uid,email}};return{data:{session:sess},error:null}},
  signUp:async(a)=>{__signups.push(a);return{data:{session:null},error:null}},signOut:async()=>{sess=null}},from:t=>qb(t),
  rpc:async(fn,a)=>{const c=String(a.p_code||'').toUpperCase().trim();
