@@ -284,6 +284,8 @@ textarea.inp{padding:12px 14px;min-height:96px;line-height:1.5;resize:none}
 .row .tx span.grn{color:#127A47;font-weight:600}
 .row .tx small{display:block;font-size:14px;color:var(--ink2);margin-top:1px}
 .row .chev{width:20px;height:20px;color:#6A5FA8;flex:none}
+svg.chev{width:20px;height:20px;flex:none;fill:none;stroke:#6A5FA8;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.setlink>div{flex:1;min-width:0}
 .row.cur{background:linear-gradient(90deg,rgba(106,76,245,.14),rgba(106,76,245,.05));box-shadow:inset 4px 0 0 #6A4CF5}
 .ri{width:30px;height:30px;border-radius:50%;display:inline-grid;place-items:center;flex:none;color:#fff}
 .ri.ok{background:#22B573}.ri.wait{background:#6A4CF5;animation:pulse 1.6s infinite}.ri.clk{background:none;color:#6A4CF5;border:2px solid #6A4CF5;width:26px;height:26px}
