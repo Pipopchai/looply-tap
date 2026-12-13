@@ -27,7 +27,7 @@ console.log('race used -> step',await p.evaluate(()=>S.step),'items',await p.eva
 await p.evaluate(()=>closeOnb());await p.waitForTimeout(500);
 // update reminder -> flush
 await p.evaluate(()=>{R.stack=[];R.name='item';R.arg=ST.items[0].id;render()});await p.waitForTimeout(400);
-await p.click('[data-act=dp]',F);await p.waitForTimeout(1600);
+await p.click('[data-act=tab][data-v=count]',F);await p.waitForTimeout(300);await p.click('[data-act=dp]',F);await p.waitForTimeout(1600);
 console.log('every in db',await p.evaluate(()=>__DB.items[0].remind_every_min));
 // logout clears
 await p.evaluate(()=>{R.stack=[];R.name='account';render()});await p.waitForTimeout(300);await p.screenshot({path:__dirname+'/out/p2.png'});
