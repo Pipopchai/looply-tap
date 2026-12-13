@@ -33,4 +33,12 @@ const sk = S.schedAct(row, 'skip', now)
 check('skip today: armed for next day', sk.mode === 'on' && sk.nag_step === 0 && sk.next_at === bkk(2026, 12, 15, 16, 45), sk)
 check('skip countdown item: off', S.schedAct({ nag_step: 0 }, 'skip', now).mode === 'idle', '')
 check('unknown act', S.schedAct(row, 'x', now) === null, '')
+// push-due turns only the …_at fields into dates before writing: nag_step must stay a number (a 1 written as a date broke every claim)
+{
+  const src = fs.readFileSync(__dirname + '/../supabase/functions/push-due/index.ts', 'utf8')
+  const lines = src.split('\n').filter(l => /^const (iso|isoAll) =/.test(l)).join('\n').replace(/: (unknown|string|Record<string, unknown>)/g, '')
+  const isoAll = new Function(lines + '; return isoAll')()
+  const out = isoAll({ mode: 'on', nag_step: 1, next_at: bkk(2026, 12, 14, 16, 55), pushed_at: bkk(2026, 12, 14, 16, 45), missed_at: null })
+  check('push-due write: nag_step stays a number, times become ISO', out.nag_step === 1 && out.next_at === iso(bkk(2026, 12, 14, 16, 55)) && out.pushed_at === iso(bkk(2026, 12, 14, 16, 45)) && out.missed_at === null && out.mode === 'on', out)
+}
 console.log(fail ? `${fail} FAILED` : 'all passed'); process.exit(fail ? 1 : 0)

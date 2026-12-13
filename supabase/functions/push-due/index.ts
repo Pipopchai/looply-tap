@@ -59,8 +59,9 @@ function schedAct(it, act, now) {
 }
 // </sched>
 
-const iso = (v: unknown) => (typeof v === 'number' ? new Date(v).toISOString() : v)
-const isoAll = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, iso(v)]))
+// only the time columns (…_at) hold milliseconds; nag_step and the rest stay numbers
+const iso = (k: string, v: unknown) => (k.endsWith('_at') && typeof v === 'number' ? new Date(v).toISOString() : v)
+const isoAll = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, iso(k, v)]))
 
 async function hmac(secret: string, msg: string) {
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
@@ -109,7 +110,9 @@ Deno.serve(async (req) => {
     let n = 0
     for (const it of its ?? []) {
       const set = schedAct(it, b.act, now)
-      if (set && !(await sb.from('items').update({ ...isoAll(set), updated_at: new Date(now).toISOString() }).eq('id', it.id)).error) n++
+      if (!set) continue
+      const { error: e } = await sb.from('items').update({ ...isoAll(set), updated_at: new Date(now).toISOString() }).eq('id', it.id)
+      if (e) console.error('push-due act', it.id, e.message); else n++
     }
     return json({ ok: n })
   }
@@ -125,7 +128,8 @@ Deno.serve(async (req) => {
   const owners = [...new Set((due ?? []).map((i) => i.owner_id))]
   const prefs = new Map<string, { c: number; g: number }>()
   if (owners.length) {
-    const { data: ps } = await sb.from('user_profiles').select('user_id,nag_count,nag_gap').in('user_id', owners)
+    const { data: ps, error: pe } = await sb.from('user_profiles').select('user_id,nag_count,nag_gap').in('user_id', owners)
+    if (pe) console.error('push-due prefs', pe.message)
     for (const p of ps ?? []) prefs.set(p.user_id, { c: p.nag_count ?? 2, g: p.nag_gap ?? 10 })
   }
   // owner -> items to announce now
@@ -147,7 +151,8 @@ Deno.serve(async (req) => {
     }
     if (say) set.pushed_at = now
     // claim it (only if nobody moved next_at meanwhile), so each step is sent once
-    const { data: claimed } = await sb.from('items').update(isoAll(set)).eq('id', it.id).eq('next_at', it.next_at).select('id')
+    const { data: claimed, error: ce } = await sb.from('items').update(isoAll(set)).eq('id', it.id).eq('next_at', it.next_at).select('id')
+    if (ce) { console.error('push-due claim', it.id, ce.message); continue }
     if (!claimed || claimed.length === 0 || !say) continue
     const box = outbox.get(it.owner_id) ?? []
     box.push({ id: it.id, name: it.name, step: say, last })
