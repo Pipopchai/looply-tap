@@ -33,6 +33,8 @@ export default defineConfig({
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/(admin|privacy|terms)/],
         globIgnores: ['**/admin*'],
+        // Web Push: show reminders and open the item when tapped
+        importScripts: ['push-sw.js'],
         // น้องลูป's voice clips: cached on first play, not precached (2 MB)
         runtimeCaching: [{ urlPattern: ({ url }) => url.pathname.startsWith('/audio/') && url.pathname.endsWith('.mp3'), handler: 'CacheFirst', options: { cacheName: 'loop-voice', expiration: { maxEntries: 160 }, rangeRequests: true } }],
       },
