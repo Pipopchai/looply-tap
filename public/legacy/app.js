@@ -388,6 +388,7 @@ $('#splash').addEventListener('click',endSplash);setTimeout(endSplash,RM?700:290
 const MB='/img/masterbig.webp';
 const NAMES=Object.fromEntries(CATS);
 const IC={
+ eye:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',eyeoff:'<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 4.4-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
  home:'<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>',bag:'<path d="M6 8h12l1 12H5L6 8zM9 8V6a3 3 0 0 1 6 0v2"/>',bell:'<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4l2-2zM10 21h4"/>',plus:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',chev:'<path d="M9 5l7 7-7 7"/>',back:'<path d="M15 5l-7 7 7 7"/>',check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',nfc:'<path d="M5 9a5 5 0 0 1 0 6M9.5 6.5a9 9 0 0 1 0 11M14 4a13 13 0 0 1 0 16"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/>',alarm:'<circle cx="12" cy="13" r="7"/><path d="M12 9v4l2.5 1.5M4 5l3-2M20 5l-3-2"/>',plus2:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',pen:'<path d="M4 20l4-1 11-11-3-3L5 16l-1 4z"/>',warn:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.1"/>'
 };
 const ic=(n,c='ico')=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
@@ -399,7 +400,7 @@ function seed(){return{user:'',guide:true,items:[]}}
 if(!ST||!Array.isArray(ST.items))ST=seed();
 if(ST.user==='คุณพี')ST.user='';delete ST.localOnly;setTimeout(syncName,0);
 /* signed-in only: these screens are open without an account */
-const PUBLIC_SCREENS=['login','signup','found','boot'];let AUTH_READY=false;
+const PUBLIC_SCREENS=['login','signup','found','boot','legal'];let AUTH_READY=false;
 let sb=null,SESS=null;const CL={state:'off',err:''};
 const save=()=>{try{localStorage.setItem(SKEY,JSON.stringify(ST))}catch(e){}if(sb&&SESS)cloudSoon()};
 const byId=id=>ST.items.find(i=>i.id==id);
@@ -568,6 +569,8 @@ function render(){
   if(R.name==='items'){const q=$('#q');q&&q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();$('#ig').innerHTML=ST.items.filter(i=>i.name.toLowerCase().includes(v)||(NAMES[i.cat]||'').includes(v)).map(tile).join('')||`<p class="mut" style="grid-column:1/3;text-align:center;padding:20px">ไม่พบสิ่งของ</p>`})}
   if(R.name==='home')homeMascotSync();
   if(R.name==='tap')startNFC(byId(R.arg));
+  if(R.name==='signup')signupInit();
+  if(R.name==='legal')legalLoad(R.arg);
   decorate();
 }
 /* ---- gauge ---- */
@@ -606,6 +609,7 @@ function confirmIt(it){if(nfcCtl){try{nfcCtl.abort()}catch(e){}}it.mode='done';i
   if(R.ctx==='check'){R.stack=R.stack.filter(s=>s.name!=='tap'&&s.name!=='wrong');nav('check',null,{replace:true});toast('ยืนยัน '+it.name+' แล้ว')}else nav('item',it.id,{replace:true})}
 /* ---- actions ---- */
 scr.addEventListener('click',e=>{
+  const lg=e.target.closest('a[data-legal]');if(lg){e.preventDefault();if(R.name==='signup')draftSave();nav('legal',lg.dataset.legal);try{history.pushState({lg:1},'')}catch(_){}return}
   const g=e.target.closest('[data-go]');if(g){if(g.dataset.reset)R.stack=[];nav(g.dataset.go);return}
   const a=e.target.closest('[data-act]');if(!a)return;const id=a.dataset.id;const it=id?byId(id):null;
   switch(a.dataset.act){
@@ -633,6 +637,8 @@ scr.addEventListener('click',e=>{
    case 'editprof':nav('profile');break;
    case 'saveprof':saveProfile();break;
    case 'gosignup':nav('signup');break;
+   case 'pweye':{const i=$('#'+a.dataset.for);if(i){const on=i.type==='password';i.type=on?'text':'password';a.setAttribute('aria-pressed',String(on));a.setAttribute('aria-label',on?'ซ่อนรหัสผ่าน':'แสดงรหัสผ่าน');a.innerHTML=ic(on?'eyeoff':'eye')}break}
+   case 'legalback':if(history.state&&history.state.lg)history.back();else back();break;
    case 'goadmin':location.href='/admin';break;
    case 'logout':doLogout();break;
    case 'gologin':R.stack=[];nav('login');break;
@@ -640,7 +646,7 @@ scr.addEventListener('click',e=>{
   }});
 function armed(b,t){if(b.dataset.arm){return true}b.dataset.arm=1;b.dataset.old=b.textContent;b.textContent=t;setTimeout(()=>{if(b.isConnected&&b.dataset.arm){delete b.dataset.arm;b.textContent=b.dataset.old}},3000);return false}
 function askPerm(force){try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission().then(()=>{if(R.name==='account')render()})}catch(e){}}
-$('#aL').addEventListener('click',()=>{if(R.name==='home')nav('account');else{R.stack=[];R.name='home';R.arg=null;render()}});
+$('#aL').addEventListener('click',()=>{if(R.name==='home')nav('account');else if(!SESS&&R.stack.length)back();else{R.stack=[];R.name='home';R.arg=null;render()}});
 /* drawer */
 const dr=$('#drawer'),dm=$('#aDim');
 function drawer(on){dr.classList.toggle('on',on);dm.classList.toggle('on',on);dr.setAttribute('aria-hidden',!on)}
@@ -715,7 +721,7 @@ async function doLogout(){if(!await confirmBox('ออกจากบัญช�
 function cloudRow(){
   if(SESS)return `<div class="setrow"><div><b>บัญชีของคุณ</b><span style="word-break:break-all">${esc(SESS.user&&SESS.user.email||'')}</span></div><button class="btn ghost" style="min-height:44px;font-size:16px;padding:0 14px" data-act="logout">ออก</button></div>`;
   return `<div class="setrow"><div><b>บัญชี</b><span>${sb?'ยังไม่ได้เข้าสู่ระบบ':'ยังเชื่อมต่อบัญชีไม่ได้ ใช้ในเครื่องอยู่'}</span></div>${sb?'<button class="btn ghost" style="min-height:44px;font-size:16px;padding:0 14px" data-act="gologin">เข้าสู่ระบบ</button>':''}</div>`}
-S_.login=()=>`<div class="abody rise"><h1 class="ttl">เข้าสู่ระบบ</h1><p class="mut">${PENDING_TAG()?'TAP ใหม่! เข้าสู่ระบบหรือสมัครก่อน แล้วค่อยเปิดใช้งานนะ':'เก็บสิ่งของและ TAP ไว้ในบัญชี ใช้ได้ทุกเครื่อง'}</p>${mrow('wave','มาเข้าบัญชีกันนะ')}<div class="card"><label class="lab" for="lem" style="margin-top:0">อีเมล</label><input class="inp" id="lem" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com"><label class="lab" for="lpw">รหัสผ่าน</label><input class="inp" id="lpw" type="password" autocomplete="current-password" placeholder="อย่างน้อย 8 ตัว"><p class="err" id="lerr" role="alert"></p></div>${CL.state==='blocked'||CL.state==='off'?'<p class="err" role="alert">ยังเชื่อมต่อระบบบัญชีไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองเปิดใหม่อีกครั้ง</p>':''}</div><div class="afoot"><button class="btn" data-act="login">เข้าสู่ระบบ</button><button class="btn ghost" data-act="gosignup" style="margin-top:10px">ยังไม่มีบัญชี? สมัครสมาชิก</button></div>`;
+S_.login=()=>`<div class="abody rise"><h1 class="ttl">เข้าสู่ระบบ</h1><p class="mut">${PENDING_TAG()?'TAP ใหม่! เข้าสู่ระบบหรือสมัครก่อน แล้วค่อยเปิดใช้งานนะ':'เก็บสิ่งของและ TAP ไว้ในบัญชี ใช้ได้ทุกเครื่อง'}</p>${mrow('wave','มาเข้าบัญชีกันนะ')}<div class="card"><label class="lab" for="lem" style="margin-top:0">อีเมล</label><input class="inp" id="lem" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com"><label class="lab" for="lpw">รหัสผ่าน</label><div class="pwf"><input class="inp" id="lpw" type="password" autocomplete="current-password" placeholder="อย่างน้อย 8 ตัว"><button type="button" class="pweye" data-act="pweye" data-for="lpw" aria-label="แสดงรหัสผ่าน" aria-pressed="false">${ic('eye')}</button></div><p class="err" id="lerr" role="alert"></p></div>${CL.state==='blocked'||CL.state==='off'?'<p class="err" role="alert">ยังเชื่อมต่อระบบบัญชีไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองเปิดใหม่อีกครั้ง</p>':''}</div><div class="afoot"><button class="btn" data-act="login">เข้าสู่ระบบ</button><button class="btn ghost" data-act="gosignup" style="margin-top:10px">ยังไม่มีบัญชี? สมัครสมาชิก</button></div>`;
 function startApp(){guide=ST.guide!==false;guideBtn();if(!guide)enterHole(true);render()}
 
 $('#toApp').addEventListener('click',()=>{closeOnb();R.stack=[];R.name='items';R.arg=null;render();toast('เพิ่มสิ่งของแล้ว')});
@@ -740,8 +746,33 @@ S_.found=st=>`<div class="abody rise"><h1 class="ttl">${st==='owned'?'ของ�
 
 /* ---- profile + sign-up (name, mobile, PDPA consent) ---- */
 const TERMS_VERSION='2026-12-draft';
+/* ---- sign-up draft: survives a trip to the terms/privacy pages (passwords stay in memory only) ---- */
+const SD_KEY='looply_signup_draft',SD_IDS=['snick','sname','sphone','sem'];let SD_MEM=null;
+function draftHas(){try{return !!sessionStorage.getItem(SD_KEY)}catch(e){return false}}
+function draftClear(){SD_MEM=null;try{sessionStorage.removeItem(SD_KEY)}catch(e){}}
+function draftSave(){if(!$('#snick'))return;const d={};SD_IDS.forEach(id=>{const e=$('#'+id);if(e)d[id]=e.value});['sterms','smkt'].forEach(id=>{const e=$('#'+id);if(e)d[id]=e.checked});
+  SD_MEM=Object.assign({},d,{spw:($('#spw')||{}).value||'',spw2:($('#spw2')||{}).value||''});
+  try{if(SD_IDS.some(id=>d[id])||d.sterms)sessionStorage.setItem(SD_KEY,JSON.stringify(d));else sessionStorage.removeItem(SD_KEY)}catch(e){}}
+function pwRules(pw){return {len:pw.length>=8,abc:/[A-Za-z]/.test(pw),num:/[0-9]/.test(pw)}}
+function pwHints(){const pw=($('#spw')||{}).value||'',pw2=($('#spw2')||{}).value||'',r=pwRules(pw);
+  document.querySelectorAll('#pwrules li').forEach(li=>li.classList.toggle('ok',!!r[li.dataset.r]));
+  const m=$('#pwmatch');if(m){m.className='pwmatch'+(pw2?(pw===pw2?' ok':' no'):'');m.textContent=!pw2?'':pw===pw2?'รหัสผ่านตรงกันแล้ว':'ยังไม่ตรงกับช่องรหัสผ่าน กดรูปตาเพื่อดูว่าผิดตัวไหน'}}
+function signupInit(){let d=SD_MEM;if(!d){try{d=JSON.parse(sessionStorage.getItem(SD_KEY)||'null')}catch(e){d=null}}
+  if(d){Object.keys(d).forEach(id=>{const e=$('#'+id);if(!e)return;if(e.type==='checkbox')e.checked=!!d[id];else e.value=d[id]||''})}
+  const card=document.querySelector('#scr .card');if(card){card.addEventListener('input',()=>{draftSave();pwHints()});card.addEventListener('change',draftSave)}
+  pwHints()}
+/* terms / privacy shown inside the app, so going back keeps the sign-up form */
+window.addEventListener('popstate',()=>{if(R.name==='legal')back()});
+const LEGAL_T={privacy:'นโยบายความเป็นส่วนตัว',terms:'ข้อกำหนดการใช้งาน'},LEGAL_C={};
+S_.legal=k=>`<div class="abody rise legal"><h1 class="ttl">${LEGAL_T[k]||''}</h1><div id="lgbody"><p class="mut" role="status">กำลังโหลด…</p></div></div><div class="afoot"><button class="btn" data-act="legalback">${R.stack.some(s=>s.name==='signup')?'กลับไปหน้าสมัครสมาชิก':'กลับ'}</button></div>`;
+async function legalLoad(k){if(!LEGAL_T[k])return;const put=h=>{const b=$('#lgbody');if(b&&R.name==='legal'&&R.arg===k)b.innerHTML=h};
+  if(LEGAL_C[k])return put(LEGAL_C[k]);
+  try{const r=await fetch('/'+k+'.html');if(!r.ok)throw 0;const doc=new DOMParser().parseFromString(await r.text(),'text/html');const m=doc.querySelector('main');if(!m)throw 0;
+    m.querySelectorAll('script,style,a[href="/"],h1').forEach(e=>e.remove());m.querySelectorAll('a').forEach(a=>{a.target='_blank';a.rel='noopener'});
+    LEGAL_C[k]=m.innerHTML;put(LEGAL_C[k])}
+  catch(e){put(`<p class="err">โหลดเนื้อหาไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่ หรือ <a href="/${k}" target="_blank" rel="noopener">เปิดในหน้าต่างใหม่</a></p>`)}}
 async function loadProfile(){if(!sb||!SESS)return;try{const {data}=await sb.from('user_profiles').select('role,display_name,full_name,phone').eq('user_id',SESS.user.id).single();if(!data)return;ST.role=data.role||'';ST.user=(data.display_name||(data.full_name||'').split(' ')[0]||'').trim();ST.fullName=data.full_name||'';ST.phone=data.phone||'';save();render();syncName()}catch(e){}}
-function authReady(to){if(AUTH_READY)return;AUTH_READY=true;R.stack=[];R.name=to;R.arg=null;render()}
+function authReady(to){if(AUTH_READY)return;AUTH_READY=true;if(to==='login'&&draftHas())to='signup';R.stack=[];R.name=to;R.arg=null;render()}
 S_.boot=()=>`<div class="abody rise" style="display:grid;place-items:center;min-height:60vh"><p class="mut" role="status">กำลังโหลด…</p></div>`;
 function profileRows(){const ed=SESS&&sb?`<button class="btn ghost" style="min-height:44px;font-size:16px;padding:0 14px" data-act="editprof" aria-label="แก้ไขข้อมูลส่วนตัว">แก้ไข</button>`:'';const r=(k,v,b)=>`<div class="setrow"><div><b>${k}</b><span style="word-break:break-all">${esc(v||'—')}</span></div>${b||''}</div>`;return r('ชื่อที่ให้ลูปเรียก',ST.user,ed)+r('ชื่อ-นามสกุล',ST.fullName,ed)+r('เบอร์มือถือ',ST.phone,ed)}
 S_.profile=()=>`<div class="abody rise"><h1 class="ttl">แก้ไขข้อมูลส่วนตัว</h1><p class="mut">น้องลูปจะเรียกคุณตามชื่อนี้ เบอร์ใช้ติดต่อเมื่อมีคนเจอของ</p><div style="height:12px"></div>
@@ -781,9 +812,9 @@ S_.signup=()=>`<div class="abody rise"><h1 class="ttl">สมัครสมา�
 <label class="lab" for="sname">ชื่อ-นามสกุล</label><input class="inp" id="sname" maxlength="120" autocomplete="name" placeholder="ชื่อ นามสกุล">
 <label class="lab" for="sphone">เบอร์มือถือ</label><input class="inp" id="sphone" type="tel" inputmode="tel" maxlength="12" autocomplete="tel-national" placeholder="08xxxxxxxx">
 <label class="lab" for="sem">อีเมล</label><input class="inp" id="sem" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com">
-<label class="lab" for="spw">รหัสผ่าน</label><input class="inp" id="spw" type="password" autocomplete="new-password" placeholder="อย่างน้อย 8 ตัว">
-<label class="lab" for="spw2">ยืนยันรหัสผ่าน</label><input class="inp" id="spw2" type="password" autocomplete="new-password" placeholder="พิมพ์รหัสผ่านอีกครั้ง">
-<label class="consent"><input type="checkbox" id="sterms"> <span>ฉันยอมรับ <a href="/terms" target="_blank" rel="noopener">ข้อกำหนดการใช้งาน</a> และ <a href="/privacy" target="_blank" rel="noopener">นโยบายความเป็นส่วนตัว</a></span></label>
+<label class="lab" for="spw">รหัสผ่าน</label><div class="pwf"><input class="inp" id="spw" type="password" autocomplete="new-password" placeholder="อย่างน้อย 8 ตัว" aria-describedby="pwrules"><button type="button" class="pweye" data-act="pweye" data-for="spw" aria-label="แสดงรหัสผ่าน" aria-pressed="false">${ic('eye')}</button></div><ul class="pwrules" id="pwrules" aria-live="polite"><li data-r="len">อย่างน้อย 8 ตัว</li><li data-r="abc">มีตัวอักษรภาษาอังกฤษอย่างน้อย 1 ตัว</li><li data-r="num">มีตัวเลข (0–9) อย่างน้อย 1 ตัว</li></ul><p class="pwnote">ใช้พิมพ์เล็กหรือพิมพ์ใหญ่ก็ได้ ไม่บังคับ และใส่สัญลักษณ์ เช่น ! @ # ได้</p>
+<label class="lab" for="spw2">ยืนยันรหัสผ่าน</label><div class="pwf"><input class="inp" id="spw2" type="password" autocomplete="new-password" placeholder="พิมพ์รหัสผ่านอีกครั้ง" aria-describedby="pwmatch"><button type="button" class="pweye" data-act="pweye" data-for="spw2" aria-label="แสดงรหัสผ่าน" aria-pressed="false">${ic('eye')}</button></div><p class="pwmatch" id="pwmatch" aria-live="polite"></p>
+<label class="consent"><input type="checkbox" id="sterms"> <span>ฉันยอมรับ <a href="/terms" data-legal="terms">ข้อกำหนดการใช้งาน</a> และ <a href="/privacy" data-legal="privacy">นโยบายความเป็นส่วนตัว</a></span></label>
 <label class="consent"><input type="checkbox" id="smkt"> <span>รับข่าวสารและโปรโมชันจาก Looply (ไม่บังคับ)</span></label>
 <p class="mut" style="font-size:13px;margin:6px 2px 0">เบอร์มือถือจะไม่แสดงให้คนอื่นเห็น เว้นแต่คุณเปิดให้แสดงในหน้าผู้พบเห็นของสิ่งของชิ้นนั้นเอง</p>
 <p class="err" id="serr" role="alert"></p></div></div>
@@ -797,13 +828,14 @@ async function doSignup(){
   if(name.length<2||!/\s/.test(name))return bad('sname','ใส่ทั้งชื่อและนามสกุล');
   if(!/^0[0-9]{8,9}$/.test(phone))return bad('sphone','เบอร์มือถือต้องขึ้นต้นด้วย 0 และมี 9–10 หลัก');
   if(!/^\S+@\S+\.\S+$/.test(em))return bad('sem','กรอกอีเมลให้ถูกต้อง');
-  if(pw.length<8)return bad('spw','รหัสผ่านอย่างน้อย 8 ตัว');
+  const pr=pwRules(pw);if(!pr.len)return bad('spw','รหัสผ่านต้องยาวอย่างน้อย 8 ตัว');if(!pr.abc||!pr.num)return bad('spw','รหัสผ่านต้องมีทั้งตัวอักษรภาษาอังกฤษและตัวเลข');
   if(pw!==pw2)return bad('spw2','รหัสผ่านสองช่องไม่ตรงกัน');
   if(!$('#sterms').checked)return bad('sterms','ต้องยอมรับข้อกำหนดและนโยบายความเป็นส่วนตัวก่อนสมัคร');
   const btn=document.querySelector('#scr .afoot .btn');btn&&btn.setAttribute('aria-disabled','true');
   try{
     const res=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+'/',data:{display_name:nick,full_name:name,phone,terms_version:TERMS_VERSION,marketing_opt_in:$('#smkt').checked}}});
     if(res.error)throw res.error;
+    draftClear();
     
     if(!res.data.session){er.style.color='#127A47';er.textContent='ส่งลิงก์ยืนยันไปที่ '+em+' แล้ว กดลิงก์ในอีเมล แล้วกลับมาเข้าสู่ระบบนะ';cheer('เช็กอีเมลได้เลย!');return}
     SESS=res.data.session;

@@ -582,3 +582,23 @@ body,.mb,.mut,.hint,.sub,input,textarea,.row .tx small,.setrow span,.waitc span,
 .cfm-b .btn{min-height:50px;font-size:17px;padding:0 10px}
 .btn.danger{background:linear-gradient(180deg,#E5484D,#C2272D);color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 5px 0 rgba(120,20,20,.25)}
 @media (prefers-reduced-motion:reduce){.cfm-bg,.cfm-card{transition:none}}
+/* password field: show/hide button, rules, match hint */
+.pwf{position:relative}
+.pwf .inp{padding-right:56px}
+.pweye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:48px;height:48px;border:0;background:none;border-radius:12px;display:grid;place-items:center;color:var(--ink2);cursor:pointer}
+.pweye svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pweye[aria-pressed="true"]{color:var(--ink)}
+.pweye:focus-visible{outline:3px solid #7B61FF;outline-offset:2px}
+.pwrules{list-style:none;margin:8px 2px 0;padding:0;font-size:14px;line-height:1.6;color:var(--ink2)}
+.pwrules li{position:relative;padding-left:24px}
+.pwrules li::before{content:"○";position:absolute;left:2px;top:0;font-weight:700}
+.pwrules li.ok{color:#127A47}
+.pwrules li.ok::before{content:"✓"}
+.pwnote{margin:4px 2px 0;font-size:13px;color:var(--ink2);line-height:1.5}
+.pwmatch{margin:6px 2px 0;font-size:14px;min-height:20px;font-weight:500}
+.pwmatch.ok{color:#127A47}
+.pwmatch.no{color:var(--err)}
+.legal #lgbody{font-size:16px;line-height:1.75}
+.legal #lgbody h2{font-size:18px;margin:20px 0 6px}
+.legal #lgbody ul{padding-left:20px}
+.legal #lgbody .draft{background:#FFF4D6;border-radius:12px;padding:8px 12px;font-size:14px}
