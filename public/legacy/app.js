@@ -46,7 +46,7 @@ const seg=window.Intl&&Intl.Segmenter?new Intl.Segmenter('th',{granularity:'grap
 const MOUTH=['soft','talk','idle','loud','talk','soft'];let mi=0;
 /* voice: น้องลูป reads her lines aloud with the text. Recorded clips (ElevenLabs, voice "Nong Loop") win; otherwise the device's Thai voice.
    VOICE_CLIPS: exact line -> [clip number, ms]. Lines that carry a name use the generic clip in VOICE_ALIAS. */
-const VOICE_CLIPS={"เรียบร้อย! ต่อไปฉันช่วยดูของให้เอง":["089",3291],"สวัสดี! ฉันน้องลูป แตะ TAP ที่หลังมือถือได้เลย":["001",4362],"แตะสติกเกอร์ที่หลังมือถือเลย ฉันรออยู่":["002",3135],"แตะแท็กกับด้านหลังมือถือเบา ๆ ค้างไว้ประมาณหนึ่งวินาทีนะ":["003",4258],"ไม่มีมือถือ NFC ก็ได้ รหัส 8 ตัวอยู่หลังการ์ดในกล่อง":["004",4493],"เบราว์เซอร์นี้อ่าน NFC ไม่ได้ ใช้รหัสบนการ์ดแทนนะ":["005",4415],"ต้องอนุญาตให้ใช้ NFC ก่อนนะ":["006",2325],"เปิด NFC ในเครื่องก่อนนะ แล้วลองใหม่":["007",2821],"เปิด NFC ที่การตั้งค่าเครื่อง แล้วลองอีกครั้ง":["008",3318],"อ่านไม่ได้ ลองแตะใหม่อีกครั้งนะ":["009",2534],"อ่านรหัสจากแท็กนี้ไม่ได้ ลองแท็กอื่นนะ":["010",3082],"อ่าน TAP ได้แล้ว! ใส่รหัสที่พิมพ์ติดสติกเกอร์เพื่อเปิดใช้งานด้วยนะ":["011",4702],"TAP ใหม่! ใส่รหัสบนการ์ดเพื่อเปิดใช้งานนะ":["012",3370],"อ่านรหัสทีละตัวนะ ฉันดูให้":["013",2456],"อืม… รหัสยังไม่ครบ ลองดูบนการ์ดอีกที":["014",3814],"ครบแล้ว! กด “ตรวจสอบ” ได้เลย":["015",2534],"รหัสนี้ถูกใช้เปิดใช้งานไปแล้ว":["016",2664],"ไม่พบรหัสนี้ ตรวจดูบนสติกเกอร์อีกครั้งนะ":["017",3187],"รหัสนี้ถูกใช้ไปแล้ว ลองใช้ TAP ใบอื่นนะ":["018",3396],"รหัสนี้ไม่ตรงกับ TAP ที่แตะ ใช้การ์ดที่มากับ TAP ชิ้นนี้นะ":["019",4284],"TAP นี้ผูกกับของชิ้นอื่นอยู่แล้วนะ":["020",2456],"ได้แล้ว! TAP พร้อมใช้งาน":["021",2429],"ติด TAP ไว้กับอะไรดีนะ เลือกหมวดเลย":["022",2847],"เลือกหมวดที่ใกล้เคียงที่สุด เปลี่ยนภายหลังได้":["023",3291],"เลือกหมวดก่อนนะ":["024",1254],"ตั้งชื่อให้หน่อยนะ":["025",1254],"ชื่อน่ารักดีจัง":["026",1620],"ตั้งชื่อให้จำง่าย คนที่เจอจะเห็นชื่อนี้":["027",3056],"ใส่รูปจริงได้ ผู้พบจะจำของได้เร็วขึ้น แต่ไม่ใส่ก็ได้":["028",4650],"ภาพสวย! คนเจอจะจำได้ทันที":["029",2926],"บอกคนที่เจอสั้น ๆ ก็พอ ส่วนเบอร์โทรไม่ต้องเปิดก็ได้":["030",3866],"ข้อความนี้คนที่เจอของจะอ่านเป็นอย่างแรก แก้ให้เป็นสไตล์คุณได้":["031",4650],"ปิดเบอร์ไว้ได้ ผู้พบยังส่งข้อความหาคุณผ่านแอปได้":["032",3918],"เบอร์จะโชว์ให้ทุกคนที่แตะเห็นนะ แน่ใจแล้วใช่ไหม":["033",3344],"ปลอดภัยไว้ก่อน เขาส่งข้อความหาเราผ่านแอปได้":["034",3683],"คนที่เจอของจะเห็นแบบนี้นะ":["035",2247],"นี่คือหน้าที่คนเจอเห็นจริง ๆ ลองอ่านดูว่าเข้าใจง่ายไหม":["036",4336],"เรียบร้อย":["037",993],"มาเชื่อม TAP ใบต่อไปกัน":["038",1959],"จั๊กจี้นะ!":["039",1776],"ฮิ ๆ มีอะไรให้ช่วยไหม":["040",2064],"เก็บของให้ดี เดี๋ยวฉันช่วยดูเอง":["041",2586],"แตะ TAP แล้วไปต่อกันเลย":["042",1881],"ง่วงจัง… แตะฉันเมื่อพร้อมนะ":["043",2900],"อ๊ะ ตื่นแล้ว! ไปต่อกันเลย":["044",2403],"โอเค! ฉันจะคอยอธิบายให้นะ":["045",2586],"ฉันกลับมาช่วยแล้ว!":["046",1489],"สวัสดี ฉันพูดได้แล้วนะ":["047",2247],"มาเข้าบัญชีกันนะ":["048",1384],"ยินดีต้อนรับนะ!":["049",1332],"เช็กอีเมลได้เลย!":["050",1489],"เรียบร้อย ขอบคุณนะ":["051",1724],"ยังไม่มีสิ่งของเลย แตะ TAP ที่สติกเกอร์เพื่อผูกชิ้นแรกกันนะ":["052",4963],"เอา TAP ไปติดกับของที่ชอบลืม เช่น กุญแจ หรือกระเป๋า":["053",4389],"ผูกเสร็จ ลูปจะคอยเตือนก่อนคุณออกจากบ้านเอง":["054",3291],"เลือกชิ้นที่จะพก แล้วลูปจะช่วยเตือนให้":["055",3004],"ลากวงเวลาแล้วกด “นำออกไปด้วย” ได้เลย":["056",3448],"แตะ TAP ที่ของแต่ละชิ้นเพื่อยืนยันนะ":["057",3004],"ครบทุกชิ้นเมื่อไหร่ ลูปดีใจมาก!":["058",2638],"ลืมของไม่ได้เลย ลูปคอยดูอยู่":["059",2769],"สวัสดี! มาดูสิ่งของของคุณกัน":["060",2769],"ยังไม่มีสิ่งของ ผูก TAP ชิ้นแรกกันนะ":["061",3030],"ของทุกชิ้นมาจาก TAP ที่คุณผูกไว้จริง ๆ นะ":["062",3109],"แตะชิ้นไหนก็ตั้งเวลาเตือนได้เลย":["063",2534],"อยากเพิ่มของใหม่ กดปุ่มด้านล่างได้เลย":["064",3030],"ตั้งเวลาแล้ว อย่าลืมพกของไปด้วยนะ!":["065",2612],"ลากวงแหวนเพื่อเลือกเวลาเตือนได้เลย":["066",2795],"กด “นำออกไปด้วย” แล้วลูปจะเริ่มเตือน":["067",3213],"ลูปจะช่วยเตือนให้":["068",1567],"ถึงเวลาแล้วแตะ TAP เพื่อยืนยันนะ":["069",2795],"ลูปจะเตือนซ้ำจนกว่าคุณจะหยิบ":["070",2351],"เก่งมาก! ยืนยันหยิบแล้ว":["071",2220],"เริ่มเตือนใหม่ได้เมื่อจะพกอีกครั้ง":["072",2429],"แตะที่สติกเกอร์ได้เลย":["073",1646],"เอามือถือแนบสติกเกอร์ ค้างไว้แป๊บนึงนะ":["074",2900],"แตะผิดชิ้น ลูปจะบอกเอง ไม่ต้องกังวล":["075",3265],"นี่ไม่ใช่ของชิ้นที่เตือนนะ ลองแตะอีกชิ้นดู":["076",3370],"ไม่เป็นไร ลองแตะ TAP ของชิ้นที่ถูกอีกครั้งนะ":["077",3448],"เช็กดูว่าหยิบถูกชิ้นหรือเปล่า":["078",2247],"แตะทีละชิ้นได้เลย":["079",1620],"ยืนยันทีละชิ้น ลูปนับให้เอง":["080",2821],"เหลืออีกนิดเดียวก็ครบแล้ว!":["081",1959],"ครบทุกชิ้นแล้ว เดินทางปลอดภัยนะ":["082",2743],"ลูปภูมิใจในตัวคุณจัง!":["083",2090],"เปิดเตือนไว้ ลูปจะช่วยเตือนก่อนออกจากที่นี่":["084",3370],"เปิดสวิตช์ไว้ ลูปจะเตือนตามเวลาที่ตั้ง":["085",3135],"ปิดชิ้นที่ไม่พกวันนี้ได้นะ":["086",1959],"ตั้งชื่อให้ลูปเรียกคุณได้เลย":["087",2142],"เปิดการแจ้งเตือนไว้ ลูปจะเตือนได้แม้อยู่หน้าอื่น":["088",3997]};
+const VOICE_CLIPS={"ยังไม่ได้แตะเลยนะ อย่าลืมหยิบไปด้วย":["090",2900],"ครั้งสุดท้ายแล้วนะ เช็กของก่อนออกเลย!":["091",2691],"อย่าลืมของหลายชิ้นนะ! มาเช็กทีละชิ้นกัน":["092",3291],"เก่งมาก! ไม่ลืมของติดกันหลายวันแล้วนะ":["093",3344],"ได้เลย อีกสิบนาทีฉันเตือนใหม่นะ":["094",3318],"โอเค วันนี้พักก่อน พรุ่งนี้ฉันเตือนใหม่นะ":["095",3605],"ตั้งเวลาเรียบร้อย ถึงเวลาแล้วฉันจะเตือนเองนะ":["096",3866],"หมุนเข็มนาฬิกาเลือกเวลาได้เลย ฉันนั่งรออยู่ตรงเข็มนะ":["097",4232],"เรียบร้อย! ต่อไปฉันช่วยดูของให้เอง":["089",3291],"สวัสดี! ฉันน้องลูป แตะ TAP ที่หลังมือถือได้เลย":["001",4362],"แตะสติกเกอร์ที่หลังมือถือเลย ฉันรออยู่":["002",3135],"แตะแท็กกับด้านหลังมือถือเบา ๆ ค้างไว้ประมาณหนึ่งวินาทีนะ":["003",4258],"ไม่มีมือถือ NFC ก็ได้ รหัส 8 ตัวอยู่หลังการ์ดในกล่อง":["004",4493],"เบราว์เซอร์นี้อ่าน NFC ไม่ได้ ใช้รหัสบนการ์ดแทนนะ":["005",4415],"ต้องอนุญาตให้ใช้ NFC ก่อนนะ":["006",2325],"เปิด NFC ในเครื่องก่อนนะ แล้วลองใหม่":["007",2821],"เปิด NFC ที่การตั้งค่าเครื่อง แล้วลองอีกครั้ง":["008",3318],"อ่านไม่ได้ ลองแตะใหม่อีกครั้งนะ":["009",2534],"อ่านรหัสจากแท็กนี้ไม่ได้ ลองแท็กอื่นนะ":["010",3082],"อ่าน TAP ได้แล้ว! ใส่รหัสที่พิมพ์ติดสติกเกอร์เพื่อเปิดใช้งานด้วยนะ":["011",4702],"TAP ใหม่! ใส่รหัสบนการ์ดเพื่อเปิดใช้งานนะ":["012",3370],"อ่านรหัสทีละตัวนะ ฉันดูให้":["013",2456],"อืม… รหัสยังไม่ครบ ลองดูบนการ์ดอีกที":["014",3814],"ครบแล้ว! กด “ตรวจสอบ” ได้เลย":["015",2534],"รหัสนี้ถูกใช้เปิดใช้งานไปแล้ว":["016",2664],"ไม่พบรหัสนี้ ตรวจดูบนสติกเกอร์อีกครั้งนะ":["017",3187],"รหัสนี้ถูกใช้ไปแล้ว ลองใช้ TAP ใบอื่นนะ":["018",3396],"รหัสนี้ไม่ตรงกับ TAP ที่แตะ ใช้การ์ดที่มากับ TAP ชิ้นนี้นะ":["019",4284],"TAP นี้ผูกกับของชิ้นอื่นอยู่แล้วนะ":["020",2456],"ได้แล้ว! TAP พร้อมใช้งาน":["021",2429],"ติด TAP ไว้กับอะไรดีนะ เลือกหมวดเลย":["022",2847],"เลือกหมวดที่ใกล้เคียงที่สุด เปลี่ยนภายหลังได้":["023",3291],"เลือกหมวดก่อนนะ":["024",1254],"ตั้งชื่อให้หน่อยนะ":["025",1254],"ชื่อน่ารักดีจัง":["026",1620],"ตั้งชื่อให้จำง่าย คนที่เจอจะเห็นชื่อนี้":["027",3056],"ใส่รูปจริงได้ ผู้พบจะจำของได้เร็วขึ้น แต่ไม่ใส่ก็ได้":["028",4650],"ภาพสวย! คนเจอจะจำได้ทันที":["029",2926],"บอกคนที่เจอสั้น ๆ ก็พอ ส่วนเบอร์โทรไม่ต้องเปิดก็ได้":["030",3866],"ข้อความนี้คนที่เจอของจะอ่านเป็นอย่างแรก แก้ให้เป็นสไตล์คุณได้":["031",4650],"ปิดเบอร์ไว้ได้ ผู้พบยังส่งข้อความหาคุณผ่านแอปได้":["032",3918],"เบอร์จะโชว์ให้ทุกคนที่แตะเห็นนะ แน่ใจแล้วใช่ไหม":["033",3344],"ปลอดภัยไว้ก่อน เขาส่งข้อความหาเราผ่านแอปได้":["034",3683],"คนที่เจอของจะเห็นแบบนี้นะ":["035",2247],"นี่คือหน้าที่คนเจอเห็นจริง ๆ ลองอ่านดูว่าเข้าใจง่ายไหม":["036",4336],"เรียบร้อย":["037",993],"มาเชื่อม TAP ใบต่อไปกัน":["038",1959],"จั๊กจี้นะ!":["039",1776],"ฮิ ๆ มีอะไรให้ช่วยไหม":["040",2064],"เก็บของให้ดี เดี๋ยวฉันช่วยดูเอง":["041",2586],"แตะ TAP แล้วไปต่อกันเลย":["042",1881],"ง่วงจัง… แตะฉันเมื่อพร้อมนะ":["043",2900],"อ๊ะ ตื่นแล้ว! ไปต่อกันเลย":["044",2403],"โอเค! ฉันจะคอยอธิบายให้นะ":["045",2586],"ฉันกลับมาช่วยแล้ว!":["046",1489],"สวัสดี ฉันพูดได้แล้วนะ":["047",2247],"มาเข้าบัญชีกันนะ":["048",1384],"ยินดีต้อนรับนะ!":["049",1332],"เช็กอีเมลได้เลย!":["050",1489],"เรียบร้อย ขอบคุณนะ":["051",1724],"ยังไม่มีสิ่งของเลย แตะ TAP ที่สติกเกอร์เพื่อผูกชิ้นแรกกันนะ":["052",4963],"เอา TAP ไปติดกับของที่ชอบลืม เช่น กุญแจ หรือกระเป๋า":["053",4389],"ผูกเสร็จ ลูปจะคอยเตือนก่อนคุณออกจากบ้านเอง":["054",3291],"เลือกชิ้นที่จะพก แล้วลูปจะช่วยเตือนให้":["055",3004],"ลากวงเวลาแล้วกด “นำออกไปด้วย” ได้เลย":["056",3448],"แตะ TAP ที่ของแต่ละชิ้นเพื่อยืนยันนะ":["057",3004],"ครบทุกชิ้นเมื่อไหร่ ลูปดีใจมาก!":["058",2638],"ลืมของไม่ได้เลย ลูปคอยดูอยู่":["059",2769],"สวัสดี! มาดูสิ่งของของคุณกัน":["060",2769],"ยังไม่มีสิ่งของ ผูก TAP ชิ้นแรกกันนะ":["061",3030],"ของทุกชิ้นมาจาก TAP ที่คุณผูกไว้จริง ๆ นะ":["062",3109],"แตะชิ้นไหนก็ตั้งเวลาเตือนได้เลย":["063",2534],"อยากเพิ่มของใหม่ กดปุ่มด้านล่างได้เลย":["064",3030],"ตั้งเวลาแล้ว อย่าลืมพกของไปด้วยนะ!":["065",2612],"ลากวงแหวนเพื่อเลือกเวลาเตือนได้เลย":["066",2795],"กด “นำออกไปด้วย” แล้วลูปจะเริ่มเตือน":["067",3213],"ลูปจะช่วยเตือนให้":["068",1567],"ถึงเวลาแล้วแตะ TAP เพื่อยืนยันนะ":["069",2795],"ลูปจะเตือนซ้ำจนกว่าคุณจะหยิบ":["070",2351],"เก่งมาก! ยืนยันหยิบแล้ว":["071",2220],"เริ่มเตือนใหม่ได้เมื่อจะพกอีกครั้ง":["072",2429],"แตะที่สติกเกอร์ได้เลย":["073",1646],"เอามือถือแนบสติกเกอร์ ค้างไว้แป๊บนึงนะ":["074",2900],"แตะผิดชิ้น ลูปจะบอกเอง ไม่ต้องกังวล":["075",3265],"นี่ไม่ใช่ของชิ้นที่เตือนนะ ลองแตะอีกชิ้นดู":["076",3370],"ไม่เป็นไร ลองแตะ TAP ของชิ้นที่ถูกอีกครั้งนะ":["077",3448],"เช็กดูว่าหยิบถูกชิ้นหรือเปล่า":["078",2247],"แตะทีละชิ้นได้เลย":["079",1620],"ยืนยันทีละชิ้น ลูปนับให้เอง":["080",2821],"เหลืออีกนิดเดียวก็ครบแล้ว!":["081",1959],"ครบทุกชิ้นแล้ว เดินทางปลอดภัยนะ":["082",2743],"ลูปภูมิใจในตัวคุณจัง!":["083",2090],"เปิดเตือนไว้ ลูปจะช่วยเตือนก่อนออกจากที่นี่":["084",3370],"เปิดสวิตช์ไว้ ลูปจะเตือนตามเวลาที่ตั้ง":["085",3135],"ปิดชิ้นที่ไม่พกวันนี้ได้นะ":["086",1959],"ตั้งชื่อให้ลูปเรียกคุณได้เลย":["087",2142],"เปิดการแจ้งเตือนไว้ ลูปจะเตือนได้แม้อยู่หน้าอื่น":["088",3997]};
 const VOICE_ALIAS=[[/^TAP นี้ผูกกับ “.*” อยู่แล้วนะ$/,'TAP นี้ผูกกับของชิ้นอื่นอยู่แล้วนะ'],[/^“.+” ชื่อน่ารักดี$/,'ชื่อน่ารักดีจัง'],[/^เรียบร้อย .+!$/,'เรียบร้อย ขอบคุณนะ'],[/^ตั้งเวลาแล้ว อย่าลืม/,'ตั้งเวลาแล้ว อย่าลืมพกของไปด้วยนะ!'],[/^นี่ไม่ใช่/,'นี่ไม่ใช่ของชิ้นที่เตือนนะ ลองแตะอีกชิ้นดู']];
 /* lines that name a kind of item (ขวดน้ำ, หมวกกันน็อก…) have their own recording per kind: /audio/items/<line>_<cat>.mp3 */
 const ITEM_MS={"set_bottle":3001,"set_bag":2736,"set_head":2859,"set_helmet":2964,"set_lunch":2982,"set_keys":2958,"set_umb":2681,"set_pencil":3179,"set_glass":2947,"set_racket":3086,"set_suit":3361,"wrong_bottle":3814,"wrong_bag":3517,"wrong_head":3673,"wrong_helmet":4069,"wrong_lunch":3888,"wrong_keys":3926,"wrong_umb":3293,"wrong_pencil":4330,"wrong_glass":3764,"wrong_racket":4047,"wrong_suit":4542,"remind_bottle":1719,"remind_bag":1521,"remind_head":1597,"remind_helmet":1686,"remind_lunch":1664,"remind_keys":1708,"remind_umb":1420,"remind_pencil":1837,"remind_glass":1637,"remind_racket":1751,"remind_suit":2084,"pick_bag":3605,"pick_bottle":3736,"pick_glass":3762,"pick_head":3605,"pick_helmet":3709,"pick_keys":3709,"pick_lunch":3709,"pick_pencil":4101,"pick_racket":3683,"pick_suit":3944,"pick_tag":2560,"pick_umb":3474};
@@ -393,6 +393,7 @@ const MB='/img/masterbig.webp';
 const NAMES=Object.fromEntries(CATS);
 const catWord=it=>(it.cat!=='tag'&&NAMES[it.cat])||it.name;
 const IC={
+ flame:'<path d="M12 3c1 3.5 5 5.6 5 10a5 5 0 0 1-10 0c0-2.2 1.2-3.6 2.4-4.6.2 1.6 1 2.6 2.1 3 0-3.2-.6-5.8.5-8.4z"/>',
  eye:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',eyeoff:'<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 4.4-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
  home:'<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>',bag:'<path d="M6 8h12l1 12H5L6 8zM9 8V6a3 3 0 0 1 6 0v2"/>',bell:'<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4l2-2zM10 21h4"/>',plus:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',chev:'<path d="M9 5l7 7-7 7"/>',back:'<path d="M15 5l-7 7 7 7"/>',check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',nfc:'<path d="M5 9a5 5 0 0 1 0 6M9.5 6.5a9 9 0 0 1 0 11M14 4a13 13 0 0 1 0 16"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/>',alarm:'<circle cx="12" cy="13" r="7"/><path d="M12 9v4l2.5 1.5M4 5l3-2M20 5l-3-2"/>',plus2:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',pen:'<path d="M4 20l4-1 11-11-3-3L5 16l-1 4z"/>',warn:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.1"/>'
 };
@@ -421,7 +422,7 @@ const stateOf=it=>it.mode==='on'?['on','รอยืนยัน']:it.mode==='do
 /* ---- router ---- */
 const R={name:'boot',arg:null,stack:[],ctx:''};
 const scr=$('#scr');
-function nav(name,arg,o={}){if(!o.replace)R.stack.push({name:R.name,arg:R.arg});R.name=name;R.arg=arg;render();buzz2()}
+function nav(name,arg,o={}){if(name!=='item')R.edit=null;if(name==='remset'&&R.name!=='remset')RS=null;if(!o.replace)R.stack.push({name:R.name,arg:R.arg});R.name=name;R.arg=arg;render();buzz2()}
 function back(){const p=R.stack.pop();if(p){R.name=p.name;R.arg=p.arg;render()}else{R.name='home';R.arg=null;render()}}
 const buzz2=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}};
 let toastT=0;function toast(t){const e=$('#tg');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)}
@@ -513,6 +514,7 @@ document.addEventListener('click',e=>{const m=e.target.closest('#vApp .mas');if(
 scr.addEventListener('keydown',e=>{const m=e.target.closest('.mas');if(m&&(e.key==='Enter'||e.key===' ')){e.preventDefault();masHappy(m,1500);masTip(m,true)}});
 setInterval(()=>{if(document.hidden||ST.guide===false)return;const m=document.querySelector('#scr .mas.live:not(.hid)');if(m&&!document.activeElement.closest('#scr input')){const n=(TIPS[tipKey()]||TIPS.home).length;if(tipSaid>=n-1||(clipA||(TTS&&TTS.speaking)))return;tipSaid++;masTip(m,true);if(!m._hold)liveWave(m)}},11000);
 
+const rowSub=it=>isClock(it)?(it.nag>0?`<span class="warn-t">${ic('bell')} ถึงเวลาแล้ว! ยังไม่ได้แตะ</span><small>เตือนครั้งที่ ${it.nag}</small>`:`<span class="vio">${ic('clock')} เตือน ${whenTxt(it.nextAt)}</span><small>${daysTxt(it.days)}</small>`):`<span class="vio">${ic('clock')} เตือน ${hhmm(it.nextAt)}</span><small>ทุก ${fmtEvery(it.every)}</small>`;
 const addBtn=()=>`<button class="btn addg" data-act="addtap" aria-label="เพิ่มสิ่งของ แตะ TAP"><span class="al a1">${ic('plus2')} เพิ่มสิ่งของ</span><span class="al a2" aria-hidden="true"><span class="tp"><img class="ph" src="/img/phone.webp" alt=""><img class="tgi" src="${IMG.tag}" alt=""><i class="rp"></i></span> แตะ TAP</span></button>`;
 const emptyCard=()=>`<div class="emp"><div class="stp"><i>1</i><div><b>ติดสติกเกอร์ TAP</b><span>ติดกับของที่ชอบลืม</span></div></div><div class="stp"><i>2</i><div><b>แตะผูกกับมือถือ</b><span>อ่านจากสติกเกอร์จริง</span></div></div><div class="stp"><i>3</i><div><b>ตั้งเวลาเตือน</b><span>ลูปช่วยดูให้ทุกวัน</span></div></div></div>`;
 /* ---- screens ---- */
@@ -523,7 +525,7 @@ S_.home=()=>{
   if(c.length){
     const pend=pending().length;
     h+=`<div class="gb"><div><h1 class="ttl">${hello()}</h1><p class="ttl2" style="margin-top:6px">วันนี้พก ${c.length} ชิ้น</p><p class="mut">${pend?`กำลังเตือน ${pend} ชิ้น`:'ยืนยันครบแล้ว'}</p></div>${masHTML('idle','big live')}</div>`;
-    h+=`<div class="rows">${c.map(it=>`<button class="row" data-act="item" data-id="${it.id}"><span class="th"><img src="${pic(it)}" alt=""></span><span class="tx"><b>${esc(it.name)}</b>${it.mode==='on'?`<span class="vio">${ic('clock')} เตือน ${hhmm(it.nextAt)}</span><small>ทุก ${fmtEvery(it.every)}</small>`:`<span class="grn">${ic('check')} ยืนยันหยิบแล้ว</span>`}</span>${ic('chev','chev')}</button>`).join('')}</div>`;
+    h+=`<div class="rows">${c.map(it=>`<button class="row" data-act="item" data-id="${it.id}"><span class="th"><img src="${pic(it)}" alt=""></span><span class="tx"><b>${esc(it.name)}</b>${it.mode==='on'?rowSub(it):`<span class="grn">${ic('check')} ยืนยันหยิบแล้ว</span>`}</span>${ic('chev','chev')}</button>`).join('')}</div>`;
     h+=`<div style="height:12px"></div>`;
   }else if(!n){
     h+=`<div class="gb"><div><h1 class="ttl">${hello()}</h1><p class="mut" style="font-size:19px;margin-top:4px">มาผูกสิ่งของชิ้นแรกกัน</p></div>${masHTML('idle','big live')}</div>`+emptyCard();
@@ -538,12 +540,15 @@ S_.home=()=>{
   return h+`</div>`};
 function tile(it){const [k,t]=stateOf(it);return `<button class="tile" data-act="item" data-id="${it.id}"><span class="pic"><img src="${pic(it)}" alt=""></span><b>${esc(it.name)}</b><span class="dot ${k}">${t}</span></button>`}
 S_.items=()=>`<div class="abody rise"><h1 class="ttl">สิ่งของของฉัน</h1><p class="mut">ดูแลของสำคัญในทุกวัน</p>${mrow('wave',ST.items.length?'สวัสดี! มาดูสิ่งของของคุณกัน':'ยังไม่มีสิ่งของ ผูก TAP ชิ้นแรกกันนะ')}${ST.items.length?`<label class="search">${ic('search')}<input id="q" type="search" placeholder="ค้นหาสิ่งของ…" aria-label="ค้นหาสิ่งของ" autocomplete="off"></label><div class="igrid" id="ig">${ST.items.map(tile).join('')}</div>`:emptyCard()}</div><div class="afoot">${addBtn()}</div>`;
-S_.reminders=()=>`<div class="abody rise"><h1 class="ttl">การเตือนของฉัน</h1><p class="mut">เปิดหรือปิดการเตือนแต่ละชิ้น</p><div style="height:12px"></div>${ST.items.length?'':emptyCard()}<div class="rows">${ST.items.map(it=>`<div class="row"><button class="row" style="padding:0;border:0;flex:1;width:auto" data-act="item" data-id="${it.id}"><span class="th"><img src="${pic(it)}" alt=""></span><span class="tx"><b>${esc(it.name)}</b><span class="${it.mode==='on'?'vio':''}">${it.mode==='on'?'เตือน '+hhmm(it.nextAt)+' · ':''}ทุก ${fmtEvery(it.every)}</span></span></button><button class="sw" role="switch" aria-checked="${it.mode==='on'}" aria-label="เตือน ${esc(it.name)}" data-act="rtog" data-id="${it.id}"></button></div>`).join('')}</div>${mrow('idle','เปิดเตือนไว้ ลูปจะช่วยเตือนก่อนออกจากที่นี่')}</div>`;
-S_.account=()=>{const perm=('Notification' in window)?Notification.permission:'unsupported';return `<div class="abody rise"><h1 class="ttl">บัญชีและการตั้งค่า</h1><p class="mut">จัดการข้อมูลของคุณ</p><div style="height:12px"></div><div class="rows">${cloudRow()}${profileRows()}${pushRow(perm)}<div class="setrow"><div><b>น้องลูปช่วยอธิบาย</b><span>ตอนเพิ่มสิ่งของใหม่</span></div><button class="sw" role="switch" aria-checked="${ST.guide}" aria-label="น้องลูปช่วยอธิบาย" data-act="gtog"></button></div><div class="setrow"><div><b>เสียงน้องลูป</b><span>${TTS&&thVoice?'น้องลูปพูดออกเสียงพร้อมข้อความ':'เครื่องนี้ยังไม่มีเสียงภาษาไทย'}</span></div><button class="sw" role="switch" aria-checked="${ST.voice!==false}" aria-label="เสียงน้องลูป" data-act="vtog"></button></div><div class="setrow"><div><b>น้องลูปเรียกชื่อ</b><span>ทักด้วยชื่อเล่นภาษาไทยของคุณ</span></div><button class="sw" role="switch" aria-checked="${ST.callName!==false}" aria-label="น้องลูปเรียกชื่อ" data-act="ctog"></button></div>${SESS?'':`<div class="setrow"><div><b>ล้างข้อมูลในเครื่อง</b><span>กลับไปเริ่มต้นใหม่</span></div><button class="btn ghost" style="min-height:44px;font-size:16px;padding:0 14px" data-act="reset">ล้าง</button></div>`}</div><p class="mut" style="font-size:14px;margin-top:14px;text-align:center">Looply TAP<br>${SESS?'ข้อมูลเก็บในบัญชีของคุณ':'ข้อมูลเก็บในเครื่องนี้เท่านั้น'}</p></div>`};
+S_.reminders=()=>`<div class="abody rise"><h1 class="ttl">การเตือนของฉัน</h1><p class="mut">เปิดหรือปิดการเตือนแต่ละชิ้น</p>${streakCard()}<button class="setrow setlink" data-go="remset"><div><b>${ic('bell')} ตั้งค่าการเตือนซ้ำ</b><span>${nagC()?`เตือนซ้ำ ${nagC()} ครั้ง ทุก ${nagG()} นาที`:'ไม่เตือนซ้ำ'} · เวลาที่ใช้บ่อย</span></div>${ic('chev','chev')}</button><div style="height:12px"></div>${ST.items.length?'':emptyCard()}<div class="rows">${ST.items.map(it=>`<div class="row"><button class="row" style="padding:0;border:0;flex:1;width:auto" data-act="item" data-id="${it.id}"><span class="th"><img src="${pic(it)}" alt=""></span><span class="tx"><b>${esc(it.name)}</b><span class="${it.mode==='on'?'vio':''}">${isClock(it)?(it.mode!=='idle'?'เตือน '+esc(it.at)+' · ':'')+daysTxt(it.days):(it.mode==='on'?'เตือน '+hhmm(it.nextAt)+' · ':'')+'ทุก '+fmtEvery(it.every)}</span></span></button><button class="sw" role="switch" aria-checked="${it.mode!=='idle'}" aria-label="เตือน ${esc(it.name)}" data-act="rtog" data-id="${it.id}"></button></div>`).join('')}</div>${mrow('idle','เปิดเตือนไว้ ลูปจะช่วยเตือนก่อนออกจากที่นี่')}</div>`;
+S_.account=()=>{const perm=('Notification' in window)?Notification.permission:'unsupported';return `<div class="abody rise"><h1 class="ttl">บัญชีและการตั้งค่า</h1><p class="mut">จัดการข้อมูลของคุณ</p><div style="height:12px"></div><div class="rows">${cloudRow()}${profileRows()}${pushRow(perm)}<button class="setrow setlink" data-go="remset"><div><b>ตั้งค่าการเตือน</b><span>${nagC()?`เตือนซ้ำ ${nagC()} ครั้ง ทุก ${nagG()} นาที`:'ไม่เตือนซ้ำ'}</span></div>${ic('chev','chev')}</button><div class="setrow"><div><b>น้องลูปช่วยอธิบาย</b><span>ตอนเพิ่มสิ่งของใหม่</span></div><button class="sw" role="switch" aria-checked="${ST.guide}" aria-label="น้องลูปช่วยอธิบาย" data-act="gtog"></button></div><div class="setrow"><div><b>เสียงน้องลูป</b><span>${TTS&&thVoice?'น้องลูปพูดออกเสียงพร้อมข้อความ':'เครื่องนี้ยังไม่มีเสียงภาษาไทย'}</span></div><button class="sw" role="switch" aria-checked="${ST.voice!==false}" aria-label="เสียงน้องลูป" data-act="vtog"></button></div><div class="setrow"><div><b>น้องลูปเรียกชื่อ</b><span>ทักด้วยชื่อเล่นภาษาไทยของคุณ</span></div><button class="sw" role="switch" aria-checked="${ST.callName!==false}" aria-label="น้องลูปเรียกชื่อ" data-act="ctog"></button></div>${SESS?'':`<div class="setrow"><div><b>ล้างข้อมูลในเครื่อง</b><span>กลับไปเริ่มต้นใหม่</span></div><button class="btn ghost" style="min-height:44px;font-size:16px;padding:0 14px" data-act="reset">ล้าง</button></div>`}</div><p class="mut" style="font-size:14px;margin-top:14px;text-align:center">Looply TAP<br>${SESS?'ข้อมูลเก็บในบัญชีของคุณ':'ข้อมูลเก็บในเครื่องนี้เท่านั้น'}</p></div>`};
 /* item detail: idle / on / done */
 S_.item=id=>{const it=byId(id);if(!it){R.name='home';return S_.home()}
   const head=(sub)=>`<div class="dtl"><div class="hpic"><img src="${pic(it)}" alt=""></div><div class="hd"><h1 class="ttl">${esc(it.name)}</h1>${sub}</div></div>`;
-  if(it.mode==='idle')return `<div class="abody rise">${head(`<span class="dot" style="margin-top:6px">ยังไม่เปิดเตือน</span>`)}<div class="gauge" id="gauge">${gaugeSVG(it.every)}<div class="gc"><div class="num" id="gNum"></div><div class="un" id="gUn"></div><span class="hint">ลากวงแหวนเพื่อตั้งเวลา</span></div></div><div class="pm"><button data-act="dm" aria-label="ลดเวลา">${ic('minus')}</button><span class="every">${ic('alarm')} <span id="gEv"></span></span><button data-act="dp" aria-label="เพิ่มเวลา">${ic('plus2')}</button></div>${mrow('joy',`ตั้งเวลาแล้ว อย่าลืมนำ${esc(catWord(it)||'ของ')}ไปด้วยนะ!`)}</div><div class="afoot"><button class="btn" data-act="carry" data-id="${it.id}">นำออกไปด้วย</button><small>เริ่มเตือนเมื่อเปิดใช้งาน</small><button class="lnk dim" data-act="del" data-id="${it.id}" style="margin-top:2px">ลบ ${esc(it.name)}</button></div>`;
+  const tab=it.tab||(it.at||it.mode==='idle'?'clock':'count');
+  if((it.mode==='idle'||R.edit===it.id)&&tab==='clock')return clockSetupHTML(it,head(`<span class="dot" style="margin-top:6px">${it.mode==='idle'?'ยังไม่เปิดเตือน':'แก้เวลาเตือน'}</span>`));
+  if(isClock(it)&&it.mode!=='idle')return clockItemHTML(it,head);
+  if(it.mode==='idle')return `<div class="abody rise">${head(`<span class="dot" style="margin-top:6px">ยังไม่เปิดเตือน</span>`)}${segHTML('count')}<div class="gauge" id="gauge">${gaugeSVG(it.every)}<div class="gc"><div class="num" id="gNum"></div><div class="un" id="gUn"></div><span class="hint">ลากวงแหวนเพื่อตั้งเวลา</span></div></div><div class="pm"><button data-act="dm" aria-label="ลดเวลา">${ic('minus')}</button><span class="every">${ic('alarm')} <span id="gEv"></span></span><button data-act="dp" aria-label="เพิ่มเวลา">${ic('plus2')}</button></div>${mrow('joy',`ตั้งเวลาแล้ว อย่าลืมนำ${esc(catWord(it)||'ของ')}ไปด้วยนะ!`)}</div><div class="afoot"><button class="btn" data-act="carry" data-id="${it.id}">นำออกไปด้วย</button><small>เริ่มเตือนเมื่อเปิดใช้งาน</small><button class="lnk dim" data-act="del" data-id="${it.id}" style="margin-top:2px">ลบ ${esc(it.name)}</button></div>`;
   if(it.mode==='on')return `<div class="abody rise">${head(`<span class="dot on" style="margin-top:6px;font-family:var(--fh);font-size:19px">กำลังเตือน</span>`)}<div class="ring" id="ring"><svg viewBox="0 0 240 240"><defs><linearGradient id="gg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7A5CFF"/><stop offset="1" stop-color="#B99CFF"/></linearGradient></defs><circle class="t1" cx="120" cy="120" r="108"/><circle class="t2" id="rArc" cx="120" cy="120" r="108" stroke-dasharray="678.6" stroke-dashoffset="0"/></svg><div class="in"><span class="bell"><svg viewBox="0 0 24 24">${IC.bell}</svg></span><small>เตือนครั้งถัดไป</small><span class="tm" id="rT">--:--</span><span class="ev">ทุก ${fmtEvery(it.every)}</span><span class="left" id="rL">${ic('clock')} …</span></div></div>${mrow('idle','ลูปจะช่วยเตือนให้')}<div class="demo"><button data-act="fire" data-id="${it.id}">จำลองถึงเวลาเตือน (ตัวอย่าง)</button></div></div><div class="afoot"><button class="btn" data-act="tapnow" data-id="${it.id}">แตะ TAP เพื่อยืนยัน</button><button class="lnk" data-act="cancel" data-id="${it.id}" style="margin-top:4px">ยกเลิกการเตือนรอบนี้</button><div class="infob">${ic('info')} เปิดหน้านี้แล้วแตะ TAP ของ${esc(catWord(it))}</div></div>`;
   return `<div class="abody rise cen"><div class="gb" style="justify-content:flex-start"><div class="hd" style="padding:0;min-height:0;text-align:left"><h1 class="ttl">${esc(it.name)}</h1></div></div><div style="position:relative"><span class="sparkle" style="right:12%;top:10px">✦</span><span class="sparkle" style="right:6%;top:60px;animation-delay:.5s;font-size:18px">✦</span>${masX('joy')}</div><div class="okc"><svg viewBox="0 0 24 24">${IC.check}</svg></div><h2 class="ttl grn-t" style="margin-top:8px">ยืนยันหยิบแล้ว</h2><p class="mut">หยุดการเตือนรอบนี้แล้ว</p><p class="mut" style="font-size:15px;margin-top:10px">จะพกอีกรอบ ตั้งเวลาเตือนใหม่ได้เลย</p></div><div class="afoot"><button class="btn" data-act="again" data-id="${it.id}">${ic('alarm')} ตั้งเวลาเตือนใหม่</button><button class="lnk" data-go="items" data-reset="1" style="margin-top:6px;width:100%">กลับไปสิ่งของของฉัน</button></div>`};
 /* tap */
@@ -568,9 +573,10 @@ function render(){
   if(isRoot){hd.className='avatar';hd.innerHTML=ini();hd.setAttribute('aria-label','โปรไฟล์')}
   else{hd.className='ib';hd.innerHTML=`<svg viewBox="0 0 24 24">${IC.back}</svg>`;hd.setAttribute('aria-label','กลับหน้าหลัก')}
   $('#dName').textContent=ST.user;$('#dAv').textContent=ini();
-  const cur={home:'home',items:'items',item:'items',reminders:'reminders',account:'account',check:'home',tap:'home',wrong:'home',checkdone:'home'}[R.name];
+  const cur={home:'home',items:'items',item:'items',reminders:'reminders',remset:'reminders',account:'account',check:'home',tap:'home',wrong:'home',checkdone:'home'}[R.name];
   $('#dNav').innerHTML=[['home','home','หน้าแรก'],['items','bag','สิ่งของของฉัน'],['reminders','bell','การเตือนของฉัน'],['add','plus','เพิ่ม TAP'],['account','gear','บัญชีและการตั้งค่า']].concat(ST.role==='admin'?[['admin','nfc','เครื่องมือทีมงาน: เขียนแท็ก']]:[]).map(([k,i,t])=>`<button class="mi ${k===cur?'cur':''}" data-menu="${k}">${ic(i)} ${t}</button>`).join('');
-  if(R.name==='item'){const it=byId(R.arg);if(it&&it.mode==='idle')initGauge(it);if(it&&it.mode==='on')tickRing()}
+  if(R.name==='item'){const it=byId(R.arg);if(it&&$('#gsvg'))initGauge(it);if(it&&it.mode==='on'&&!it.at)tickRing();if(it&&$('#dsvg'))initDial(()=>hm(it.dAt),(h,m)=>{it.dAt=fmtHM(h,m);document.querySelectorAll('.pchip').forEach(c=>{const on=c.querySelector('span').textContent===it.dAt;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)})})}
+  if(R.name==='remset'&&$('#dsvg'))initDial(()=>hm(RS.p[RS.sel].t),(h,m)=>{RS.p[RS.sel].t=fmtHM(h,m);const c=document.querySelector('.pchip.on span');if(c)c.textContent=RS.p[RS.sel].t});
   if(R.name==='items'){const q=$('#q');q&&q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();$('#ig').innerHTML=ST.items.filter(i=>i.name.toLowerCase().includes(v)||(NAMES[i.cat]||'').includes(v)).map(tile).join('')||`<p class="mut" style="grid-column:1/3;text-align:center;padding:20px">ไม่พบสิ่งของ</p>`})}
   if(R.name==='home')homeMascotSync();
   if(R.name==='tap')startNFC(byId(R.arg));
@@ -594,44 +600,224 @@ function initGauge(it){const svg=$('#gsvg');let idx=Math.max(0,STEPS.indexOf(it.
   svg.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowUp'){setIdx(idx+1);e.preventDefault()}if(e.key==='ArrowLeft'||e.key==='ArrowDown'){setIdx(idx-1);e.preventDefault()}});
   scr._dm=()=>setIdx(idx-1);scr._dp=()=>setIdx(idx+1);paint()}
 /* ---- reminder engine ---- */
-function tickRing(){if(R.name!=='item')return;const it=byId(R.arg);if(!it||it.mode!=='on')return;const el=$('#rT');if(!el)return;
+function tickRing(){if(R.name!=='item')return;const it=byId(R.arg);if(!it||it.mode!=='on'||it.at)return;const el=$('#rT');if(!el)return;
   const tot=it.every*60000,left=Math.max(0,it.nextAt-Date.now());el.textContent=hhmm(it.nextAt);$('#rL').innerHTML=`${ic('clock')} ${leftTxt(left)}`;
   const C=678.6;$('#rArc').setAttribute('stroke-dashoffset',(C*(1-left/tot)).toFixed(1))}
 function fire(it){it.due=true;const step=it.every*60000;while(it.nextAt<=Date.now())it.nextAt+=step;save();notify(it);if(R.name==='item'&&R.arg==it.id)tickRing()}
-setInterval(()=>{ST.items.forEach(it=>{if(it.mode==='on'&&it.nextAt&&Date.now()>=it.nextAt)fire(it)});tickRing()},1000);
+setInterval(()=>{ST.items.forEach(it=>{if(!it.at&&it.mode==='on'&&it.nextAt&&Date.now()>=it.nextAt)fire(it)});tickRing()},1000);
 let notT=0;
-function notify(it){const nm=catWord(it);const n=$('#notif');
-  n.innerHTML=`<div class="nh"><img src="${'/img/applogo.webp'}" alt=""><span>LOOPLY</span><span>ตอนนี้</span></div><div class="nb"><div><b>อย่าลืม${esc(nm)}ของคุณ</b><p>ก่อนออกจากที่นี่ แตะ TAP เพื่อยืนยันหยิบแล้ว</p></div><img src="${pic(it)}" alt=""></div><div class="na"><button data-nact="open" data-id="${it.id}">เปิดเพื่อยืนยัน</button><button data-nact="snooze" data-id="${it.id}">เลื่อน 15 นาที</button></div>`;
-  n.classList.add('on');{const t=`อย่าลืม${nm}ของคุณนะ!`;if(clipOf(t)&&voiceOn())say(t)}clearTimeout(notT);notT=setTimeout(()=>n.classList.remove('on'),14000);
+function notify(it,step,last){const nm=catWord(it);const n=$('#notif'),clock=isClock(it);step=step||1;
+  const t=step<=1?`อย่าลืม${nm}ของคุณนะ!`:last?'ครั้งสุดท้ายแล้วนะ เช็กของก่อนออกเลย!':'ยังไม่ได้แตะเลยนะ อย่าลืมหยิบไปด้วย';
+  const ti=step<=1?`อย่าลืม${esc(nm)}ของคุณ`:last?'ครั้งสุดท้ายแล้วนะ':`ยังไม่ได้แตะ${esc(nm)}เลยนะ`;
+  n.innerHTML=`<div class="nh"><img src="${'/img/applogo.webp'}" alt=""><span>LOOPLY</span><span>ตอนนี้</span></div><div class="nb"><div><b>${ti}</b><p>${last?'เช็ก'+esc(nm)+'ก่อนออกเลย':'ก่อนออกจากที่นี่ แตะ TAP เพื่อยืนยันหยิบแล้ว'}</p></div><img src="${pic(it)}" alt=""></div><div class="na"><button data-nact="open" data-id="${it.id}">เปิดเพื่อยืนยัน</button><button data-nact="snooze" data-id="${it.id}">${clock?'อีก 10 นาที':'เลื่อน 15 นาที'}</button>${clock?`<button data-nact="skip" data-id="${it.id}">วันนี้ไม่ต้อง</button>`:''}</div>`;
+  n.classList.add('on');if((clipOf(t)||step>1)&&voiceOn())say(t);clearTimeout(notT);notT=setTimeout(()=>n.classList.remove('on'),14000);
   try{navigator.vibrate&&navigator.vibrate([120,80,120])}catch(e){}
-  try{if(!PUSH.on&&document.hidden&&'Notification' in window&&Notification.permission==='granted')new Notification('อย่าลืม'+nm+'ของคุณ',{body:'ก่อนออกจากที่นี่ แตะ TAP เพื่อยืนยันหยิบแล้ว'})}catch(e){}}
-$('#notif').addEventListener('click',e=>{const b=e.target.closest('[data-nact]');if(!b)return;const it=byId(b.dataset.id);$('#notif').classList.remove('on');if(!it)return;
-  if(b.dataset.nact==='open'){closeOnb(true);R.ctx='';nav('tap',it.id)}else{it.nextAt=Date.now()+15*60000;it.due=false;save();toast('เลื่อนเตือนอีก 15 นาที');if(R.name==='item')render()}});
+  try{if(!PUSH.on&&document.hidden&&'Notification' in window&&Notification.permission==='granted')new Notification(ti.replace(/&[a-z]+;/g,''),{body:'ก่อนออกจากที่นี่ แตะ TAP เพื่อยืนยันหยิบแล้ว'})}catch(e){}}
+$('#notif').addEventListener('click',e=>{const b=e.target.closest('[data-nact]');if(!b)return;const it=byId(b.dataset.id);$('#notif').classList.remove('on');
+  if(b.dataset.nact==='check'){closeOnb(true);R.ctx='check';R.stack=[];R.name='home';nav('check');return}
+  if(b.dataset.nact==='snoozeall'){(b.dataset.ids||'').split(',').map(byId).filter(Boolean).forEach(x=>clockAct(x,'snooze',true));toast('อีก 10 นาทีลูปเตือนใหม่');say('ได้เลย อีกสิบนาทีฉันเตือนใหม่นะ');render();return}
+  if(!it)return;
+  if(b.dataset.nact==='open'){closeOnb(true);R.ctx='';nav('tap',it.id)}else clockAct(it,b.dataset.nact==='skip'?'skip':'snooze')});
+/* ---- clock reminders: "remind me at 16:45 on weekdays", nags until the tag is tapped ---- */
+// <sched> The same block is in public/legacy/app.js and here: keep them identical (tests/sched.cjs checks).
+// Clock reminders: remind_at 'HH:MM' in remind_tz on the days in remind_days (bit 0 = Sunday … bit 6 = Saturday).
+// At the time she reminds (step 1), then every nag_gap minutes up to nag_count more times, then one silent step marks it missed.
+function zparts(ms, tz) {
+  const p = {}
+  for (const x of new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(new Date(ms))) p[x.type] = +x.value || 0
+  return p
+}
+function zonedToUtc(y, m, d, h, mi, tz) {
+  const guess = Date.UTC(y, m - 1, d, h, mi)
+  const off = (ms) => { const p = zparts(ms, tz); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(ms / 60000) * 60000 }
+  let t = guess - off(guess)
+  t = guess - off(t)
+  return t
+}
+function nextOcc(at, days, tz, after) {
+  const m = /^(\d\d):(\d\d)$/.exec(at || '')
+  if (!m || !(days & 127)) return null
+  const b = zparts(after, tz)
+  for (let i = 0; i < 8; i++) {
+    const dd = new Date(Date.UTC(b.year, b.month - 1, b.day + i))
+    if (!((days >> dd.getUTCDay()) & 1)) continue
+    const c = zonedToUtc(dd.getUTCFullYear(), dd.getUTCMonth() + 1, dd.getUTCDate(), +m[1], +m[2], tz)
+    if (c > after) return c
+  }
+  return null
+}
+// first moment of the next local day: confirming or skipping covers the rest of today
+function endOfDay(now, tz) { const p = zparts(now, tz); return zonedToUtc(p.year, p.month, p.day + 1, 0, 0, tz) - 1 }
+// one due step of a clock reminder. Returns the new fields and the step to announce (0 = silent).
+function schedStep(it, nagCount, nagGap, now) {
+  const step = (it.nag_step || 0) + 1
+  const total = 1 + nagCount
+  if (step <= total) return { set: { mode: 'on', nag_step: step, next_at: now + nagGap * 60000 }, say: step, last: step === total }
+  return { set: { mode: 'on', nag_step: 0, missed_at: now, next_at: nextOcc(it.remind_at, it.remind_days, it.remind_tz, now) }, say: 0, last: false }
+}
+function schedAct(it, act, now) {
+  const tz = it.remind_tz || 'Asia/Bangkok'
+  const nextDay = it.remind_at ? nextOcc(it.remind_at, it.remind_days, tz, endOfDay(now, tz)) : null
+  // a tap long before the time (more than 2 hours) is not today's answer: the reminder stays as it is
+  if (act === 'taken') return it.remind_at && !it.nag_step && it.next_at && +new Date(it.next_at) - now > 7200000 ? { mode: 'on', nag_step: 0 } : { mode: 'done', done_at: now, nag_step: 0, next_at: nextDay }
+  if (act === 'snooze') return { next_at: now + 10 * 60000 }
+  if (act === 'skip') return it.remind_at ? { mode: 'on', nag_step: 0, next_at: nextDay } : { mode: 'idle', nag_step: 0, next_at: null }
+  return null
+}
+// </sched>
+const DEV_TZ=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Bangkok'}catch(e){return 'Asia/Bangkok'}})();
+const DEF_PRESETS=[{l:'ก่อนออกจากบ้าน',t:'07:30'},{l:'ก่อนเลิกงาน',t:'16:45'},{l:'ก่อนนอน',t:'21:00'}];
+const presets=()=>Array.isArray(ST.presets)&&ST.presets.length?ST.presets:DEF_PRESETS;
+const nagC=()=>ST.nagCount==null?2:ST.nagCount,nagG=()=>ST.nagGap||10;
+const DAYN=['อา','จ','อ','พ','พฤ','ศ','ส'];
+const daysTxt=d=>d===127?'ทุกวัน':d===62?'จันทร์–ศุกร์':d===65?'เสาร์–อาทิตย์':[1,2,3,4,5,6,0].filter(i=>(d>>i)&1).map(i=>DAYN[i]).join(' ')||'ไม่ได้เลือกวัน';
+const hm=s=>{const m=/^(\d\d):(\d\d)$/.exec(s||'');return m?[+m[1],+m[2]]:[16,45]};
+const fmtHM=(h,m)=>String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+const period=h=>h>=5&&h<11?['morn','ตอนเช้า']:h>=11&&h<16?['day','ตอนกลางวัน']:h>=16&&h<19?['eve','ตอนเย็น']:['night','ตอนกลางคืน'];
+const dayKey=(ms,tz)=>{const p=zparts(ms,tz||DEV_TZ);return p.year+'-'+String(p.month).padStart(2,'0')+'-'+String(p.day).padStart(2,'0')};
+const asRow=it=>({next_at:it.nextAt||null,nag_step:it.nag||0,remind_at:it.at,remind_days:it.days==null?127:it.days,remind_tz:it.tz||DEV_TZ});
+const isClock=it=>!!(it&&it.at);
+function applySet(it,set){if(!set)return;const T=v=>v==null?null:+v;
+  if('mode' in set)it.mode=set.mode;if('nag_step' in set)it.nag=set.nag_step;if('next_at' in set)it.nextAt=T(set.next_at);
+  if('missed_at' in set)it.missedAt=T(set.missed_at);if('done_at' in set)it.doneAt=T(set.done_at);it.with=it.mode==='done';it.due=false}
+function whenTxt(ms){if(!ms)return '—';const t=dayKey(Date.now()),d=dayKey(ms),tm=dayKey(Date.now()+864e5);
+  if(d===t)return 'วันนี้ '+hhmm(ms);if(d===tm)return 'พรุ่งนี้ '+hhmm(ms);const x=new Date(ms);return DAYN[x.getDay()]+'. '+x.getDate()+' · '+hhmm(ms)}
+/* streak: days in a row without forgetting (the server keeps the real count; this mirrors it at once) */
+function streakTaken(){const d=dayKey(Date.now());if(ST.streakLast===d)return false;ST.streak=(ST.streak||0)+1;ST.streakBest=Math.max(ST.streakBest||0,ST.streak);ST.streakLast=d;return true}
+function streakMissed(){ST.streak=0;ST.streakLast=dayKey(Date.now())}
+const streakCard=()=>{const n=ST.streak||0;if(n<1)return '';return `<div class="streak" role="status"><span class="fl" aria-hidden="true">${ic('flame')}</span><div><b>${n>=2?`ไม่ลืมของมา ${n} วันติดแล้ว!`:'เริ่มนับวันไม่ลืมของแล้ว!'}</b><span>${n>=2?'เก่งมาก รักษาไว้นะ':'พรุ่งนี้มาต่อกัน'}${ST.streakBest>n?` · สถิติ ${ST.streakBest} วัน`:''}</span></div></div>`};
+/* ---- the dial: one turn of the big hand = one hour, it snaps every 5 minutes; น้องลูป rides the tip ---- */
+function dialHTML(h,m,sub){const [pc,pt]=period(h);let tk='';for(let i=0;i<60;i++){const a=i*6*Math.PI/180,big=i%5===0,r1=big?118:122,r2=128;tk+=`<line class="${big?'tb':'ts'}" x1="${(150+r1*Math.sin(a)).toFixed(1)}" y1="${(150-r1*Math.cos(a)).toFixed(1)}" x2="${(150+r2*Math.sin(a)).toFixed(1)}" y2="${(150-r2*Math.cos(a)).toFixed(1)}"/>`;if(big)tk+=`<text x="${(150+104*Math.sin(a)).toFixed(1)}" y="${(150-104*Math.cos(a)+5).toFixed(1)}">${String(i).padStart(2,'0')}</text>`}
+  return `<div class="dial ${pc}" id="dial"><i class="sky" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i><svg viewBox="0 0 300 300" id="dsvg" role="slider" tabindex="0" aria-label="เวลาเตือน หมุนเข็มเพื่อเลือก" aria-valuemin="0" aria-valuemax="1435" aria-valuenow="${h*60+m}" aria-valuetext="${fmtHM(h,m)} น."><circle class="face" cx="150" cy="150" r="136"/>${tk}<path class="marc" id="dArc" d=""/><line class="hh" id="dHH" x1="150" y1="74" x2="150" y2="84"/><line class="mh" id="dMH" x1="150" y1="62" x2="150" y2="38"/><circle class="knob" id="dKnob" cx="150" cy="30" r="22"/><image id="dMas" href="/img/s_idle.webp" x="124" y="2" width="52" height="52"/></svg><div class="dc"><span class="dp" id="dP">${pt}</span><b id="dT">${fmtHM(h,m)}</b><small id="dSub">${sub||''}</small></div></div><div class="pm dpm"><button data-act="dh" data-v="-60" aria-label="ลด 1 ชั่วโมง">−1 ชม.</button><button data-act="dh" data-v="-5" aria-label="ลด 5 นาที">−5</button><button data-act="dh" data-v="5" aria-label="เพิ่ม 5 นาที">+5</button><button data-act="dh" data-v="60" aria-label="เพิ่ม 1 ชั่วโมง">+1 ชม.</button></div>`}
+function initDial(get,set){const svg=$('#dsvg');if(!svg)return;let drag=false,prevM=null;
+  const paint=()=>{const [h,m]=get(),ma=m*6,ha=(h%12)*30+m/2,[pc,pt]=period(h);
+    $('#dMH').setAttribute('transform',`rotate(${ma} 150 150)`);{const R0=120,ex=150+R0*Math.sin(ma*Math.PI/180),ey=150-R0*Math.cos(ma*Math.PI/180);$('#dArc').setAttribute('d',m?`M150 ${150-R0}A${R0} ${R0} 0 ${ma>180?1:0} 1 ${ex.toFixed(1)} ${ey.toFixed(1)}`:'')}$('#dHH').setAttribute('transform',`rotate(${ha} 150 150)`);
+    const x=150+120*Math.sin(ma*Math.PI/180),y=150-120*Math.cos(ma*Math.PI/180);$('#dKnob').setAttribute('cx',x.toFixed(1));$('#dKnob').setAttribute('cy',y.toFixed(1));
+    const mi=$('#dMas');mi.setAttribute('x',(x-26).toFixed(1));mi.setAttribute('y',(y-30).toFixed(1));mi.setAttribute('href',drag?'/img/s_joy.webp':'/img/s_idle.webp');
+    $('#dT').textContent=fmtHM(h,m);$('#dP').textContent=pt;const d=$('#dial');d.className='dial '+pc+(drag?' drag':'');
+    svg.setAttribute('aria-valuenow',h*60+m);svg.setAttribute('aria-valuetext',fmtHM(h,m)+' น. '+pt)};
+  const put=(h,m)=>{const t=((h*60+m)%1440+1440)%1440,nh=Math.floor(t/60),nm=t%60,[oh,om]=get();if(nh===oh&&nm===om)return;set(nh,nm);buzz2();paint()};
+  const bump=d=>{const [h,m]=get();put(h,m+d)};
+  const fromPt=e=>{const r=svg.getBoundingClientRect(),s=300/r.width,x=(e.clientX-r.left)*s-150,y=(e.clientY-r.top)*s-150;if(x*x+y*y<30*30)return;
+    let a=Math.atan2(x,-y)*180/Math.PI;if(a<0)a+=360;const m=Math.round(a/30)*5%60;const [h]=get();let nh=h;
+    if(prevM!=null){if(prevM>=45&&m<=10)nh=h+1;else if(prevM<=10&&m>=45)nh=h-1}prevM=m;put(nh,m)};
+  svg.addEventListener('pointerdown',e=>{drag=true;prevM=get()[1];svg.setPointerCapture(e.pointerId);fromPt(e);paint()});
+  svg.addEventListener('pointermove',e=>{if(drag)fromPt(e)});
+  const end=()=>{if(!drag)return;drag=false;prevM=null;paint()};svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
+  svg.addEventListener('keydown',e=>{const k={ArrowRight:5,ArrowUp:5,ArrowLeft:-5,ArrowDown:-5,PageUp:60,PageDown:-60}[e.key];if(k){bump(k);e.preventDefault()}});
+  scr._dh=bump;paint()}
+/* ---- item screens for clock reminders ---- */
+const segHTML=tab=>`<div class="seg" role="tablist" aria-label="แบบการเตือน"><button role="tab" aria-selected="${tab==='clock'}" data-act="tab" data-v="clock">${ic('clock')} ตามเวลา</button><button role="tab" aria-selected="${tab==='count'}" data-act="tab" data-v="count">${ic('alarm')} นับถอยหลัง</button></div>`;
+function draftOf(it){if(!it.dAt)it.dAt=it.at||presets()[1].t||'16:45';if(it.dDays==null)it.dDays=it.at&&it.days!=null?it.days:62;return it}
+function clockSetupHTML(it,head){draftOf(it);const [h,m]=hm(it.dAt),d=it.dDays,edit=R.edit===it.id&&it.mode!=='idle';
+  const pr=presets().map((p,i)=>`<button class="pchip ${p.t===it.dAt?'on':''}" data-act="preset" data-i="${i}" aria-pressed="${p.t===it.dAt}"><b>${esc(p.l)}</b><span>${p.t}</span></button>`).join('');
+  const dd=[1,2,3,4,5,6,0].map(i=>`<button class="dd ${(d>>i)&1?'on':''}" data-act="day" data-v="${i}" aria-pressed="${!!((d>>i)&1)}">${DAYN[i]}</button>`).join('');
+  return `<div class="abody rise">${head}${segHTML('clock')}<div class="pchips">${pr}</div>${dialHTML(h,m,daysTxt(d))}<div class="days"><div class="dq"><button data-act="dq" data-v="127" aria-pressed="${d===127}" class="${d===127?'on':''}">ทุกวัน</button><button data-act="dq" data-v="62" aria-pressed="${d===62}" class="${d===62?'on':''}">จ–ศ</button></div><div class="dds" role="group" aria-label="เลือกวัน">${dd}</div></div><p class="mut nagp">${ic('bell')} ${nagC()?`ถ้ายังไม่แตะ ลูปเตือนซ้ำอีก ${nagC()} ครั้ง ทุก ${nagG()} นาที`:'เตือนครั้งเดียว ไม่เตือนซ้ำ'} <button class="lnk in" data-go="remset">ปรับ</button></p>${mrow('wave','หมุนเข็มนาฬิกาเลือกเวลาได้เลย ฉันนั่งรออยู่ตรงเข็มนะ')}</div><div class="afoot"><button class="btn" data-act="clockgo" data-id="${it.id}" ${d?'':'disabled'}>${ic('alarm')} ${edit?'บันทึกเวลาใหม่':'เตือนฉันตามเวลานี้'}</button>${edit?`<button class="lnk" data-act="editx" data-id="${it.id}">ยกเลิก</button>`:`<button class="lnk dim" data-act="del" data-id="${it.id}" style="margin-top:2px">ลบ ${esc(it.name)}</button>`}</div>`}
+function clockItemHTML(it,head){const nm=esc(catWord(it)),tot=1+nagC(),days=daysTxt(it.days==null?127:it.days);
+  if(it.mode==='done')return `<div class="abody rise cen"><div class="gb" style="justify-content:flex-start"><div class="hd" style="padding:0;min-height:0;text-align:left"><h1 class="ttl">${esc(it.name)}</h1></div></div><div style="position:relative"><span class="sparkle" style="right:12%;top:10px">✦</span><span class="sparkle" style="right:6%;top:60px;animation-delay:.5s;font-size:18px">✦</span>${masX('joy')}</div><div class="okc"><svg viewBox="0 0 24 24">${IC.check}</svg></div><h2 class="ttl grn-t" style="margin-top:8px">ยืนยันหยิบแล้ว</h2>${streakCard()}<p class="mut" style="margin-top:10px">${ic('clock')} ลูปเตือนอีกที ${whenTxt(it.nextAt)} น.</p><p class="mut" style="font-size:15px">${esc(it.at)} · ${days}</p></div><div class="afoot"><button class="btn line" data-act="edit" data-id="${it.id}">${ic('alarm')} แก้เวลาเตือน</button><button class="lnk" data-go="items" data-reset="1" style="margin-top:6px;width:100%">กลับไปสิ่งของของฉัน</button></div>`;
+  if(it.nag>0)return `<div class="abody rise">${head(`<span class="dot on" style="margin-top:6px;font-family:var(--fh);font-size:19px">ถึงเวลาแล้ว!</span>`)}<div class="nagc"><div class="chipst warn">${ic('warn')} ${it.nag>=tot?'ครั้งสุดท้ายแล้วนะ':'ยังไม่ได้แตะ '+nm+' เลย'}</div><div class="nagdots" aria-label="เตือนครั้งที่ ${it.nag} จาก ${tot}">${Array.from({length:tot},(_,i)=>`<i class="${i<it.nag?'on':''}"></i>`).join('')}</div><p class="mut">เตือนครั้งที่ ${it.nag} จาก ${tot}${it.nag<tot?` · ครั้งต่อไป ${hhmm(it.nextAt)} น.`:''}</p></div>${mrow('worry',it.nag>=tot?'ครั้งสุดท้ายแล้วนะ เช็กของก่อนออกเลย!':'ยังไม่ได้แตะเลยนะ อย่าลืมหยิบไปด้วย')}</div><div class="afoot"><button class="btn" data-act="tapnow" data-id="${it.id}">แตะ TAP เพื่อยืนยัน</button><div class="two"><button class="btn line" data-act="snz" data-id="${it.id}">อีก 10 นาที</button><button class="btn line" data-act="skip" data-id="${it.id}">วันนี้ไม่ต้อง</button></div></div>`;
+  const [h,m]=hm(it.at),[pc,pt]=period(h);
+  return `<div class="abody rise">${head(`<span class="dot on" style="margin-top:6px">${ic('clock')} เตือนตามเวลา</span>`)}<div class="dial ${pc} still"><i class="sky" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i><div class="dc"><span class="dp">${pt}</span><b>${esc(it.at)}</b><small>${days}</small></div></div><p class="cen nxt">เตือนครั้งถัดไป <b>${whenTxt(it.nextAt)} น.</b><br><span class="mut" id="cLeft">${it.nextAt?leftTxt(it.nextAt-Date.now()):''}</span></p>${streakCard()}${mrow('idle','ตั้งเวลาเรียบร้อย ถึงเวลาแล้วฉันจะเตือนเองนะ')}<div class="demo"><button data-act="fire" data-id="${it.id}">จำลองถึงเวลาเตือน (ตัวอย่าง)</button></div></div><div class="afoot"><button class="btn" data-act="tapnow" data-id="${it.id}">หยิบแล้ว แตะ TAP เลย</button><div class="two"><button class="btn line" data-act="edit" data-id="${it.id}">แก้เวลา</button><button class="btn line" data-act="skip" data-id="${it.id}">วันนี้ไม่ต้อง</button></div><button class="lnk dim" data-act="cancel" data-id="${it.id}">ปิดการเตือนชิ้นนี้</button></div>`}
+/* ---- actions ---- */
+function clockGo(it){draftOf(it);if(!it.dDays)return;const first=!it.at||it.mode==='idle';it.at=it.dAt;it.days=it.dDays;it.tz=DEV_TZ;it.mode='on';it.nag=0;it.with=false;it.due=false;
+  it.nextAt=nextOcc(it.at,it.days,it.tz,Date.now());delete it.dAt;delete it.dDays;R.edit=null;save();askPerm();
+  toast('ลูปจะเตือน '+it.at+' · '+daysTxt(it.days));render();say('ตั้งเวลาเรียบร้อย ถึงเวลาแล้วฉันจะเตือนเองนะ');if(first)burst(10,'conf')}
+function clockAct(it,act,quiet){const now=Date.now();if(act==='snooze'){if(isClock(it))applySet(it,schedAct(asRow(it),'snooze',now));else{it.nextAt=now+15*60000;it.due=false}}
+  else if(act==='skip')applySet(it,schedAct(asRow(it),'skip',now));
+  save();$('#notif').classList.remove('on');if(quiet)return;
+  if(act==='snooze'){toast(isClock(it)?'อีก 10 นาทีลูปเตือนใหม่':'เลื่อนเตือนอีก 15 นาที');if(isClock(it))say('ได้เลย อีกสิบนาทีฉันเตือนใหม่นะ')}
+  if(act==='skip'){toast('วันนี้ไม่เตือนแล้ว');say('โอเค วันนี้พักก่อน พรุ่งนี้ฉันเตือนใหม่นะ')}
+  if(R.name==='item'||R.name==='home'||R.name==='reminders'||R.name==='check')render()}
+/* confirm by TAP: done for today, the streak goes up and น้องลูป jumps for joy */
+function clockTaken(it){const r=schedAct(asRow(it),'taken',Date.now());applySet(it,r);if(r.mode!=='done'){toast('เจอแล้ว! ลูปยังเตือน '+it.at+' ตามเดิมนะ');return false}return streakTaken()}
+function celebrate(up){setTimeout(()=>{const m=document.querySelector('#scr .mas.live:not(.hid)')||document.querySelector('#scr .mas');if(m){try{liveCheer(m)}catch(e){}try{liveHold(m,'jump',900)}catch(e){}}hop(40);burst(16,'conf');buzz();
+  if(up&&(ST.streak||0)>=2)say('เก่งมาก! ไม่ลืมของติดกันหลายวันแล้วนะ')},450)}
+/* ---- engine: the server sends due reminders for signed-in items; the app steps them itself when it is on its own ---- */
+let lastRefresh=0,refreshing=false;
+function clockTick(){const now=Date.now(),fired=[];let need=false,dirty=false;
+  for(const it of ST.items){if(!isClock(it)||!it.nextAt)continue;
+    if(it.mode==='done'&&it.doneAt&&dayKey(it.doneAt,it.tz)!==dayKey(now,it.tz)&&now<it.nextAt){it.mode='on';it.nag=0;it.with=false;dirty=true;continue}
+    if(!(it.mode==='on'||it.mode==='done')||now<it.nextAt)continue;
+    if(it.cloud&&sb&&SESS&&!CL.old&&!it._force&&now-it.nextAt<90000){need=true;continue}
+    delete it._force;const r=schedStep(asRow(it),nagC(),nagG(),now);applySet(it,r.set);dirty=true;
+    if(r.say)fired.push({it,step:r.say,last:r.last});else if(r.set.missed_at)streakMissed()}
+  if(dirty){save();if(['item','home','reminders','check'].includes(R.name)&&!(R.name==='item'&&(R.edit||(byId(R.arg)||{}).mode==='idle')))render()}
+  if(fired.length)notifyMany(fired);
+  if(need&&now-lastRefresh>20000)cloudRefresh();
+  const cl=$('#cLeft');if(cl&&R.name==='item'){const it=byId(R.arg);if(it&&it.nextAt)cl.textContent=leftTxt(it.nextAt-now)}}
+setInterval(clockTick,1000);
+setInterval(()=>{if(!document.hidden&&SESS&&sb&&ST.items.some(isClock))cloudRefresh()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SESS&&sb&&Date.now()-lastRefresh>15000)cloudRefresh()});
+function notifyMany(list){if(!list.length)return;if(list.length===1){const f=list[0];return notify(f.it,f.step,f.last)}
+  const n=$('#notif'),last=list.some(f=>f.last);
+  n.innerHTML=`<div class="nh"><img src="/img/applogo.webp" alt=""><span>LOOPLY</span><span>ตอนนี้</span></div><div class="nb"><div><b>${last?'ครั้งสุดท้ายแล้วนะ':'อย่าลืมของ '+list.length+' ชิ้นนะ!'}</b><p>${list.map(f=>esc(f.it.name)).join(', ')}</p></div><img src="${pic(list[0].it)}" alt=""></div><div class="na"><button data-nact="check">เช็กของก่อนออก</button><button data-nact="snoozeall" data-ids="${list.map(f=>f.it.id).join(',')}">อีก 10 นาที</button></div>`;
+  n.classList.add('on');say(last?'ครั้งสุดท้ายแล้วนะ เช็กของก่อนออกเลย!':'อย่าลืมของหลายชิ้นนะ! มาเช็กทีละชิ้นกัน');clearTimeout(notT);notT=setTimeout(()=>n.classList.remove('on'),14000);
+  try{navigator.vibrate&&navigator.vibrate([120,80,120])}catch(e){}}
+/* quiet refresh from the account: picks up what the server (or a notification button) changed */
+async function cloudRefresh(force){if(!sb||!SESS||refreshing)return;if(!force&&Date.now()-lastRefresh<15000)return;refreshing=true;lastRefresh=Date.now();
+  try{const {data,error}=await sb.from('items').select(ITEM_COLS).order('created_at',{ascending:false});if(error||!data)return;
+    const fired=[];let changed=false;
+    for(const r of data){const it=byId(r.id);if(!it||_h.get(it.id)!==hashOf(it))continue;const nw=fromRow(r);
+      const keys=['mode','nextAt','nag','doneAt','missedAt','at','days'];if(keys.every(k=>(it[k]??null)===(nw[k]??null)))continue;
+      if(isClock(nw)&&nw.mode==='on'&&(nw.nag||0)>(it.nag||0))fired.push({it,step:nw.nag,last:nw.nag>=1+nagC()});
+      if(nw.missedAt&&nw.missedAt!==it.missedAt)streakMissed();if(nw.mode==='done'&&it.mode==='on')streakTaken();
+      keys.forEach(k=>it[k]=nw[k]);it.with=it.mode==='done';_h.set(it.id,hashOf(it));changed=true}
+    if(changed){save();if(!(R.name==='item'&&(R.edit||(byId(R.arg)||{}).mode==='idle'))&&R.name!=='remset'&&R.name!=='tap')render()}
+    if(fired.length&&!document.hidden)notifyMany(fired);
+    loadStreak()}
+  catch(e){}finally{refreshing=false}}
+async function loadStreak(){if(!sb||!SESS||CL.old)return;try{const {data}=await sb.from('user_profiles').select('streak_count,streak_best,streak_last').eq('user_id',SESS.user.id).single();if(data&&data.streak_count!=null){ST.streak=data.streak_count;ST.streakBest=data.streak_best||0;ST.streakLast=data.streak_last||ST.streakLast;save()}}catch(e){}}
+/* ---- settings: how many nags, how far apart, the preset chips ---- */
+let RS=null;
+S_.remset=()=>{if(!RS)RS={c:nagC(),g:nagG(),p:presets().map(x=>({...x})),sel:1};const ex=hm('16:45'),steps=[];for(let i=0;i<=RS.c;i++){const t=ex[0]*60+ex[1]+i*RS.g;steps.push(fmtHM(Math.floor(t/60)%24,t%60))}
+  const sp=RS.p[RS.sel]||RS.p[0],[h,m]=hm(sp.t);
+  return `<div class="abody rise"><h1 class="ttl">ตั้งค่าการเตือน</h1><p class="mut">ถ้าถึงเวลาแล้วยังไม่แตะ TAP ลูปจะเตือนซ้ำให้</p>${streakCard()}<div class="sec">เตือนซ้ำอีก</div><div class="chips" role="group" aria-label="จำนวนครั้งที่เตือนซ้ำ">${[0,1,2,3,4,5].map(v=>`<button class="chip ${RS.c===v?'on':''}" aria-pressed="${RS.c===v}" data-act="nagc" data-v="${v}">${v?v+' ครั้ง':'ไม่เตือนซ้ำ'}</button>`).join('')}</div>${RS.c?`<div class="sec">ห่างกันครั้งละ</div><div class="chips" role="group" aria-label="ระยะห่าง">${[5,10,15,20,30].map(v=>`<button class="chip ${RS.g===v?'on':''}" aria-pressed="${RS.g===v}" data-act="nagg" data-v="${v}">${v} นาที</button>`).join('')}</div>`:''}<div class="tline" aria-label="ตัวอย่าง">${steps.map((s,i)=>`<span class="${i===steps.length-1&&i?'last':''}"><i></i>${s}<small>${i===0?'ถึงเวลา':i===steps.length-1?'ครั้งสุดท้าย':'ครั้งที่ '+(i+1)}</small></span>`).join('')}<span class="stop"><i></i>หยุด<small>ไม่เตือนต่อ</small></span></div>
+  <div class="sec">เวลาที่ใช้บ่อย <small>· แตะเพื่อแก้</small></div><div class="pchips">${RS.p.map((p,i)=>`<button class="pchip ${i===RS.sel?'on':''}" data-act="psel" data-i="${i}" aria-pressed="${i===RS.sel}"><b>${esc(p.l)}</b><span>${p.t}</span></button>`).join('')}</div><label class="fld"><span>ชื่อปุ่ม</span><input id="pLabel" maxlength="24" value="${esc(sp.l)}" autocomplete="off"></label>${dialHTML(h,m,'')}${mrow('wave','หมุนเข็มนาฬิกาเลือกเวลาได้เลย ฉันนั่งรออยู่ตรงเข็มนะ')}</div><div class="afoot"><button class="btn" data-act="remsave">บันทึก</button><button class="lnk" data-act="remreset">ใช้ค่าเริ่มต้น</button></div>`};
+async function remSave(){const lbl=$('#pLabel');if(lbl&&RS.p[RS.sel])RS.p[RS.sel].l=lbl.value.trim().slice(0,24)||DEF_PRESETS[RS.sel]?.l||'เวลาของฉัน';
+  ST.nagCount=RS.c;ST.nagGap=RS.g;ST.presets=RS.p.map(p=>({l:p.l,t:p.t}));save();let ok=true;
+  if(sb&&SESS&&!CL.old){const {error}=await sb.from('user_profiles').update({nag_count:RS.c,nag_gap:RS.g,remind_presets:ST.presets}).eq('user_id',SESS.user.id);ok=!error}
+  RS=null;toast(ok?'บันทึกการตั้งค่าแล้ว':'บันทึกในเครื่องแล้ว ยังส่งขึ้นบัญชีไม่ได้');back()}
+
 /* ---- NFC (real on Android Chrome, simulated elsewhere) ---- */
 let nfcCtl=null;
 async function startNFC(it){try{if(nfcCtl)nfcCtl.abort();if(!('NDEFReader' in window)||!it)return;nfcCtl=new AbortController();const rd=new NDEFReader();await rd.scan({signal:nfcCtl.signal});rd.onreading=ev=>{const uc=urlCodeOf(ev);if(uc){const o=ST.items.find(i=>i.id!==it.id&&i.tagCode===uc);if(it.tagCode===uc)return confirmIt(it);if(o){it.wrongSn=o.tagId;return nav('wrong',it.id,{replace:true})}}const sn=ev.serialNumber||'';const other=ST.items.find(i=>i.id!==it.id&&i.tagId&&i.tagId===sn);if(!sn)return;if(other){it.wrongSn=sn;nav('wrong',it.id,{replace:true})}else if(!it.tagId||it.tagKind==='code'){it.tagId=sn;it.tagKind='nfc';save();confirmIt(it)}else if(it.tagId===sn)confirmIt(it);else{it.wrongSn=sn;nav('wrong',it.id,{replace:true})}}}catch(e){}}
-function confirmIt(it){if(nfcCtl){try{nfcCtl.abort()}catch(e){}}it.mode='done';it.due=false;it.with=true;it.doneAt=Date.now();save();$('#notif').classList.remove('on');
+function confirmIt(it){if(nfcCtl){try{nfcCtl.abort()}catch(e){}}let up=false;if(isClock(it))up=clockTaken(it);else{it.mode='done';it.due=false;it.with=true;it.doneAt=Date.now()}save();$('#notif').classList.remove('on');if(isClock(it)&&it.mode==='done')celebrate(up);
   if(R.ctx==='check'){R.stack=R.stack.filter(s=>s.name!=='tap'&&s.name!=='wrong');nav('check',null,{replace:true});toast('ยืนยัน '+it.name+' แล้ว')}else nav('item',it.id,{replace:true})}
 /* ---- actions ---- */
 scr.addEventListener('click',e=>{
   const lg=e.target.closest('a[data-legal]');if(lg){e.preventDefault();if(R.name==='signup')draftSave();nav('legal',lg.dataset.legal);try{history.pushState({lg:1},'')}catch(_){}return}
   const g=e.target.closest('[data-go]');if(g){if(g.dataset.reset)R.stack=[];nav(g.dataset.go);return}
-  const a=e.target.closest('[data-act]');if(!a)return;const id=a.dataset.id;const it=id?byId(id):null;
+  const a=e.target.closest('[data-act]');if(!a)return;const id=a.dataset.id;const it=id?byId(id):R.name==='item'?byId(R.arg):null;
   switch(a.dataset.act){
    case 'item':R.ctx='';nav('item',id);break;
    case 'addtap':openOnb();break;
    case 'dm':scr._dm&&scr._dm();break;case 'dp':scr._dp&&scr._dp();break;
-   case 'carry':if(it){it.mode='on';it.with=false;it.due=false;it.nextAt=Date.now()+it.every*60000;save();askPerm();toast('เริ่มเตือนทุก '+fmtEvery(it.every));render()}break;
-   case 'again':if(it){it.mode='idle';it.due=false;it.with=false;save();render();toast('เลือกเวลาเตือนรอบใหม่ได้เลย')}break;
-   case 'cancel':if(it){it.mode='idle';it.due=false;save();toast('ยกเลิกการเตือนรอบนี้แล้ว');render()}break;
+   case 'dh':scr._dh&&scr._dh(+a.dataset.v);break;
+   case 'tab':if(it){it.tab=a.dataset.v;render()}break;
+   case 'preset':if(it){draftOf(it);it.dAt=presets()[+a.dataset.i].t;render()}break;
+   case 'dq':if(it){draftOf(it);it.dDays=+a.dataset.v;render()}break;
+   case 'day':if(it){draftOf(it);it.dDays^=1<<+a.dataset.v;render()}break;
+   case 'clockgo':if(it)clockGo(it);break;
+   case 'edit':if(it){it.tab='clock';it.dAt=it.at;it.dDays=it.days;R.edit=it.id;render()}break;
+   case 'editx':if(it){R.edit=null;delete it.dAt;delete it.dDays;render()}break;
+   case 'snz':if(it)clockAct(it,'snooze');break;
+   case 'skip':if(it)clockAct(it,'skip');break;
+   case 'nagc':RS.c=+a.dataset.v;render();break;
+   case 'nagg':RS.g=+a.dataset.v;render();break;
+   case 'psel':{const l=$('#pLabel');if(l&&RS.p[RS.sel])RS.p[RS.sel].l=l.value.trim().slice(0,24)||RS.p[RS.sel].l;RS.sel=+a.dataset.i;render();break}
+   case 'remsave':remSave();break;
+   case 'remreset':RS={c:2,g:10,p:DEF_PRESETS.map(x=>({...x})),sel:RS?RS.sel:1};render();break;
+   case 'carry':if(it){it.at='';it.nag=0;it.mode='on';it.with=false;it.due=false;it.nextAt=Date.now()+it.every*60000;save();askPerm();toast('เริ่มเตือนทุก '+fmtEvery(it.every));render()}break;
+   case 'again':if(it){it.tab=it.at?'clock':'count';it.mode='idle';it.due=false;it.with=false;save();render();toast('เลือกเวลาเตือนรอบใหม่ได้เลย')}break;
+   case 'cancel':if(it){it.mode='idle';it.due=false;it.nag=0;save();toast('ยกเลิกการเตือนรอบนี้แล้ว');render()}break;
    case 'del':if(!armed(a,'แตะอีกครั้งเพื่อลบ'))break;cloudDelete(it);ST.items=ST.items.filter(i=>i.id!==it.id);save();R.stack=[];nav('items',null,{replace:true});break;
    case 'tapnow':R.ctx=a.dataset.ctx||R.ctx||'';nav('tap',id);break;
-   case 'fire':if(it){it.nextAt=Date.now()+1500;toast('ลูปจะเตือนในอีกไม่กี่วินาที')}break;
+   case 'fire':if(it){it.nextAt=Date.now()+1500;it._force=1;toast('ลูปจะเตือนในอีกไม่กี่วินาที')}break;
    case 'simok':if(it)confirmIt(it);break;
    case 'simbad':if(it)nav('wrong',id,{replace:true});break;
    case 'backk':back();break;
    case 'home2':R.stack=[];R.name='home';render();break;
-   case 'rtog':if(it){if(it.mode==='on'){it.mode='idle'}else{it.mode='on';it.nextAt=Date.now()+it.every*60000;askPerm()}save();render()}break;
+   case 'rtog':if(it){if(it.mode!=='idle'){it.mode='idle';it.nag=0}else if(it.at){it.mode='on';it.nag=0;it.nextAt=nextOcc(it.at,it.days,it.tz||DEV_TZ,Date.now());askPerm()}else{it.mode='on';it.nextAt=Date.now()+it.every*60000;askPerm()}save();render()}break;
    case 'perm':askPerm(true);break;
    case 'iosguide':nav('iosguide');break;
    case 'gtog':setGuide(!ST.guide,true);render();break;
@@ -667,8 +853,9 @@ function addFromOnb(){const it={id:Date.now(),cat:S.cat||'tag',name:S.name||'ส
 /* ---- cloud (Supabase looply-dev): email login, RLS keeps each user to their own rows ---- */
 const SB_URL=(window.LOOPLY_CONFIG||{}).sbUrl||'',SB_KEY=(window.LOOPLY_CONFIG||{}).sbKey||'';
 const _h=new Map();let syncT=0;
-const hashOf=it=>[it.name,it.every,it.mode,it.nextAt,it.msg].join('|');
-const fromRow=r=>({id:r.id,cat:r.category,name:r.name,msg:r.message||'',every:r.remind_every_min,mode:r.mode,nextAt:r.next_at?Date.parse(r.next_at):null,doneAt:r.done_at?Date.parse(r.done_at):null,with:r.mode==='done',tagId:r.tags?r.tags.tag_uid:'',tagKind:r.tags?r.tags.kind:'',tagCode:r.tags&&r.tags.tag_code||'',tagRow:r.tag_id,cloud:1});
+const hashOf=it=>[it.name,it.every,it.mode,it.nextAt,it.msg,it.at||'',it.days,it.nag||0].join('|');
+const ITEM_COLS_OLD='id,category,name,message,remind_every_min,mode,next_at,done_at,tag_id,tags(tag_uid,kind,tag_code)',ITEM_COLS=ITEM_COLS_OLD+',remind_at,remind_days,remind_tz,nag_step,missed_at';
+const fromRow=r=>({id:r.id,cat:r.category,name:r.name,msg:r.message||'',every:r.remind_every_min,mode:r.mode,nextAt:r.next_at?Date.parse(r.next_at):null,doneAt:r.done_at?Date.parse(r.done_at):null,with:r.mode==='done',tagId:r.tags?r.tags.tag_uid:'',tagKind:r.tags?r.tags.kind:'',tagCode:r.tags&&r.tags.tag_code||'',tagRow:r.tag_id,cloud:1,at:r.remind_at||'',days:r.remind_days==null?127:r.remind_days,tz:r.remind_tz||DEV_TZ,nag:r.nag_step||0,missedAt:r.missed_at?Date.parse(r.missed_at):null});
 function cloudInit(){
   if(!SB_URL||!SB_KEY||!window.supabase||!supabase.createClient){CL.state='off';authReady('login');return}
   try{sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'looply.sb'}})}catch(e){CL.state='off';sb=null;authReady('login');return}
@@ -682,7 +869,8 @@ function cloudInit(){
 addEventListener('load',cloudInit);
 async function cloudPull(){
   CL.state='sync';
-  try{const {data,error}=await sb.from('items').select('id,category,name,message,remind_every_min,mode,next_at,done_at,tag_id,tags(tag_uid,kind,tag_code)').order('created_at',{ascending:false});
+  try{let {data,error}=await sb.from('items').select(CL.old?ITEM_COLS_OLD:ITEM_COLS).order('created_at',{ascending:false});
+    if(error&&/remind_at|nag_step|column/i.test(String(error.message))){CL.old=true;({data,error}=await sb.from('items').select(ITEM_COLS_OLD).order('created_at',{ascending:false}))}
     if(error)throw error;
     loadProfile();const loc=ST.items.filter(i=>!i.cloud);ST.items=data.map(fromRow).concat(loc);ST.items.forEach(i=>_h.set(i.id,hashOf(i)));CL.state='in';save();render();pushSync(false)}
   catch(e){CL.state='err';CL.err=String(e&&e.message||e);toast('ดึงข้อมูลจากบัญชีไม่สำเร็จ')}}
@@ -697,7 +885,9 @@ function cloudSoon(){clearTimeout(syncT);syncT=setTimeout(cloudFlush,900)}
 async function cloudFlush(){
   if(!sb||!SESS)return;
   for(const it of ST.items){if(!it.cloud)continue;const h=hashOf(it);if(_h.get(it.id)===h)continue;
-    const {error}=await sb.from('items').update({name:it.name,message:it.msg||null,remind_every_min:it.every,mode:it.mode,next_at:it.nextAt?new Date(it.nextAt).toISOString():null,done_at:it.mode==='done'?new Date(it.doneAt||Date.now()).toISOString():null,updated_at:new Date().toISOString()}).eq('id',it.id);
+    const row={name:it.name,message:it.msg||null,remind_every_min:it.every,mode:it.mode,next_at:it.nextAt?new Date(it.nextAt).toISOString():null,done_at:it.mode==='done'?new Date(it.doneAt||Date.now()).toISOString():null,updated_at:new Date().toISOString()};
+    if(!CL.old)Object.assign(row,{remind_at:it.at||null,remind_days:it.days==null?127:it.days,remind_tz:it.tz||DEV_TZ,nag_step:it.nag||0,missed_at:it.missedAt?new Date(it.missedAt).toISOString():null});
+    const {error}=await sb.from('items').update(row).eq('id',it.id);
     if(!error)_h.set(it.id,h);else CL.err=error.message}}
 async function cloudDelete(it){if(!sb||!SESS||!it.cloud)return;try{await sb.from('items').delete().eq('id',it.id);if(it.tagRow)await sb.from('tags').delete().eq('id',it.tagRow)}catch(e){}}
 function authMsg(e){const m=String(e&&e.message||e||'');
@@ -781,8 +971,8 @@ function pushRow(perm){const row=(t,s,btn)=>`<div class="setrow"><div><b>${t}</b
   return row('การแจ้งเตือน','ให้น้องลูปเตือนได้แม้ปิดแอปหรือปิดหน้าจอ',b('perm','เปิด'))}
 /* tapping a reminder opens that item */
 let OPEN_ITEM=(()=>{try{const u=new URL(location.href),v=u.searchParams.get('item');if(v){u.searchParams.delete('item');history.replaceState(null,'',u.pathname+u.search+u.hash)}return v||''}catch(e){return ''}})();
-function openPendingItem(){if(!OPEN_ITEM||!SESS)return;const id=OPEN_ITEM;OPEN_ITEM='';if(byId(id)){R.stack=[];R.name='home';R.arg=null;nav('item',id)}}
-try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.type==='open-item'&&d.item){OPEN_ITEM=d.item;openPendingItem()}})}catch(e){}
+function openPendingItem(){if(!OPEN_ITEM||!SESS)return;const id=OPEN_ITEM;OPEN_ITEM='';if(id==='check'){R.stack=[];R.name='home';R.arg=null;R.ctx='check';nav('check');return}if(byId(id)){R.stack=[];R.name='home';R.arg=null;nav('item',id)}}
+try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.type==='open-item'&&d.item){OPEN_ITEM=d.item;openPendingItem()}if(d.type==='refresh'){cloudRefresh(true);if(d.act==='skip')toast('วันนี้ไม่เตือนแล้ว');if(d.act==='snooze')toast('อีก 10 นาทีลูปเตือนใหม่')}})}catch(e){}
 S_.iosguide=()=>`<div class="abody rise"><h1 class="ttl">เปิดแจ้งเตือนบน iPhone</h1><p class="mut">ทำครั้งเดียว แล้วน้องลูปจะเตือนได้แม้ปิดแอป</p>${mrow('wave','ทำตามนี้ทีละขั้นนะ')}
 <ol class="steps"><li>เปิดเว็บนี้ด้วย <b>Safari</b> (ต้องเป็น iOS 16.4 ขึ้นไป)</li><li>กดปุ่ม <b>แชร์</b> <span class="shr" aria-hidden="true">⬆︎</span> ที่แถบล่าง</li><li>เลื่อนลงแล้วกด <b>เพิ่มไปยังหน้าจอโฮม</b></li><li>กด <b>เพิ่ม</b> มุมขวาบน</li><li>เปิด <b>Looply Tap</b> จากไอคอนบนหน้าจอโฮม แล้วเข้าสู่ระบบ</li><li>ไปที่ <b>บัญชีและการตั้งค่า</b> แล้วกด <b>เปิด</b> ที่การแจ้งเตือน และกด <b>อนุญาต</b></li></ol></div><div class="afoot"><button class="btn" data-act="legalback">เข้าใจแล้ว</button></div>`;
 /* ---- sign-up draft: survives a trip to the terms/privacy pages (passwords stay in memory only) ---- */
@@ -810,7 +1000,8 @@ async function legalLoad(k){if(!LEGAL_T[k])return;const put=h=>{const b=$('#lgbo
     m.querySelectorAll('script,style,a[href="/"],h1').forEach(e=>e.remove());m.querySelectorAll('a').forEach(a=>{a.target='_blank';a.rel='noopener'});
     LEGAL_C[k]=m.innerHTML;put(LEGAL_C[k])}
   catch(e){put(`<p class="err">โหลดเนื้อหาไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่ หรือ <a href="/${k}" target="_blank" rel="noopener">เปิดในหน้าต่างใหม่</a></p>`)}}
-async function loadProfile(){if(!sb||!SESS)return;try{const {data}=await sb.from('user_profiles').select('role,display_name,full_name,phone').eq('user_id',SESS.user.id).single();if(!data)return;ST.role=data.role||'';ST.user=(data.display_name||(data.full_name||'').split(' ')[0]||'').trim();ST.fullName=data.full_name||'';ST.phone=data.phone||'';save();render();syncName()}catch(e){}}
+async function loadProfile(){if(!sb||!SESS)return;try{const base='role,display_name,full_name,phone';let {data,error}=await sb.from('user_profiles').select(CL.old?base:base+',nag_count,nag_gap,remind_presets,streak_count,streak_best,streak_last').eq('user_id',SESS.user.id).single();if(error&&!CL.old)({data}=await sb.from('user_profiles').select(base).eq('user_id',SESS.user.id).single());if(!data)return;
+  if(data.nag_count!=null){ST.nagCount=data.nag_count;ST.nagGap=data.nag_gap||10;ST.presets=Array.isArray(data.remind_presets)?data.remind_presets:null;ST.streak=data.streak_count||0;ST.streakBest=data.streak_best||0;ST.streakLast=data.streak_last||''}ST.role=data.role||'';ST.user=(data.display_name||(data.full_name||'').split(' ')[0]||'').trim();ST.fullName=data.full_name||'';ST.phone=data.phone||'';save();render();syncName()}catch(e){}}
 function authReady(to){if(AUTH_READY)return;AUTH_READY=true;if(to==='login'&&draftHas())to='signup';R.stack=[];R.name=to;R.arg=null;render()}
 S_.boot=()=>`<div class="abody rise" style="display:grid;place-items:center;min-height:60vh"><p class="mut" role="status">กำลังโหลด…</p></div>`;
 function profileRows(){const ed=SESS&&sb?`<button class="btn ghost" style="min-height:44px;font-size:16px;padding:0 14px" data-act="editprof" aria-label="แก้ไขข้อมูลส่วนตัว">แก้ไข</button>`:'';const r=(k,v,b)=>`<div class="setrow"><div><b>${k}</b><span style="word-break:break-all">${esc(v||'—')}</span></div>${b||''}</div>`;return r('ชื่อที่ให้ลูปเรียก',ST.user,ed)+r('ชื่อ-นามสกุล',ST.fullName,ed)+r('เบอร์มือถือ',ST.phone,ed)}
