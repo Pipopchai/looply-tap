@@ -602,3 +602,9 @@ body,.mb,.mut,.hint,.sub,input,textarea,.row .tx small,.setrow span,.waitc span,
 .legal #lgbody h2{font-size:18px;margin:20px 0 6px}
 .legal #lgbody ul{padding-left:20px}
 .legal #lgbody .draft{background:#FFF4D6;border-radius:12px;padding:8px 12px;font-size:14px}
+
+/* iPhone add-to-home-screen guide */
+.steps{counter-reset:st;list-style:none;padding:0;margin:12px 0;display:grid;gap:10px}
+.steps li{counter-increment:st;position:relative;padding:12px 14px 12px 52px;background:var(--card);border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.06);font-size:15px;line-height:1.55}
+.steps li::before{content:counter(st);position:absolute;left:12px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;background:var(--a1);color:#fff;font-weight:700;display:grid;place-items:center;font-size:14px}
+.shr{display:inline-grid;place-items:center;width:22px;height:22px;border:1.5px solid currentColor;border-radius:6px;font-size:12px;vertical-align:-4px;margin:0 2px}
