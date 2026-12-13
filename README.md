@@ -48,7 +48,7 @@ npm run test:flow  # ทดสอบ flow หลัก (ต้องเปิด
 
 ## น้องลูปเรียกชื่อ (name calling)
 
-- 320 common Thai nicknames ship as clips: `public/audio/names/<key>.mp3`, listed in `index.json`
+- 2,625 common Thai nicknames ship as clips: `public/audio/names/<key>.mp3`, listed in `index.json`
   (`key` = first 16 hex of SHA-1 of the cleaned name: Thai letters only, no leading "คุณ"). The names are in `scripts/thai-nicknames.txt`.
 - Any other Thai nickname is made once by the `loop-name` Edge Function (`supabase/functions/loop-name`) and kept in the public bucket `loop-names`.
   Setup: run `supabase/migrations/20261212170000_loop_names.sql`, deploy the function, and set the secret `ELEVENLABS_API_KEY`.
