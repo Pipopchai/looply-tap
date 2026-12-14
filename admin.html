@@ -20,6 +20,8 @@
     <div class="card">
       <label for="batch">ชื่อล็อต</label>
       <input id="batch" autocomplete="off" placeholder="เช่น TEST-01 หรือ 2027-01-A">
+      <label for="packsize">ชิ้นต่อซอง</label>
+      <select id="packsize"><option value="3">3 ชิ้น (แพ็ก 3 ใช้เลขเปิดใช้งานเดียวกัน)</option><option value="1">1 ชิ้น</option></select>
       <label class="row" id="lockrow"><input type="checkbox" id="lock"> ล็อกชิปหลังเขียน (เขียนทับไม่ได้อีก ใช้กับแท็กที่จะขายเท่านั้น)</label>
       <p class="hint">URL ที่จะเขียน: <b id="base"></b>/t/xxxxxxxx</p>
       <p class="warn" id="basewarn" hidden>โดเมนนี้ยังเป็นโดเมนชั่วคราว ห้ามล็อกแท็กที่จะขาย</p>
@@ -33,7 +35,7 @@
         <input id="url" readonly aria-label="ลิงก์ของแท็ก">
         <div class="two"><button class="btn" id="copy">คัดลอกลิงก์</button><button class="btn ghost" id="copyshort">คัดลอกแบบไม่มี https://</button></div>
         <div class="qr" id="qr" aria-hidden="true"></div>
-        <p class="lbl">รหัสเปิดใช้งาน (พิมพ์ลงการ์ด)</p>
+        <p class="lbl" id="actlbl">เลขเปิดใช้งานของซองนี้ (พิมพ์ใส่ซอง)</p>
         <p class="actcode" id="actcode"></p>
         <ol class="steps">
           <li>กด <b>คัดลอกลิงก์</b></li>
@@ -49,7 +51,7 @@
     <div class="card status" id="status" aria-live="polite">กด “เริ่มเขียนแท็ก” แล้วแตะแท็กเปล่าที่หลังมือถือทีละชิ้น</div>
     <div class="card">
       <div class="row between"><h2>แท็กในล็อตนี้ <span id="count">0</span></h2><button class="btn ghost sm" id="csv">ดาวน์โหลด CSV</button></div>
-      <table><thead><tr><th>#</th><th>รหัสแท็ก</th><th>รหัสเปิดใช้งาน</th><th>สถานะ</th></tr></thead><tbody id="rows"></tbody></table>
+      <table><thead><tr><th>#</th><th>รหัสแท็ก</th><th>เลขเปิดใช้งาน (ซอง)</th><th>สถานะ</th></tr></thead><tbody id="rows"></tbody></table>
     </div>
   </section>
 </main>

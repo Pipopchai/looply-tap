@@ -22,11 +22,10 @@ const check = (name, ok, got) => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? 
   check('login hint shown', /TAP ใหม่/.test(await p.$eval('#scr', e => e.textContent)), '')
   await login(p)
   check('activation opened for tag', await p.evaluate(() => document.querySelector('#vOnb').classList.contains('show') && S.urlTag), await p.evaluate(() => S.urlTag))
-  // wrong card for this tag
-  await p.fill('#code', 'BBBB2222'); await p.click('#codego', F); await p.waitForTimeout(2300)
-  await p.click('.cat[data-k=bottle]', F); await p.click('#cta', F); await p.waitForTimeout(500); await p.click('#cta', F); await p.waitForTimeout(1500)
-  check('mismatched card refused', /ไม่ตรงกับ TAP/.test(await p.$eval('#codeerr', e => e.textContent)), await p.$eval('#codeerr', e => e.textContent))
-  // right card
+  // the wrong package's code is refused right away (step 1), before anything is saved
+  await p.fill('#code', 'BBBB2222'); await p.click('#codego', F); await p.waitForTimeout(1200)
+  check('code of another package refused', /ไม่ใช่ของซอง/.test(await p.$eval('#codeerr', e => e.textContent)) && await p.evaluate(() => S.step) === 1, await p.$eval('#codeerr', e => e.textContent))
+  // right code for this tag
   await p.fill('#code', 'AAAA1111'); await p.click('#codego', F); await p.waitForTimeout(2300)
   await p.click('.cat[data-k=bottle]', F); await p.click('#cta', F); await p.waitForTimeout(500); await p.click('#cta', F); await p.waitForTimeout(1500)
   check('claimed with tag code', await p.evaluate(() => S.step === 4 && __DB.codes['AAAA-1111'] === 'u1' && ST.items[0].tagCode === 'AB23CD45'), await p.evaluate(() => [S.step, __DB.codes['AAAA-1111'], ST.items[0] && ST.items[0].tagCode]))
@@ -41,5 +40,30 @@ const check = (name, ok, got) => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? 
   // 3. Unknown tag.
   ;({ p, errs } = await open('/t/QQQQQQQQ'))
   check('unknown tag screen', await p.evaluate(() => [R.name, R.arg].join()) === 'found,unknown', await p.evaluate(() => [R.name, R.arg]))
+
+  // 4. A 3-pack: one code (in the envelope) opens the package; its other tags then need only a tap.
+  ;({ p, errs } = await open('/'))
+  await login(p)
+  await p.evaluate(() => openOnb()); await p.waitForTimeout(600)
+  await p.fill('#code', 'PPPP3333'); await p.click('#codego', F); await p.waitForTimeout(1200)
+  check('pack code without a tag asks to tap one', /แตะ TAP ชิ้นที่จะใช้/.test(await p.$eval('#codeerr', e => e.textContent)) && await p.evaluate(() => S.step) === 1, await p.$eval('#codeerr', e => e.textContent))
+  const viaLink = async tc => { await p.evaluate(tc => { closeOnb(); sessionStorage.setItem('looply.pendingTag', tc); handleTagLink() }, tc); await p.waitForTimeout(900) }
+  await viaLink('PK3AAAAA')
+  check('unopened pack tag asks for the code', /เลขเปิดใช้งาน/.test(await p.$eval('#codeerr', e => e.textContent)) && await p.evaluate(() => S.urlTag) === 'PK3AAAAA', await p.$eval('#codeerr', e => e.textContent))
+  await p.fill('#code', 'PPPP3333'); await p.click('#codego', F); await p.waitForTimeout(2300)
+  await p.click('.cat[data-k=bag]', F); await p.click('#cta', F); await p.waitForTimeout(500); await p.click('#cta', F); await p.waitForTimeout(1500)
+  check('first tag of pack registered', await p.evaluate(() => S.step === 4 && __DB.codes['PPPP-3333'] === 'u1' && __DB.tags.some(t => t.tag_code === 'PK3AAAAA')), await p.evaluate(() => [S.step, __DB.codes['PPPP-3333'], __DB.tags.map(t => t.tag_code)]))
+  await viaLink('PK3BBBBB'); await p.waitForTimeout(1500)
+  check('second tag of my pack: no code, straight to naming', await p.evaluate(() => S.step === 2 && S.tag === 'PK3BBBBB' && !S.actCode), await p.evaluate(() => [S.step, S.tag, S.actCode]))
+  await p.click('.cat[data-k=keys]', F); await p.click('#cta', F); await p.waitForTimeout(500); await p.click('#cta', F); await p.waitForTimeout(1500)
+  check('second tag registered without code', await p.evaluate(() => S.step === 4 && __DB.tags.some(t => t.tag_code === 'PK3BBBBB')), await p.evaluate(() => [S.step, __DB.tags.map(t => t.tag_code)]))
+  await p.evaluate(() => { closeOnb(); openOnb() }); await p.waitForTimeout(600)
+  await p.fill('#code', 'PPPP3333'); await p.click('#codego', F); await p.waitForTimeout(2300)
+  await p.click('.cat[data-k=umb]', F); await p.click('#cta', F); await p.waitForTimeout(500); await p.click('#cta', F); await p.waitForTimeout(1500)
+  check('code alone uses the last tag left in the pack', await p.evaluate(() => S.step === 4 && __DB.tags.some(t => t.tag_code === 'PK3CCCCC')), await p.evaluate(() => [S.step, __DB.tags.map(t => t.tag_code), document.querySelector('#codeerr').textContent]))
+  await p.evaluate(() => { closeOnb(); openOnb() }); await p.waitForTimeout(600)
+  await p.fill('#code', 'PPPP3333'); await p.click('#codego', F); await p.waitForTimeout(1200)
+  check('used-up pack code refused', /ถูกใช้/.test(await p.$eval('#codeerr', e => e.textContent)), await p.$eval('#codeerr', e => e.textContent))
+  check('no page errors (4)', errs.length === 0, errs)
   await b.close(); process.exit(fail ? 1 : 0)
 })()

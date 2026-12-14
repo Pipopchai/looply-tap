@@ -165,7 +165,7 @@ function go(n){
   $('#back').hidden=n===4;
   $('#prog').style.visibility=n===4?'hidden':'visible';
   const cta=$('#cta');
-  if(n===1){cta.textContent='เริ่มสแกน TAP';say('สวัสดี! ฉันน้องลูป แตะ TAP ที่หลังมือถือได้เลย');$('#ctahint').textContent=HAS_NFC?'แตะแล้วเครื่องจะอ่านรหัสจากสติกเกอร์จริง':'เครื่องนี้อ่าน NFC บนเว็บไม่ได้ ใช้รหัสบนการ์ดแทน'}
+  if(n===1){cta.textContent='เริ่มสแกน TAP';say('สวัสดี! ฉันน้องลูป แตะ TAP ที่หลังมือถือได้เลย');$('#ctahint').textContent=HAS_NFC?'แตะแล้วเครื่องจะอ่านรหัสจากสติกเกอร์จริง':'เครื่องนี้อ่าน NFC บนเว็บไม่ได้ แตะ TAP ด้วยมือถือ (ลิงก์จะเปิดแอปเอง) หรือใส่เลขในซอง'}
   if(n===2){cta.textContent='ถัดไป';say('ติด TAP ไว้กับอะไรดีนะ เลือกหมวดเลย');validate2()}
   if(n===3){cta.textContent='บันทึกและผูก TAP';$('#ctahint').textContent='';say('บอกคนที่เจอสั้น ๆ ก็พอ ส่วนเบอร์โทรไม่ต้องเปิดก็ได้');paintPv();cta.setAttribute('aria-disabled','false')}
   if(n===4){$('#foot').style.display='none'}else $('#foot').style.display='';
@@ -185,20 +185,33 @@ $('#cta').addEventListener('click',()=>{
 
 /* scan (animation 3: the tag is slapped on) */
 let scanning=false,nfcAb=null;
+// Tapping a tag never registers it: the activation code from inside the package (เลขเปิดใช้งานในซอง) does.
+// One code opens the whole package (a 3-pack shares one code); its other tags then need only a tap.
+const TAP_MSG={used:'เลขนี้ถูกใช้เปิดใช้งานไปแล้ว',invalid:'ไม่พบเลขนี้ ตรวจดูเลขในซองอีกครั้งนะ',mismatch:'เลขนี้ไม่ใช่ของซองที่มากับ TAP ชิ้นนี้',need_tap:'ซองนี้มีหลายชิ้น แตะ TAP ชิ้นที่จะใช้ (หรือสแกน QR บนแท็ก) ก่อนนะ',too_many:'ลองเลขผิดหลายครั้งแล้ว รอสักพักแล้วค่อยลองใหม่นะ',need_code:'ใส่เลขเปิดใช้งานที่อยู่ในซองก่อนนะ'};
 function bindTag(id,kind){
-  if(sb&&SESS){
-    if(kind==='nfc'){S.sn=id;pose('joy',1200);say('อ่าน TAP ได้แล้ว! ใส่รหัสที่พิมพ์ติดสติกเกอร์เพื่อเปิดใช้งานด้วยนะ');$('#codeerr').textContent='อ่าน TAP ได้แล้ว ใส่รหัสเปิดใช้งานบนสติกเกอร์ต่ออีกนิดนะ';$('#code').focus();return false}
-    $('#codeerr').textContent='กำลังตรวจรหัส…';
-    sb.rpc('check_tap',{p_code:id}).then(({data,error})=>{
-      if(error||!data){$('#codeerr').textContent='ตรวจรหัสไม่สำเร็จ ลองใหม่อีกครั้งนะ';return}
-      if(data==='ok'){$('#codeerr').textContent='';bindTagLocal(id,'code');return}
-      code.classList.add('bad');pose('oh',1600);shake();
-      const m=data==='used'?'รหัสนี้ถูกใช้เปิดใช้งานไปแล้ว':'ไม่พบรหัสนี้ ตรวจดูบนสติกเกอร์อีกครั้งนะ';
-      $('#codeerr').textContent=m;say(m)});
-    return true}
-  return bindTagLocal(id,kind)}
+  if(!sb)return bindTagLocal(id,kind);
+  if(!SESS){say('เข้าสู่ระบบก่อนนะ แล้วค่อยเปิดใช้งาน TAP');R.stack=[];nav('login',null,{replace:true});return false}
+  if(kind==='nfc'){
+    S.sn=id;
+    if(!S.urlTag){pose('oh',1400);say('TAP นี้ยังไม่ได้เขียนลิงก์ของ Looply ใช้ TAP ที่มากับซองนะ');$('#codeerr').textContent='ไม่พบรหัสแท็กของ Looply ในชิปนี้';return false}
+    $('#codeerr').textContent='กำลังตรวจ TAP…';
+    sb.rpc('resolve_tag',{p_tag_code:S.urlTag}).then(({data,error})=>{
+      const st=!error&&data&&(Array.isArray(data)?data[0]:data)||{};
+      if(st.status==='ready'){$('#codeerr').textContent='';S.actCode='';bindTagLocal(S.urlTag,'code');return}
+      if(st.status==='mine'||st.status==='owned'){pose('oh',1600);shake();const m=st.status==='mine'?'TAP ชิ้นนี้ผูกกับของของคุณอยู่แล้ว':'TAP ชิ้นนี้มีเจ้าของแล้ว';say(m);$('#codeerr').textContent=m;return}
+      if(st.status==='unknown'){pose('oh',1600);say('ไม่รู้จัก TAP ชิ้นนี้ ลองแตะใหม่อีกครั้งนะ');$('#codeerr').textContent='ไม่พบ TAP นี้ในระบบ';return}
+      pose('joy',1200);say('อ่าน TAP ได้แล้ว! ใส่เลขเปิดใช้งานที่อยู่ในซองต่ออีกนิดนะ');$('#codeerr').textContent='อ่าน TAP ได้แล้ว ใส่เลขเปิดใช้งานในซองต่ออีกนิดนะ';$('#code').focus()});
+    return false}
+  $('#codeerr').textContent='กำลังตรวจเลข…';
+  sb.rpc('check_tap',{p_code:id,p_tag_code:S.urlTag||null}).then(({data,error})=>{
+    if(error||!data){$('#codeerr').textContent='ตรวจเลขไม่สำเร็จ ลองใหม่อีกครั้งนะ';return}
+    if(data==='ok'){$('#codeerr').textContent='';S.actCode=id;bindTagLocal(S.urlTag||id,'code');return}
+    code.classList.add('bad');pose('oh',1600);shake();
+    const m=TAP_MSG[data]||TAP_MSG.invalid;
+    $('#codeerr').textContent=m;say(m);code.focus();code.select()});
+  return true}
 function bindTagLocal(id,kind){
-  const dup=ST.items.find(i=>i.tagId===id);
+  const dup=ST.items.find(i=>i.tagId===id||(S.urlTag&&i.tagCode===S.urlTag));
   if(dup){pose('oh',1600);shake();say(`TAP นี้ผูกกับ “${dup.name}” อยู่แล้วนะ`);$('#codeerr').textContent=`TAP นี้ผูกกับ “${dup.name}” อยู่แล้ว`;return false}
   scanning=true;const sc=$('#scan');$('#scantxt').textContent=kind==='nfc'?'พบ TAP แล้ว':'รหัสถูกต้อง';
   sc.classList.remove('wait');sc.classList.add('on');buzz();visitPt(A().width*.24,A().height*.64,'nfc','เจอ TAP แล้ว!',1450);
@@ -207,7 +220,7 @@ function bindTagLocal(id,kind){
 function stopWait(){const sc=$('#scan');sc.classList.remove('on','wait');scanning=false;if(nfcAb){try{nfcAb.abort()}catch(e){}nfcAb=null}}
 async function scanNFC(){
   if(scanning)return;
-  if(!HAS_NFC){pose('worry',1800);shake();say('เบราว์เซอร์นี้อ่าน NFC ไม่ได้ ใช้รหัสบนการ์ดแทนนะ');$('#codeerr').textContent='อ่าน NFC บนเว็บได้เฉพาะ Chrome บน Android กรอกรหัสบนการ์ดแทนได้เลย';$('#code').focus();return}
+  if(!HAS_NFC){pose('worry',1800);shake();say('เบราว์เซอร์นี้อ่าน NFC ไม่ได้ ใช้กล้องสแกน QR บนแท็ก หรือแตะ TAP ด้วยมือถือแทนนะ');$('#codeerr').textContent='อ่าน NFC บนเว็บได้เฉพาะ Chrome บน Android แตะ TAP ด้วยมือถือ (ลิงก์จะเปิดแอปเอง) หรือใส่เลขเปิดใช้งานในซองได้เลย';$('#code').focus();return}
   try{
     nfcAb=new AbortController();const rd=new NDEFReader();
     await rd.scan({signal:nfcAb.signal});
@@ -225,7 +238,7 @@ code.addEventListener('input',()=>{
 code.addEventListener('blur',()=>look(0,0));
 function checkCode(){
   const v=code.value;
-  if(!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(v)){code.classList.add('bad');$('#codeerr').textContent='รหัสต้องมี 8 ตัว เช่น LP7K-9M2A';pose('worry',1500);shake();say('อืม… รหัสยังไม่ครบ ลองดูบนการ์ดอีกที');code.focus();return}
+  if(!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(v)){code.classList.add('bad');$('#codeerr').textContent='เลขเปิดใช้งานมี 8 ตัว เช่น LP7K-9M2A';pose('worry',1500);shake();say('อืม… เลขยังไม่ครบ ลองดูเลขในซองอีกที');code.focus();return}
   bindTag(v,'code');
 }
 $('#codego').addEventListener('click',checkCode);
@@ -276,7 +289,7 @@ async function finish(){
   const newIt=addFromOnb();
   if(sb&&SESS&&newIt.tagId){
     $('#cta').setAttribute('aria-disabled','true');
-    try{const r=await cloudCreate(newIt);if(r==='used'||r==='invalid'||r==='mismatch'){ST.items=ST.items.filter(x=>x!==newIt);save();$('#cta').setAttribute('aria-disabled','false');go(1);pose('oh',1600);shake();const m=r==='used'?'รหัสนี้ถูกใช้ไปแล้ว ลองใช้ TAP ใบอื่นนะ':r==='mismatch'?'รหัสนี้ไม่ตรงกับ TAP ที่แตะ ใช้การ์ดที่มากับ TAP ชิ้นนี้นะ':'ไม่พบรหัสนี้ ตรวจดูบนสติกเกอร์อีกครั้งนะ';say(m);$('#codeerr').textContent=m;return}}catch(e){toast('บันทึกขึ้นบัญชีไม่สำเร็จ เก็บไว้ในเครื่องก่อน')}
+    try{const r=await cloudCreate(newIt);if(r!=='ok'){ST.items=ST.items.filter(x=>x!==newIt);save();$('#cta').setAttribute('aria-disabled','false');go(1);pose('oh',1600);shake();const m=TAP_MSG[r]||TAP_MSG.invalid;say(m);$('#codeerr').textContent=m;return}}catch(e){toast('บันทึกขึ้นบัญชีไม่สำเร็จ เก็บไว้ในเครื่องก่อน')}
     $('#cta').setAttribute('aria-disabled','false');
   }
   $('#ditem').src=S.photo||IMG[S.cat||'tag'];
@@ -286,7 +299,7 @@ async function finish(){
   const p=$('#puff1');p.classList.remove('go');void p.offsetWidth;p.classList.add('go');
   setTimeout(()=>celebrate('เรียบร้อย! ต่อไปฉันช่วยดูของให้เอง'),700);
 }
-$('#again').addEventListener('click',()=>{Object.assign(S,{tag:'',cat:null,name:'',photo:null,msg:'',msgEdited:false,showPhone:false,phone:''});
+$('#again').addEventListener('click',()=>{Object.assign(S,{tag:'',urlTag:'',actCode:'',sn:'',cat:null,name:'',photo:null,msg:'',msgEdited:false,showPhone:false,phone:''});
   document.querySelectorAll('.cat').forEach(c=>c.setAttribute('aria-checked','false'));$('#app').style.setProperty('--hr','0deg');$('#iname').value='';code.value='';$('#phsw').setAttribute('aria-checked','false');$('#phwrap').hidden=true;paintThumb();go(1)});
 const sh=$('#sheet'),sbg=$('#sbg');
 function sheet(on){sh.classList.toggle('on',on);sbg.classList.toggle('on',on);if(on){$('#pv2').innerHTML=pvHTML();say('คนที่เจอของจะเห็นแบบนี้นะ');look(0,-.4)}else look(0,0)}
@@ -781,7 +794,7 @@ async function remSave(){const lbl=$('#pLabel');if(lbl&&RS.p[RS.sel])RS.p[RS.sel
 
 /* ---- NFC (real on Android Chrome, simulated elsewhere) ---- */
 let nfcCtl=null;
-async function startNFC(it){try{if(nfcCtl)nfcCtl.abort();if(!('NDEFReader' in window)||!it)return;nfcCtl=new AbortController();const rd=new NDEFReader();await rd.scan({signal:nfcCtl.signal});rd.onreading=ev=>{const uc=urlCodeOf(ev);if(uc){const o=ST.items.find(i=>i.id!==it.id&&i.tagCode===uc);if(it.tagCode===uc)return confirmIt(it);if(o){it.wrongSn=o.tagId;return nav('wrong',it.id,{replace:true})}}const sn=ev.serialNumber||'';const other=ST.items.find(i=>i.id!==it.id&&i.tagId&&i.tagId===sn);if(!sn)return;if(other){it.wrongSn=sn;nav('wrong',it.id,{replace:true})}else if(!it.tagId||it.tagKind==='code'){it.tagId=sn;it.tagKind='nfc';save();confirmIt(it)}else if(it.tagId===sn)confirmIt(it);else{it.wrongSn=sn;nav('wrong',it.id,{replace:true})}}}catch(e){}}
+async function startNFC(it){try{if(nfcCtl)nfcCtl.abort();if(!('NDEFReader' in window)||!it)return;nfcCtl=new AbortController();const rd=new NDEFReader();await rd.scan({signal:nfcCtl.signal});rd.onreading=ev=>{const uc=urlCodeOf(ev);if(uc){const o=ST.items.find(i=>i.id!==it.id&&i.tagCode===uc);if(it.tagCode===uc)return confirmIt(it);if(o||it.tagCode){it.wrongSn=o?o.tagId:uc;return nav('wrong',it.id,{replace:true})}}const sn=ev.serialNumber||'';const other=ST.items.find(i=>i.id!==it.id&&i.tagId&&i.tagId===sn);if(!sn||!it.tagId)return;if(other||it.tagCode){it.wrongSn=sn;nav('wrong',it.id,{replace:true})}else if(it.tagKind==='code'){it.tagId=sn;it.tagKind='nfc';save();confirmIt(it)}else if(it.tagId===sn)confirmIt(it);else{it.wrongSn=sn;nav('wrong',it.id,{replace:true})}}}catch(e){}}
 function confirmIt(it){if(nfcCtl){try{nfcCtl.abort()}catch(e){}}let up=false;if(isClock(it))up=clockTaken(it);else{it.mode='done';it.due=false;it.with=true;it.doneAt=Date.now()}save();$('#notif').classList.remove('on');if(isClock(it)&&it.mode==='done')celebrate(up);
   if(R.ctx==='check'){R.stack=R.stack.filter(s=>s.name!=='tap'&&s.name!=='wrong');nav('check',null,{replace:true});toast('ยืนยัน '+it.name+' แล้ว')}else nav('item',it.id,{replace:true})}
 /* ---- actions ---- */
@@ -849,7 +862,7 @@ $('#dNav').addEventListener('click',e=>{const b=e.target.closest('[data-menu]');
 /* ---- onboarding <-> app ---- */
 function openOnb(){if(!SESS){nav('login',null,{replace:true});return}$('#vOnb').classList.add('show');$('#again').click();S.step=1;go(1)}
 function closeOnb(silent){$('#vOnb').classList.remove('show')}
-function addFromOnb(){const it={id:Date.now(),cat:S.cat||'tag',name:S.name||'สิ่งของใหม่',photo:S.photo||null,msg:S.msg||'',every:60,mode:'idle',with:false,tagId:S.tag||'',tagKind:S.tagKind||'',tagCode:S.urlTag||''};ST.items.unshift(it);save();return it}
+function addFromOnb(){const it={id:Date.now(),cat:S.cat||'tag',name:S.name||'สิ่งของใหม่',photo:S.photo||null,msg:S.msg||'',every:60,mode:'idle',with:false,tagId:S.tag||'',tagKind:S.tagKind||'',tagCode:S.urlTag||'',actCode:S.actCode||''};ST.items.unshift(it);save();return it}
 
 /* ---- cloud (Supabase looply-dev): email login, RLS keeps each user to their own rows ---- */
 const SB_URL=(window.LOOPLY_CONFIG||{}).sbUrl||'',SB_KEY=(window.LOOPLY_CONFIG||{}).sbKey||'';
@@ -876,9 +889,12 @@ async function cloudPull(){
     loadProfile();const loc=ST.items.filter(i=>!i.cloud);ST.items=data.map(fromRow).concat(loc);ST.items.forEach(i=>_h.set(i.id,hashOf(i)));CL.state='in';save();render();pushSync(false)}
   catch(e){CL.state='err';CL.err=String(e&&e.message||e);toast('ดึงข้อมูลจากบัญชีไม่สำเร็จ')}}
 async function cloudCreate(it){
-  const tg=await sb.rpc('claim_tap',{p_code:it.tagId,p_tag_code:it.tagCode||null});
-  if(tg.error){const m=String(tg.error.message||'');if(/code_mismatch/.test(m))return 'mismatch';if(/code_used/.test(m))return 'used';if(/code_invalid/.test(m))return 'invalid';throw tg.error}
-  tg.data={id:tg.data};
+  // the package code typed in step 1 (none for another tag of a package this account already opened)
+  const act=await sb.rpc('activate_tap',{p_code:it.actCode||'',p_tag_code:it.tagCode||null});
+  if(act.error)throw act.error;
+  const row=Array.isArray(act.data)?act.data[0]:act.data;
+  if(!row||row.status!=='ok')return row&&row.status||'invalid';
+  const tg={data:{id:row.tag_id}};delete it.actCode;
   const r=await sb.from('items').insert({tag_id:tg.data.id,category:it.cat,name:it.name,message:it.msg||null,remind_every_min:it.every}).select('id').single();
   if(r.error){await sb.from('tags').delete().eq('id',tg.data.id);throw r.error}
   it.id=r.data.id;it.tagRow=tg.data.id;it.cloud=1;_h.set(it.id,hashOf(it));save();return 'ok'}
@@ -936,7 +952,8 @@ async function handleTagLink(){
   catch(e){toast('ตรวจ TAP ไม่สำเร็จ ลองแตะใหม่อีกครั้ง');return}
   if(st==='unclaimed'&&!SESS){R.stack=[];nav('login',null,{replace:true});return}
   try{sessionStorage.removeItem(TAG_KEY)}catch(e){}
-  if(st==='unclaimed'){openOnb();S.urlTag=tc;$('#codeerr').textContent='พบ TAP ใหม่แล้ว ใส่รหัสเปิดใช้งานจากการ์ดในแพ็กได้เลย';pose('joy',1400);say('TAP ใหม่! ใส่รหัสบนการ์ดเพื่อเปิดใช้งานนะ');setTimeout(()=>$('#code').focus(),300);return}
+  if(st==='ready'){openOnb();S.urlTag=tc;S.actCode='';pose('joy',1400);say('TAP ชิ้นนี้อยู่ในซองที่เปิดใช้แล้ว ตั้งชื่อของได้เลย');bindTagLocal(tc,'code');return}
+  if(st==='unclaimed'){openOnb();S.urlTag=tc;$('#codeerr').textContent='พบ TAP ใหม่แล้ว ใส่เลขเปิดใช้งานที่อยู่ในซองได้เลย';pose('joy',1400);say('TAP ใหม่! ใส่เลขในซองเพื่อเปิดใช้งานนะ');setTimeout(()=>$('#code').focus(),300);return}
   if(st==='mine'){const it=ST.items.find(i=>i.tagCode===tc||String(i.id)===String(itemId));if(it){R.ctx='';confirmIt(it);toast('แตะ TAP ของ'+it.name+'แล้ว');return}R.stack=[];nav('home',null,{replace:true});return}
   R.stack=[];nav('found',st,{replace:true})}
 S_.found=st=>`<div class="abody rise"><h1 class="ttl">${st==='owned'?'ของชิ้นนี้มีเจ้าของแล้ว':'ไม่พบ TAP นี้'}</h1><p class="mut">${st==='owned'?'ขอบคุณที่ช่วยแตะนะ หน้าสำหรับติดต่อเจ้าของของจะเปิดให้ใช้เร็ว ๆ นี้':'TAP นี้อาจยังไม่ได้ลงทะเบียน ลองแตะใหม่อีกครั้ง'}</p>${mrow(st==='owned'?'joy':'think',st==='owned'?'เจ้าของต้องดีใจแน่ ๆ':'อืม… ฉันไม่รู้จัก TAP นี้')}${SESS?'':'<button class="btn ghost" data-act="gologin" style="margin-top:14px">เป็นเจ้าของ? เข้าสู่ระบบ</button>'}</div>`;

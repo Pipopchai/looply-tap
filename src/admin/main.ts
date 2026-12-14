@@ -13,7 +13,9 @@ declare global {
   interface Window { NDEFReader?: new () => NdefReaderLike }
 }
 
-type Row = { tag_code: string; code: string; written_at: string; locked: boolean; claimed: boolean }
+type Row = { tag_code: string; code: string; written_at: string; locked: boolean; claimed: boolean; pack_size: number }
+// One activation code per package: a 3-pack is 3 tags (each its own tag_code) sharing one code, printed for the envelope.
+type Next = { tag_code: string; code: string; pack_no: number; pack_size: number }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const el = {
@@ -23,7 +25,8 @@ const el = {
   status: $<HTMLElement>('status'), rows: $<HTMLElement>('rows'), count: $<HTMLElement>('count'), csv: $<HTMLButtonElement>('csv'),
   lockRow: $<HTMLElement>('lockrow'), manual: $<HTMLElement>('manual'), job: $<HTMLElement>('job'), url: $<HTMLInputElement>('url'),
   copy: $<HTMLButtonElement>('copy'), copyShort: $<HTMLButtonElement>('copyshort'), qr: $<HTMLElement>('qr'),
-  actCode: $<HTMLElement>('actcode'), done: $<HTMLButtonElement>('done'),
+  actCode: $<HTMLElement>('actcode'), actLbl: $<HTMLElement>('actlbl'), done: $<HTMLButtonElement>('done'),
+  size: $<HTMLSelectElement>('packsize'),
 }
 
 /** Android Chrome writes tags from the page; iPhone (no Web NFC) gets a link to write with the NFC Tools app. */
@@ -68,6 +71,11 @@ const renderRows = () => {
 }
 
 const batchName = () => el.batch.value.trim().toUpperCase()
+const packSize = () => Number(el.size.value) || 1
+const packText = (n: Next) => n.pack_size > 1 ? `ซอง ${n.code} · ชิ้นที่ ${n.pack_no}/${n.pack_size}` : `ซอง ${n.code}`
+const doneText = (n: Next) => n.pack_size > 1 && n.pack_no < n.pack_size
+  ? `ชิ้นที่ ${n.pack_no}/${n.pack_size} ของซองนี้เขียนแล้ว · แตะแท็กชิ้นต่อไปของซองเดียวกัน · เลขเปิดใช้งานของซอง`
+  : `ซองนี้ครบ ${n.pack_size} ชิ้นแล้ว · พิมพ์เลขเปิดใช้งานนี้ใส่ซอง`
 
 const loadBatch = async () => {
   const b = batchName()
@@ -99,16 +107,16 @@ const writeLoop = async () => {
   const { signal } = abort
   el.start.hidden = true
   el.stop.hidden = false
-  el.batch.disabled = el.lock.disabled = true
+  el.batch.disabled = el.lock.disabled = el.size.disabled = true
   const reader = new Reader()
 
   try {
     while (!signal.aborted) {
-      const next = await supabase.rpc('admin_next_tag', { p_batch: batch })
+      const next = await supabase.rpc('admin_next_tag', { p_batch: batch, p_size: packSize() })
       if (next.error) throw next.error
-      const pair = (next.data as { tag_code: string; code: string }[])[0]
+      const pair = (next.data as Next[])[0]
       const url = tagUrl(pair.tag_code)
-      setStatus('wait', `แตะแท็กเปล่าชิ้นที่ ${rows.length + 1} ค้างไว้ที่หลังมือถือ`)
+      setStatus('wait', `แตะแท็กเปล่าชิ้นที่ ${rows.length + 1} ค้างไว้ที่หลังมือถือ (${packText(pair)})`)
       try {
         await reader.write({ records: [{ recordType: 'url', data: url }] }, { overwrite: true, signal })
         if (lock) {
@@ -123,11 +131,12 @@ const writeLoop = async () => {
       }
       const mark = await supabase.rpc('admin_mark_written', { p_tag_code: pair.tag_code, p_locked: lock })
       if (mark.error) throw mark.error
-      rows.push({ tag_code: pair.tag_code, code: pair.code, written_at: new Date().toISOString(), locked: lock, claimed: false })
+      rows.push({ tag_code: pair.tag_code, code: pair.code, written_at: new Date().toISOString(), locked: lock, claimed: false, pack_size: pair.pack_size })
       renderRows()
-      navigator.vibrate?.(120)
-      setStatus('ok', `ชิ้นที่ ${rows.length} สำเร็จ · รหัสเปิดใช้งานสำหรับการ์ด`, pair.code)
-      await new Promise(r => setTimeout(r, 1600))
+      const full = pair.pack_no >= pair.pack_size
+      navigator.vibrate?.(full ? [120, 80, 120] : 120)
+      setStatus('ok', doneText(pair), pair.code)
+      await new Promise(r => setTimeout(r, full ? 3200 : 1600))
     }
   } catch (e) {
     if (!signal.aborted) setStatus('err', errorText(e))
@@ -135,12 +144,12 @@ const writeLoop = async () => {
     abort = null
     el.start.hidden = false
     el.stop.hidden = true
-    el.batch.disabled = el.lock.disabled = false
+    el.batch.disabled = el.lock.disabled = el.size.disabled = false
     if (signal.aborted) setStatus('', `หยุดแล้ว เขียนไป ${rows.length} ชิ้นในล็อตนี้`)
   }
 }
 
-let job: { tag_code: string; code: string } | null = null
+let job: Next | null = null
 
 const manualNext = async () => {
   if (!supabase) return
@@ -148,20 +157,21 @@ const manualNext = async () => {
   if (!batch) { setStatus('err', 'ตั้งชื่อล็อตก่อนเริ่ม'); el.batch.focus(); return }
   el.start.disabled = true
   try {
-    const next = await supabase.rpc('admin_next_tag', { p_batch: batch })
+    const next = await supabase.rpc('admin_next_tag', { p_batch: batch, p_size: packSize() })
     if (next.error) throw next.error
-    job = (next.data as { tag_code: string; code: string }[])[0]
+    job = (next.data as Next[])[0]
     const url = tagUrl(job.tag_code)
     el.url.value = url
     el.actCode.textContent = job.code
+    el.actLbl.textContent = `เลขเปิดใช้งานของซองนี้ (พิมพ์ใส่ซอง) · ${packText(job)}`
     const qr = qrcode(0, 'M')
     qr.addData(url)
     qr.make()
     el.qr.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true })
     el.job.hidden = false
     el.start.hidden = true
-    el.batch.disabled = true
-    setStatus('wait', `แท็กชิ้นที่ ${rows.length + 1}: คัดลอกลิงก์ไปเขียนด้วย NFC Tools`)
+    el.batch.disabled = el.size.disabled = true
+    setStatus('wait', `แท็กชิ้นที่ ${rows.length + 1} (${packText(job)}): คัดลอกลิงก์ไปเขียนด้วย NFC Tools`)
     el.job.scrollIntoView({ behavior: 'smooth', block: 'start' })
   } catch (e) {
     setStatus('err', errorText(e))
@@ -185,13 +195,13 @@ const manualDone = async () => {
   try {
     const mark = await supabase.rpc('admin_mark_written', { p_tag_code: job.tag_code, p_locked: false })
     if (mark.error) throw mark.error
-    rows.push({ tag_code: job.tag_code, code: job.code, written_at: new Date().toISOString(), locked: false, claimed: false })
+    rows.push({ tag_code: job.tag_code, code: job.code, written_at: new Date().toISOString(), locked: false, claimed: false, pack_size: job.pack_size })
     renderRows()
-    setStatus('ok', `ชิ้นที่ ${rows.length} บันทึกแล้ว · รหัสเปิดใช้งานสำหรับการ์ด`, job.code)
+    setStatus('ok', doneText(job), job.code)
     job = null
     el.job.hidden = true
     el.start.hidden = false
-    el.batch.disabled = false
+    el.batch.disabled = el.size.disabled = false
   } catch (e) {
     setStatus('err', errorText(e))
   } finally {
@@ -200,8 +210,8 @@ const manualDone = async () => {
 }
 
 const downloadCsv = () => {
-  const head = ['no', 'tag_code', 'url', 'activation_code', 'locked', 'written_at']
-  const lines = rows.map((r, i) => [i + 1, r.tag_code, tagUrl(r.tag_code), r.code, r.locked, r.written_at].join(','))
+  const head = ['no', 'tag_code', 'url', 'activation_code', 'pack_size', 'locked', 'written_at']
+  const lines = rows.map((r, i) => [i + 1, r.tag_code, tagUrl(r.tag_code), r.code, r.pack_size ?? 1, r.locked, r.written_at].join(','))
   const blob = new Blob(['﻿' + [head.join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
@@ -228,6 +238,7 @@ const init = async () => {
   }
   el.tool.hidden = false
   el.batch.value = localStorage.getItem('looply.admin.batch') ?? ''
+  el.size.value = localStorage.getItem('looply.admin.packsize') ?? '3'
   loadBatch()
 }
 
@@ -237,6 +248,7 @@ el.batch.addEventListener('input', () => {
   clearTimeout(t)
   t = window.setTimeout(loadBatch, 400)
 })
+el.size.addEventListener('change', () => localStorage.setItem('looply.admin.packsize', el.size.value))
 el.start.addEventListener('click', () => (webNfc() ? writeLoop() : manualNext()))
 el.copy.addEventListener('click', () => copyText(el.url.value, el.copy))
 el.copyShort.addEventListener('click', () => copyText(el.url.value.replace(/^https?:\/\//, ''), el.copyShort))

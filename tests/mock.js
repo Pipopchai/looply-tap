@@ -1,4 +1,4 @@
-window.__DB={tags:[],items:[],codes:{'AAAA-1111':null,'BBBB-2222':null,'CCCC-3333':'u2'},tagCodes:{'AB23CD45':'AAAA-1111','ZX98WV76':'CCCC-3333'},push_subs:[],user_profiles:[{user_id:'u1',role:'admin',display_name:'มายด์',full_name:'มายด์ ทดสอบ',phone:'0812345678'}]};window.__signups=[];window.__log=[];
+window.__DB={tags:[],items:[],codes:{'AAAA-1111':null,'BBBB-2222':null,'CCCC-3333':'u2','PPPP-3333':null},tagCodes:{'AB23CD45':'AAAA-1111','ZX98WV76':'CCCC-3333','PK3AAAAA':'PPPP-3333','PK3BBBBB':'PPPP-3333','PK3CCCCC':'PPPP-3333'},fails:0,push_subs:[],user_profiles:[{user_id:'u1',role:'admin',display_name:'มายด์',full_name:'มายด์ ทดสอบ',phone:'0812345678'}]};window.__signups=[];window.__log=[];
 let sess=null;const uid='u1';let n=0;
 function qb(t){const st={t,op:'select',row:null,flt:[],single:false};
  const run=()=>{const T=__DB[st.t];let r={data:null,error:null};
@@ -14,6 +14,21 @@ window.supabase={createClient:()=>({functions:{invoke:async(f,o)=>{(window.__fn=
  signInWithPassword:async({email,password})=>{if(password==='wrongpass')return{data:{},error:{message:'Invalid login credentials'}};sess={user:{id:uid,email}};return{data:{session:sess},error:null}},
  signUp:async(a)=>{__signups.push(a);return{data:{session:null},error:null}},signOut:async()=>{sess=null}},from:t=>qb(t),
  rpc:async(fn,a)=>{const c=String(a.p_code||'').toUpperCase().trim();
-  if(fn==='check_tap'){return{data:!(c in __DB.codes)?'invalid':__DB.codes[c]?'used':'ok',error:null}}
-  if(fn==='resolve_tag'){const tc=String(a.p_tag_code||'').toUpperCase();const k=Object.keys(__DB.tagCodes).find(x=>x===tc);if(!k)return{data:[{status:'unknown',item_id:null}],error:null};const owner=__DB.codes[__DB.tagCodes[k]];return{data:[{status:!owner?'unclaimed':(sess&&owner===uid)?'mine':'owned',item_id:null}],error:null}}
-  if(fn==='claim_tap'){if(!(c in __DB.codes))return{data:null,error:{message:'code_invalid'}};if(__DB.codes[c])return{data:null,error:{message:'code_used'}};if(a.p_tag_code&&__DB.tagCodes[a.p_tag_code]!==c)return{data:null,error:{message:'code_mismatch'}};__DB.codes[c]=uid;const row={id:'id'+(++n),owner_id:uid,tag_uid:c,kind:'code'};__DB.tags.push(row);return{data:row.id,error:null}}}})};
+  // same rules as public.activate_tap (supabase/migrations/20261214090000_tap_packs.sql)
+  const act=(claim)=>{const tc=String(a.p_tag_code||'').toUpperCase()||null;const D=__DB;const reg=t=>D.tags.some(g=>g.tag_code===t);
+    const put=(t)=>{if(!claim)return{status:'ok',tag_id:null};const row={id:'id'+(++n),owner_id:uid,tag_uid:t||c,kind:'code',tag_code:t};D.tags.push(row);return{status:'ok',tag_id:row.id}};
+    const fail=st=>{D.fails++;return{status:st,tag_id:null}};
+    if(tc&&D.tagCodes[tc]&&D.codes[D.tagCodes[tc]]===uid&&(!c||c===D.tagCodes[tc]))return reg(tc)?{status:'used',tag_id:null}:put(tc);
+    if(!c)return{status:'need_code',tag_id:null};
+    if(D.fails>=5)return{status:'too_many',tag_id:null};
+    if(!(c in D.codes))return fail('invalid');
+    if(D.codes[c]&&D.codes[c]!==uid)return fail('used');
+    const mine=Object.keys(D.tagCodes).filter(t=>D.tagCodes[t]===c);
+    let t=tc;if(tc){if(D.tagCodes[tc]!==c)return fail('mismatch')}else if(mine.length){const left=mine.filter(x=>!reg(x));if(left.length>1)return{status:'need_tap',tag_id:null};if(!left.length)return fail('used');t=left[0]}
+    else if(D.codes[c])return fail('used');
+    if(t&&reg(t))return fail('used');
+    if(claim)D.codes[c]=uid;return put(t)};
+  if(fn==='check_tap')return{data:act(false).status,error:null};
+  if(fn==='activate_tap')return{data:[act(a.p_claim!==false)],error:null};
+  if(fn==='resolve_tag'){const tc=String(a.p_tag_code||'').toUpperCase();const k=Object.keys(__DB.tagCodes).find(x=>x===tc);if(!k)return{data:[{status:'unknown',item_id:null}],error:null};const owner=__DB.codes[__DB.tagCodes[k]];const g=__DB.tags.find(x=>x.tag_code===tc);const item=g&&__DB.items.find(i=>i.tag_id===g.id);return{data:[{status:!owner?'unclaimed':(sess&&owner===uid)?(item?'mine':'ready'):'owned',item_id:item?item.id:null}],error:null}}
+}})};
