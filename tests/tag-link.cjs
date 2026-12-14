@@ -13,6 +13,8 @@ const check = (name, ok, got) => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? 
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message))
     await p.goto(BASE + path); await p.waitForTimeout(4500); return { p, errs }
   }
+  // pick a kind and go on: clicks the elements themselves, so a passing mascot can't swallow the tap
+  const nameAndSave = async (p, k) => { await p.$eval(`.cat[data-k=${k}]`, e => e.click()); await p.$eval('#cta', e => e.click()); await p.waitForTimeout(500); await p.$eval('#cta', e => e.click()); await p.waitForTimeout(1500) }
   const login = async p => { await p.fill('#lem', 'a@b.co'); await p.fill('#lpw', 'goodpass1'); await p.click('[data-act=login]', F); await p.waitForTimeout(1500) }
 
   // 1. New tag, signed out: asks to sign in, then opens activation with the tag remembered.
@@ -27,7 +29,7 @@ const check = (name, ok, got) => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? 
   check('code of another package refused', /ไม่ใช่ของซอง/.test(await p.$eval('#codeerr', e => e.textContent)) && await p.evaluate(() => S.step) === 1, await p.$eval('#codeerr', e => e.textContent))
   // right code for this tag
   await p.fill('#code', 'AAAA1111'); await p.click('#codego', F); await p.waitForTimeout(2300)
-  await p.click('.cat[data-k=bottle]', F); await p.click('#cta', F); await p.waitForTimeout(500); await p.click('#cta', F); await p.waitForTimeout(1500)
+  await nameAndSave(p, 'bottle')
   check('claimed with tag code', await p.evaluate(() => S.step === 4 && __DB.codes['AAAA-1111'] === 'u1' && ST.items[0].tagCode === 'AB23CD45'), await p.evaluate(() => [S.step, __DB.codes['AAAA-1111'], ST.items[0] && ST.items[0].tagCode]))
   check('no page errors (1)', errs.length === 0, errs)
 
@@ -51,15 +53,15 @@ const check = (name, ok, got) => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? 
   await viaLink('PK3AAAAA')
   check('unopened pack tag asks for the code', /เลขเปิดใช้งาน/.test(await p.$eval('#codeerr', e => e.textContent)) && await p.evaluate(() => S.urlTag) === 'PK3AAAAA', await p.$eval('#codeerr', e => e.textContent))
   await p.fill('#code', 'PPPP3333'); await p.click('#codego', F); await p.waitForTimeout(2300)
-  await p.click('.cat[data-k=bag]', F); await p.click('#cta', F); await p.waitForTimeout(500); await p.click('#cta', F); await p.waitForTimeout(1500)
+  await nameAndSave(p, 'bag')
   check('first tag of pack registered', await p.evaluate(() => S.step === 4 && __DB.codes['PPPP-3333'] === 'u1' && __DB.tags.some(t => t.tag_code === 'PK3AAAAA')), await p.evaluate(() => [S.step, __DB.codes['PPPP-3333'], __DB.tags.map(t => t.tag_code)]))
   await viaLink('PK3BBBBB'); await p.waitForTimeout(1500)
   check('second tag of my pack: no code, straight to naming', await p.evaluate(() => S.step === 2 && S.tag === 'PK3BBBBB' && !S.actCode), await p.evaluate(() => [S.step, S.tag, S.actCode]))
-  await p.click('.cat[data-k=keys]', F); await p.click('#cta', F); await p.waitForTimeout(500); await p.click('#cta', F); await p.waitForTimeout(1500)
+  await nameAndSave(p, 'keys')
   check('second tag registered without code', await p.evaluate(() => S.step === 4 && __DB.tags.some(t => t.tag_code === 'PK3BBBBB')), await p.evaluate(() => [S.step, __DB.tags.map(t => t.tag_code)]))
   await p.evaluate(() => { closeOnb(); openOnb() }); await p.waitForTimeout(600)
   await p.fill('#code', 'PPPP3333'); await p.click('#codego', F); await p.waitForTimeout(2300)
-  await p.click('.cat[data-k=umb]', F); await p.click('#cta', F); await p.waitForTimeout(500); await p.click('#cta', F); await p.waitForTimeout(1500)
+  await nameAndSave(p, 'umb')
   check('code alone uses the last tag left in the pack', await p.evaluate(() => S.step === 4 && __DB.tags.some(t => t.tag_code === 'PK3CCCCC')), await p.evaluate(() => [S.step, __DB.tags.map(t => t.tag_code), document.querySelector('#codeerr').textContent]))
   await p.evaluate(() => { closeOnb(); openOnb() }); await p.waitForTimeout(600)
   await p.fill('#code', 'PPPP3333'); await p.click('#codego', F); await p.waitForTimeout(1200)
