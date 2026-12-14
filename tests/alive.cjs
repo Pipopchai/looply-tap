@@ -25,7 +25,7 @@ const check = (name, ok, got) => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? 
   await p.click('[data-act=again]', { force: true }); await p.waitForTimeout(300)
   check('set a new reminder after confirming', await p.evaluate(() => byId('x1').mode === 'idle' && !!document.querySelector('#gauge')), '')
   await p.evaluate(() => openOnb()); await p.waitForTimeout(800)
-  check('demo sticker has no CSS filter', await p.evaluate(() => { const t = document.getElementById('tgs'); return !t.style.filter && getComputedStyle(t).filter === 'none' }), '')
+  check('glass tag shown, not dimmed', await p.evaluate(() => { const t = document.getElementById('tag3d'); return !!t && !t.style.filter && getComputedStyle(t).opacity === '1' }), '')
   check('no page errors', errs.length === 0, errs)
   await b.close(); process.exit(fail ? 1 : 0)
 })()

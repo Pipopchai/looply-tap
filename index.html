@@ -35,22 +35,23 @@
   <div class="stg" id="stg">
   <main class="main" id="main">
     <!-- 1 -->
-    <section class="step on" id="s1" aria-labelledby="h1a">
-      <h1 id="h1a">แตะ <em>TAP</em><br>เพื่อเริ่มต้น</h1>
-      <p class="sub">แตะสติกเกอร์ที่ด้านหลังมือถือ เราจะตรวจสอบก่อนผูกกับสิ่งของ</p>
-      <div class="card">
-        <div class="hero" id="hero" data-tip="แตะแท็กกับด้านหลังมือถือเบา ๆ ค้างไว้ประมาณหนึ่งวินาทีนะ">
-          <div class="scn" id="scn" aria-hidden="true"><div class="sc3"><div class="ph3" id="ph3"><div class="phb"></div><div class="pshn" id="pshn"></div><div class="glw"><i class="core" id="core"></i><i class="rng" id="r1"></i><i class="rng b" id="r2"></i><i class="rng" id="r3"></i></div><div class="spk" id="spk"></div><div class="tgw" id="tgw"><i class="tsh" id="tsh"></i><i class="tgs" id="tgs"></i></div><div class="chk" id="chk"><i><svg viewBox="0 0 34 34" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18l7 7 13-14"/></svg></i></div></div></div></div>
-          <div class="cap2"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12a10 10 0 0 1 4-8M8.5 12a5.5 5.5 0 0 1 2.2-4.4M12 12h.01M19 12a10 10 0 0 0-4-8M15.5 12a5.5 5.5 0 0 0-2.2-4.4"/></svg></i>วางสติกเกอร์ชิดด้านหลังเครื่อง</div>
-        </div>
-        <div class="or">แล้วใส่เลขเปิดใช้งานในซอง</div>
-        <label class="lab" for="code" style="margin-top:6px">เลขเปิดใช้งาน (อยู่ในซอง)</label>
-        <div class="row2" data-tip="เลข 8 ตัวซ่อนอยู่ในซอง ใช้เลขเดียวเปิดได้ทุกชิ้นในซองนั้น">
-          <input class="inp code" id="code" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="9" placeholder="XXXX-XXXX" aria-describedby="codeerr">
-          <button class="btn ghost" id="codego" style="min-height:52px;padding:0 16px;font-size:16px">ตรวจสอบ</button>
-        </div>
-        <p class="err" id="codeerr" role="alert"></p>
+    <section class="step on ph-tap" id="s1" aria-labelledby="h1a">
+      <h1 id="h1a"><span class="ptap">แตะ<em>แท็กแรก</em><br>ของคุณ</span><span class="pcode">ใส่<em>เลขเปิดใช้งาน</em></span></h1>
+      <p class="sub"><span class="ptap">แตะแท็กกับด้านหลังมือถือ แอปจะรู้จักเลขประจำแท็ก แต่ยังไม่เปิดใช้งานจนกว่าจะใส่เลขในซอง</span><span class="pcode">เลข 8 ตัวอยู่บนการ์ดในซองที่มากับแพ็ก ใช้เลขเดียวเปิดได้ทุกชิ้นในซอง</span></p>
+      <div class="found" id="found" aria-live="polite"></div>
+      <div class="tstage ptap" id="tstage" data-tip="แตะแท็กกับด้านหลังมือถือเบา ๆ ค้างไว้ประมาณหนึ่งวินาทีนะ">
+        <i class="ring"></i><i class="ring"></i><i class="ring"></i><i class="boom"></i>
+        <button class="tag3d" id="tag3d" type="button" aria-label="เริ่มอ่าน TAP"><img src="/img/tag.webp" alt=""><i class="glint"></i></button>
       </div>
+      <button class="lnk ptap" id="tocode" type="button">ไม่มี NFC? ใส่เลขเปิดใช้งานก่อนก็ได้</button>
+      <div class="envw pcode" id="envw" aria-hidden="true"><div class="ei"><img class="back" src="/img/env/back.webp" alt=""><img class="flap" src="/img/env/flap.webp" alt=""><div class="slip"><small>เลขเปิดใช้งาน</small><b>XXXX-XXXX</b><small>ใช้กับแท็กทุกชิ้นในซองนี้</small></div><img class="front" src="/img/env/front.webp" alt=""><img class="seal" src="/img/applogo.webp" alt=""></div></div>
+      <div class="pcode codewrap" data-tip="เลข 8 ตัวซ่อนอยู่ในซอง ใช้เลขเดียวเปิดได้ทุกชิ้นในซองนั้น">
+        <label class="lab sr" for="code">เลขเปิดใช้งาน (อยู่ในซอง)</label>
+        <div class="boxes" id="boxes" aria-hidden="true"><span></span><span></span><span></span><span></span><i>-</i><span></span><span></span><span></span><span></span></div>
+        <input class="code" id="code" inputmode="text" autocapitalize="characters" autocomplete="one-time-code" spellcheck="false" maxlength="9" aria-describedby="codeerr">
+      </div>
+      <p class="err" id="codeerr" role="alert"></p>
+      <button class="lnk pcode" id="totap" type="button">กลับไปแตะแท็ก</button>
     </section>
 
     <!-- 2 -->
@@ -150,5 +151,6 @@
 </div>
 <script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="/legacy/app.js"></script>
+<script src="/legacy/tutorial.js"></script>
 </body>
 </html>

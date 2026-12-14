@@ -13,7 +13,7 @@ const check = (name, ok, got) => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? 
   await p.goto(BASE + '/'); await p.waitForTimeout(4500)
   await p.fill('#lem', 'a@b.co'); await p.fill('#lpw', 'goodpass1'); await p.click('[data-act=login]', { force: true }); await p.waitForTimeout(1500)
   await p.evaluate(() => openOnb()); await p.waitForTimeout(1500)
-  check('demo sticker visible', await p.evaluate(() => getComputedStyle(document.getElementById('tgs')).opacity !== '0' ), '')
+  check('demo sticker visible', await p.evaluate(() => getComputedStyle(document.getElementById('tag3d')).opacity !== '0' ), '')
   const bgOn = await p.evaluate(() => getComputedStyle(document.querySelector('#guide')).backgroundColor)
   await p.screenshot({ path: '/tmp/guide-on.png', clip: { x: 300, y: 0, width: 102, height: 70 } })
   await p.click('#guide'); await p.waitForTimeout(6500)

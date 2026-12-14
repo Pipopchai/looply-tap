@@ -15,14 +15,14 @@ await p.click('[data-act=addtap]',F);await p.waitForTimeout(800);await p.click('
 console.log('blank tag:',await p.$eval('#codeerr',e=>e.textContent));await p.waitForTimeout(6000);
 await p.click('#cta',F);await p.waitForTimeout(500);await p.evaluate(()=>__tap('04:AA:BB:01','https://tap.example/t/AB23CD45'));await p.waitForTimeout(800);
 console.log('after nfc tap step',await p.evaluate(()=>S.step),'msg',await p.$eval('#codeerr',e=>e.textContent));
-await p.fill('#code','ZZZZ9999');await p.click('#codego',F);await p.waitForTimeout(500);console.log('invalid code:',await p.$eval('#codeerr',e=>e.textContent),'step',await p.evaluate(()=>S.step));
-await p.fill('#code','CCCC3333');await p.click('#codego',F);await p.waitForTimeout(500);console.log('used code:',await p.$eval('#codeerr',e=>e.textContent),'step',await p.evaluate(()=>S.step));
-await p.fill('#code','aaaa1111');await p.click('#codego',F);await p.waitForTimeout(2300);console.log('valid code step',await p.evaluate(()=>S.step));
+await p.fill('#code','ZZZZ9999');await p.waitForTimeout(500);console.log('invalid code:',await p.$eval('#codeerr',e=>e.textContent),'step',await p.evaluate(()=>S.step));
+await p.fill('#code','CCCC3333');await p.waitForTimeout(500);console.log('used code:',await p.$eval('#codeerr',e=>e.textContent),'step',await p.evaluate(()=>S.step));
+await p.fill('#code','aaaa1111');await p.waitForTimeout(2300);console.log('valid code step',await p.evaluate(()=>S.step));
 await p.click('.cat[data-k=bottle]',F);await p.click('#cta',F);await p.waitForTimeout(500);await p.click('#cta',F);await p.waitForTimeout(1200);
 console.log('dbg',await p.evaluate(()=>JSON.stringify([S.step,S.tag,ST.items.length,document.querySelector('#codeerr').textContent])));console.log('db',await p.evaluate(()=>JSON.stringify([__DB.tags.map(t=>t.tag_uid),__DB.items.map(i=>[i.name,i.tag_id,i.remind_every_min]),__DB.codes['AAAA-1111']])), 'local id',await p.evaluate(()=>ST.items[0].id));
 await p.click('#toApp',F);await p.waitForTimeout(600);
 await p.click('[data-act=addtap]',F);await p.waitForTimeout(800);
-await p.fill('#code','BBBB2222');await p.click('#codego',F);await p.waitForTimeout(2300);
+await p.click('#tocode',F);await p.waitForTimeout(400);await p.fill('#code','BBBB2222');await p.waitForTimeout(2300);
 await p.evaluate(()=>{__DB.codes['BBBB-2222']='u2'});
 await p.click('.cat[data-k=bag]',F);await p.click('#cta',F);await p.waitForTimeout(500);await p.click('#cta',F);await p.waitForTimeout(1200);
 console.log('race used -> step',await p.evaluate(()=>S.step),'items',await p.evaluate(()=>ST.items.length),'err',await p.$eval('#codeerr',e=>e.textContent));
