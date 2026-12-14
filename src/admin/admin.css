@@ -8,7 +8,7 @@ header{display:flex;align-items:center;gap:10px;margin:4px 0 16px;font-weight:60
 h1{font-size:20px;margin:0 0 8px}h2{font-size:17px;margin:0}
 label{display:block;font-weight:600;margin:4px 0 6px}
 label.row{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:14px 0}
-input[type=text],input:not([type]){width:100%;font:inherit;padding:12px 14px;border-radius:12px;border:1.5px solid #DDD4FF;background:#F1EDFF;color:inherit}
+input[type=text],input:not([type]),select{width:100%;font:inherit;padding:12px 14px;border-radius:12px;border:1.5px solid #DDD4FF;background:#F1EDFF;color:inherit}
 input[type=checkbox]{width:22px;height:22px;flex:none;margin-top:1px}
 .btn{display:block;width:100%;min-height:52px;border:0;border-radius:14px;background:#2A2260;color:#fff;font:inherit;font-weight:700;margin-top:10px;text-align:center;line-height:52px;text-decoration:none}
 .btn.ghost{background:#F1EDFF;color:#2A2260}.btn.sm{width:auto;min-height:40px;line-height:40px;padding:0 14px;margin:0}

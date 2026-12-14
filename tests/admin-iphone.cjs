@@ -12,7 +12,7 @@ async function open(b, withNfc) {
   await ctx.route('**/rest/v1/rpc/**', async r => {
     const fn = r.request().url().split('/rpc/')[1].split('?')[0]; const body = r.request().postDataJSON() || {}
     calls.push([fn, body])
-    const json = fn === 'admin_next_tag' ? [{ tag_code: 'AB23CD4' + (n === 0 ? '5' : '6'), code: 'WXYZ-234' + (n === 0 ? '5' : '6') }] : fn === 'admin_batch' ? [] : null
+    const json = fn === 'admin_next_tag' ? [{ tag_code: 'AB23CD4' + (n === 0 ? '5' : '6'), code: 'WXYZ-2345', pack_no: n + 1, pack_size: body.p_size }] : fn === 'admin_batch' ? [] : null
     if (fn === 'admin_mark_written') n++
     await r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(json), headers: { 'access-control-allow-origin': '*' } })
   })
@@ -29,6 +29,8 @@ async function open(b, withNfc) {
   await p.fill('#batch', 'test-01'); await p.click('#start'); await p.waitForTimeout(500)
   const url = await p.inputValue('#url')
   check('shows the full tag link', /^https?:\/\/[^/]+\/t\/AB23CD45$/.test(url), url)
+  check('asks for a 3-pack by default', p.calls.some(c => c[0] === 'admin_next_tag' && c[1].p_size === 3), p.calls)
+  check('label says which package and piece', /ชิ้นที่ 1\/3/.test(await p.textContent('#actlbl')), await p.textContent('#actlbl'))
   check('shows the activation code and a QR', (await p.textContent('#actcode')) === 'WXYZ-2345' && !!(await p.$('#qr svg')), '')
   check('steps say not to lock test tags', /ห้ามกด Lock tag/.test(await p.textContent('#manual')), '')
   await p.click('#copy'); await p.waitForTimeout(200)
@@ -39,9 +41,9 @@ async function open(b, withNfc) {
   await p.click('#done'); await p.waitForTimeout(500)
   const mark = p.calls.find(c => c[0] === 'admin_mark_written')
   check('done saves it as written, not locked', mark && mark[1].p_tag_code === 'AB23CD45' && mark[1].p_locked === false, mark)
-  check('row added and code shown', (await p.textContent('#count')) === '1' && /WXYZ-2345/.test(await p.textContent('#status')) && await p.isHidden('#job'), await p.textContent('#status'))
+  check('row added, says write the next tag of the same package', (await p.textContent('#count')) === '1' && /WXYZ-2345/.test(await p.textContent('#status')) && /ชิ้นต่อไปของซองเดียวกัน/.test(await p.textContent('#status')) && await p.isHidden('#job'), await p.textContent('#status'))
   await p.click('#start'); await p.waitForTimeout(500)
-  check('next tag gets a new code', /\/t\/AB23CD46$/.test(await p.inputValue('#url')), await p.inputValue('#url'))
+  check('next tag: new tag number, same package code', /\/t\/AB23CD46$/.test(await p.inputValue('#url')) && (await p.textContent('#actcode')) === 'WXYZ-2345' && /ชิ้นที่ 2\/3/.test(await p.textContent('#actlbl')), await p.inputValue('#url'))
   check('no page errors (iphone)', p.errs.length === 0, p.errs)
   await p.context().close()
   p = await open(b, true)
