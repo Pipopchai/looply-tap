@@ -31,6 +31,9 @@ window.supabase={createClient:()=>({functions:{invoke:async(f,o)=>{(window.__fn=
     if(t&&reg(t))return fail('used');
     if(claim)D.codes[c]=uid;return put(t)};
   if(fn==='check_tap')return{data:act(false).status,error:null};
+  // same rules as public.pack_tags (supabase/migrations/20261215120000_pack_tags.sql)
+  if(fn==='pack_tags'){const D=__DB;const no=st=>({data:[{status:st,tag_code:null,used:null}],error:null});if(D.fails>=5)return no('too_many');if(!(c in D.codes)||!Object.values(D.tagCodes).includes(c)){D.fails++;return no('invalid')}if(D.codes[c]&&D.codes[c]!==uid){D.fails++;return no('used')}
+    return{data:Object.keys(D.tagCodes).filter(t=>D.tagCodes[t]===c).map(t=>({status:'ok',tag_code:t,used:D.tags.some(g=>g.tag_code===t)})),error:null}}
   if(fn==='activate_tap')return{data:[act(a.p_claim!==false)],error:null};
   if(fn==='resolve_tag'){const tc=String(a.p_tag_code||'').toUpperCase();const k=Object.keys(__DB.tagCodes).find(x=>x===tc);if(!k)return{data:[{status:'unknown',item_id:null}],error:null};const owner=__DB.codes[__DB.tagCodes[k]];const g=__DB.tags.find(x=>x.tag_code===tc);const item=g&&__DB.items.find(i=>i.tag_id===g.id);return{data:[{status:!owner?'unclaimed':(sess&&owner===uid)?(item?'mine':'ready'):'owned',item_id:item?item.id:null}],error:null}}
 }})};

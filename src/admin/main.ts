@@ -116,7 +116,7 @@ const writeLoop = async () => {
       if (next.error) throw next.error
       const pair = (next.data as Next[])[0]
       const url = tagUrl(pair.tag_code)
-      setStatus('wait', `แตะแท็กเปล่าชิ้นที่ ${rows.length + 1} ค้างไว้ที่หลังมือถือ (${packText(pair)})`)
+      setStatus('wait', `แตะแท็กเปล่าชิ้นที่ ${rows.length + 1} ค้างไว้ที่หลังมือถือ · เลขแท็ก ${pair.tag_code} (${packText(pair)}) · พิมพ์เลขแท็กนี้บนสติกเกอร์ชิ้นนี้ด้วย ลูกค้าที่ไม่มี NFC ใช้เลขนี้เลือกแท็ก`)
       try {
         await reader.write({ records: [{ recordType: 'url', data: url }] }, { overwrite: true, signal })
         if (lock) {
@@ -171,7 +171,7 @@ const manualNext = async () => {
     el.job.hidden = false
     el.start.hidden = true
     el.batch.disabled = el.size.disabled = true
-    setStatus('wait', `แท็กชิ้นที่ ${rows.length + 1} (${packText(job)}): คัดลอกลิงก์ไปเขียนด้วย NFC Tools`)
+    setStatus('wait', `แท็กชิ้นที่ ${rows.length + 1} · เลขแท็ก ${job.tag_code} (${packText(job)}): คัดลอกลิงก์ไปเขียนด้วย NFC Tools แล้วพิมพ์เลขแท็กนี้บนสติกเกอร์`)
     el.job.scrollIntoView({ behavior: 'smooth', block: 'start' })
   } catch (e) {
     setStatus('err', errorText(e))
