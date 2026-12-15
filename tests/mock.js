@@ -1,6 +1,6 @@
 // tests skip the first-use tutorial unless they ask for it (window.__TUT before this script)
 if(!window.__TUT)try{localStorage.setItem("looply.tut","1")}catch(e){}
-window.__DB={tags:[],items:[],codes:{'AAAA-1111':null,'BBBB-2222':null,'CCCC-3333':'u2','PPPP-3333':null},tagCodes:{'AB23CD45':'AAAA-1111','ZX98WV76':'CCCC-3333','PK3AAAAA':'PPPP-3333','PK3BBBBB':'PPPP-3333','PK3CCCCC':'PPPP-3333'},fails:0,push_subs:[],user_profiles:[{user_id:'u1',role:'admin',display_name:'มายด์',full_name:'มายด์ ทดสอบ',phone:'0812345678'}]};window.__signups=[];window.__log=[];
+window.__DB={tags:[],items:[],codes:{'AAAA-1111':null,'BBBB-2222':null,'CCCC-3333':'u2','PPPP-3333':null},tagCodes:{'AB23CD45':'AAAA-1111','ZX98WV76':'CCCC-3333','PK3AAAAA':'PPPP-3333','PK3BBBBB':'PPPP-3333','PK3CCCCC':'PPPP-3333'},fails:0,push_subs:[],user_profiles:[{user_id:'u1',role:'admin',display_name:'มายด์',full_name:'มายด์ ทดสอบ',phone:'0812345678',terms_version:window.__TERMS===undefined?'2026-12-15':window.__TERMS,terms_accepted_at:'2026-12-15T00:00:00Z',marketing_opt_in:false}]};window.__signups=[];window.__log=[];
 let sess=null;const uid='u1';let n=0;
 function qb(t){const st={t,op:'select',row:null,flt:[],single:false};
  const run=()=>{const T=__DB[st.t];let r={data:null,error:null};
@@ -15,7 +15,7 @@ function qb(t){const st={t,op:'select',row:null,flt:[],single:false};
 window.supabase={createClient:()=>({functions:{invoke:async(f,o)=>{(window.__fn=window.__fn||[]).push([f,o&&o.body]);return window.__fnUrl?{data:{url:window.__fnUrl},error:null}:{data:null,error:{message:'mock'}}}},auth:{getSession:async()=>({data:{session:sess}}),onAuthStateChange(){},
  signInWithPassword:async({email,password})=>{if(password==='wrongpass')return{data:{},error:{message:'Invalid login credentials'}};sess={user:{id:uid,email}};return{data:{session:sess},error:null}},
  signUp:async(a)=>{__signups.push(a);return{data:{session:null},error:null}},signOut:async()=>{sess=null}},from:t=>qb(t),storage:{from:bk=>({upload:async(path)=>{(window.__up=window.__up||[]).push([bk,path]);return{data:{path},error:null}},getPublicUrl:path=>({data:{publicUrl:'https://x.test/'+bk+'/'+path}}),remove:async(ps)=>{(window.__rm=window.__rm||[]).push(...ps);return{data:[],error:null}}})},
- rpc:async(fn,a)=>{const c=String(a.p_code||'').toUpperCase().trim();
+ rpc:async(fn,a)=>{a=a||{};const c=String(a.p_code||'').toUpperCase().trim();
   // same rules as public.activate_tap (supabase/migrations/20261214090000_tap_packs.sql)
   const act=(claim)=>{const tc=String(a.p_tag_code||'').toUpperCase()||null;const D=__DB;const reg=t=>D.tags.some(g=>g.tag_code===t);
     const put=(t)=>{if(!claim)return{status:'ok',tag_id:null};const row={id:'id'+(++n),owner_id:uid,tag_uid:t||c,kind:'code',tag_code:t};D.tags.push(row);return{status:'ok',tag_id:row.id}};
@@ -51,6 +51,13 @@ window.supabase={createClient:()=>({functions:{invoke:async(f,o)=>{(window.__fn=
    if(fn==='owner_block'){const t=mine.find(x=>x.id===a.p_thread);if(t)t.blocked=a.p_block!==false;return{data:null,error:null}}
    if(fn==='set_lost'){const r=D.items.find(i=>i.id===a.p_item&&(i.owner_id||uid)===me);if(!r)return{data:null,error:null};r.lost_at=a.p_on?(r.lost_at||now()):null;if(!a.p_on)r.lost_seen_at=null;if(!a.p_on){const g=D.tags.find(x=>x.id===r.tag_id);D.fth.filter(x=>g&&x.tc===g.tag_code).forEach(t=>{t.closed=true;t.msgs=[]})}return{data:r.lost_at,error:null}}
    if(fn==='finder_clear'){const g=D.tags.find(x=>x.tag_code===tc);D.items.filter(i=>g&&i.tag_id===g.id).forEach(i=>{i.lost_at=null;i.lost_seen_at=null});let k=0;mine.filter(x=>x.tc===tc).forEach(t=>{t.closed=true;t.msgs=[];k++});(window.__cleared=window.__cleared||[]).push(tc);return{data:k,error:null}}}
+  // PDPA rights: same rules as supabase/migrations/20261215200000_pdpa_rights.sql
+  {const D=__DB,me=sess?uid:null;(window.__pd=window.__pd||[]).push(fn);
+   if(fn==='accept_terms'){const p=D.user_profiles.find(x=>x.user_id===me);if(p){p.terms_version=a.p_version;p.terms_accepted_at=new Date().toISOString()}return{data:null,error:null}}
+   if(fn==='set_marketing'){const p=D.user_profiles.find(x=>x.user_id===me);if(p)p.marketing_opt_in=!!a.p_on;return{data:null,error:null}}
+   if(fn==='my_data_export'){if(!me)return{data:null,error:{message:'not signed in'}};return{data:{account:{id:me,email:sess.user.email},profile:D.user_profiles.find(x=>x.user_id===me)||null,items:D.items.slice(),tags:D.tags.slice()},error:null}}
+   if(fn==='delete_my_account'){if(!me)return{data:null,error:{message:'not signed in'}};D.items=[];D.tags=[];D.push_subs=[];D.user_profiles=D.user_profiles.filter(x=>x.user_id!==me);window.__deleted=1;return{data:'deleted',error:null}}
+   if(fn==='finder_forget'){D.fth=(D.fth||[]).filter(x=>!(x.tc===String(a.p_tag_code||'').toUpperCase()&&x.hash===a.p_token));return{data:1,error:null}}}
   // same rules as public.pack_tags (supabase/migrations/20261215120000_pack_tags.sql)
   if(fn==='pack_tags'){const D=__DB;const no=st=>({data:[{status:st,tag_code:null,used:null}],error:null});if(D.fails>=5)return no('too_many');if(!(c in D.codes)||!Object.values(D.tagCodes).includes(c)){D.fails++;return no('invalid')}if(D.codes[c]&&D.codes[c]!==uid){D.fails++;return no('used')}
     return{data:Object.keys(D.tagCodes).filter(t=>D.tagCodes[t]===c).map(t=>({status:'ok',tag_code:t,used:D.tags.some(g=>g.tag_code===t)})),error:null}}
