@@ -873,3 +873,4 @@ body,.mb,.mut,.hint,.sub,input,textarea,.row .tx small,.setrow span,.waitc span,
 @keyframes troll{to{transform:none}}
 .t6 .ttl{top:calc(16% + min(56vw,240px) + 22px);opacity:0;transition:.5s}.t6.go .ttl{opacity:1;transition-delay:1.6s}
 @media (prefers-reduced-motion:reduce){.tut,.tut *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.t0 .big{display:none}.t0 .logo,.t0 .wm{opacity:1;transform:none;filter:none}.t0 .runner{transform:none}}
+.swapic.tutic .ico{position:static;width:24px;height:24px}.swapic.tutic .ico path{fill:#fff;stroke-linejoin:round}
