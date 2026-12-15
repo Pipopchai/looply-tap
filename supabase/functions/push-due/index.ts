@@ -199,5 +199,23 @@ Deno.serve(async (req) => {
       }
     }
   }
-  return json({ due: due?.length ?? 0, sent, gone, finder: fm?.length ?? 0 })
+  // ---- someone tapped an item its owner marked lost ----
+  const { data: lm, error: le } = await sb.rpc('lost_to_push')
+  if (le) console.error('push-due lost', le.message)
+  if (lm?.length) {
+    await sb.rpc('lost_mark_pushed', { p_items: lm.map((r: { item_id: string }) => r.item_id) })
+    for (const r of lm as { item_id: string; owner_id: string; item_name: string | null }[]) {
+      const { data: subs } = await sb.from('push_subs').select('id,endpoint,p256dh,auth').eq('user_id', r.owner_id)
+      const payload = JSON.stringify({ title: `มีคนแตะ TAP ของ${r.item_name || 'ของ'}ที่คุณตามหา!`, body: 'คนที่เจออาจฝากข้อความไว้ แตะเพื่อเปิดในแอป', item: r.item_id, tag: 'lost-' + r.item_id })
+      for (const s of subs ?? []) {
+        try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 3600, urgency: 'high' }); sent++ }
+        catch (e) {
+          const code = (e as { statusCode?: number }).statusCode
+          if (code === 404 || code === 410) { await sb.from('push_subs').delete().eq('id', s.id); gone++ }
+          else console.error('push failed', code, String(e).slice(0, 200))
+        }
+      }
+    }
+  }
+  return json({ due: due?.length ?? 0, sent, gone, finder: fm?.length ?? 0, lost: lm?.length ?? 0 })
 })
