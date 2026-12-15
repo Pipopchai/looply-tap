@@ -6,7 +6,7 @@
    Runs after app.js and finder.js and uses their globals. */
 (function(){
 // Who to contact for rights the app cannot do by itself. Placeholder until the company details are final.
-const PRIVACY_EMAIL='privacy@[โดเมนของ Looply]';
+const PRIVACY_EMAIL='support@looplyth.com';
 const P={busy:false,err:''};
 const sbtn='style="min-height:44px;font-size:16px;padding:0 14px"';
 const prof=()=>window.PROF||null;
