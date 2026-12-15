@@ -979,3 +979,13 @@ img.uph{object-fit:cover;border-radius:22px;border:2px solid rgba(255,255,255,.8
 .fstand .mas{animation:breathe2 4.6s ease-in-out infinite;transform-origin:50% 96%}
 .fstand .mas img{animation:none}
 @media (prefers-reduced-motion:reduce){.fstand .mas{animation:none}}
+
+/* wrong-item screen: rows sit inside one rounded panel, no square glass box per row */
+.pairs{border-radius:26px;padding:6px 16px;overflow:hidden}
+.pairs .pair{background:none;border:0;border-bottom:1px solid rgba(106,76,245,.14);border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;animation:none}
+.pairs .pair:last-child{border-bottom:0}
+/* reminder settings with no items yet: link a TAP first */
+.remnone{margin:12px 0 4px;padding:14px}
+.remnone .btn{width:100%;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px}
+.remnone .btn .ico{width:20px;height:20px}
+.remnone .fsm{margin:8px 2px 0;font-size:13.5px;text-align:center}
