@@ -999,3 +999,20 @@ img.uph{object-fit:cover;border-radius:22px;border:2px solid rgba(255,255,255,.8
 .oset>.ico{width:24px;height:24px;flex:none;color:#5A3BEA}.oset div{flex:1;min-width:0}.oset b{display:block;font:600 16px var(--fh);color:#2A1C7A}.oset small{display:block;font-size:13px;color:var(--ink2)}
 .ocancel{flex:none;border:1.5px solid rgba(106,76,245,.4);border-radius:99px;padding:8px 14px;background:#fff;color:#5A3BEA;font:600 14px var(--fh);cursor:pointer}
 .ochips .chip{min-width:72px}
+
+/* PDPA: privacy & my data, policy-update banner, account deletion */
+a.setrow{color:inherit;text-decoration:none}
+.pban{margin:0 0 14px;display:grid;gap:8px}
+.pban b{font-family:var(--fh);font-size:17px;line-height:1.35}
+.pban .mut{margin:0;font-size:15px}
+.pban a,.pcontact a{color:#5A3BEA}
+.pban .btn{width:auto;justify-self:start}
+.pcontact{margin-top:14px}
+.pcontact .mut{margin:6px 0 0;font-size:15px;line-height:1.55;word-break:break-word}
+.pdlist{margin:8px 0 10px;padding-left:20px;line-height:1.6}
+.pdlist li{margin:2px 0}
+.legal .tw{overflow-x:auto;margin:8px 0}
+.legal table{border-collapse:collapse;width:100%;font-size:14px;background:rgba(255,255,255,.7);border-radius:12px;overflow:hidden}
+.legal th,.legal td{text-align:left;vertical-align:top;padding:7px 9px;border-bottom:1px solid rgba(106,76,245,.14)}
+.legal th{background:rgba(239,234,255,.9);font-weight:600}
+.legal .toc{background:rgba(255,255,255,.6);border-radius:14px;padding:10px 14px;margin:10px 0}

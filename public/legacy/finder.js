@@ -60,8 +60,9 @@ S_.found=st=>{
   h+=`<section class="card fchat" aria-label="แชทกับเจ้าของ"><h2>${ic('chat')} ฝากข้อความถึงเจ้าของ</h2><p class="mut fsm">ไม่ต้องสมัครสมาชิก เจ้าของจะเห็นในแอปทันที และไม่มีใครเห็นเบอร์โทรของกันและกัน</p>
     <div class="fmsgs" id="fmsgs" aria-live="polite">${msgsHTML(ms,'finder')}</div>
     ${ms.length?'':`<label class="lab" for="fname">ชื่อเล่นของคุณ (ไม่ใส่ก็ได้)</label><input class="inp" id="fname" maxlength="30" autocomplete="nickname">`}
-    ${composer('finder',F)}<p class="err" id="ferr" role="alert"></p></section>
-    <p class="fpriv">ข้อความ รูป และตำแหน่งจะถูกลบเมื่อเจ้าของได้ของคืน หรือภายใน 30 วัน ไม่ต้องส่งข้อมูลส่วนตัวที่ไม่จำเป็น · <a href="/privacy" data-legal="privacy">นโยบายความเป็นส่วนตัว</a></p>`;
+    <p class="fpriv" id="fnotice">ข้อความ ชื่อเล่น รูป และตำแหน่งที่คุณส่ง จะส่งถึงเจ้าของของชิ้นนี้เท่านั้น เพื่อช่วยให้ได้ของคืน ตำแหน่งจะส่งเฉพาะตอนที่คุณกดแนบเอง ทั้งหมดถูกลบเมื่อเจ้าของได้ของคืน หรือภายใน 30 วัน ไม่ต้องส่งข้อมูลส่วนตัวที่ไม่จำเป็น · <a href="/privacy#finder" data-legal="privacy">นโยบายความเป็นส่วนตัว</a></p>
+    ${composer('finder',F)}<p class="err" id="ferr" role="alert"></p>
+    ${ms.length?`<button type="button" class="lnk dim" data-pact="fforget" style="margin-top:4px">ลบแชทและข้อมูลที่ฉันส่ง</button>`:''}</section>`;
   if(!SESS)h+=`<button class="lnk" data-act="gologin" style="margin-top:6px;width:100%">เป็นเจ้าของ? เข้าสู่ระบบ</button>`;
   return h+'</div>'};
 async function loadFinder(quiet){
@@ -169,6 +170,8 @@ window.render=render=function(){_render();if(R.name==='found'||R.name==='chat'){
 // live-ish: the open chat every 6 s, the inbox every 45 s and whenever the app comes back
 setInterval(()=>{if(document.hidden)return;if(R.name==='found'&&F.tc&&F.data)loadFinder(true);else if(R.name==='chat'&&O.id)loadOwner(true)},6000);
 setInterval(()=>{if(!document.hidden)loadInbox()},45000);
+// privacy.js: the finder erases their own chat (PDPA right to erasure) — tag code and this browser's token, then reload
+window.finderSelf=()=>({tc:F.tc||window.FOUND_TC||'',token:tc=>tokenFor(tc),reset:()=>{F.data=null;F.tc='';F.photo='';F.loc=null}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadInbox()});
 setTimeout(loadInbox,2500);
 })();
