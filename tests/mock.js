@@ -1,3 +1,5 @@
+// tests skip the first-use tutorial unless they ask for it (window.__TUT before this script)
+if(!window.__TUT)try{localStorage.setItem("looply.tut","1")}catch(e){}
 window.__DB={tags:[],items:[],codes:{'AAAA-1111':null,'BBBB-2222':null,'CCCC-3333':'u2','PPPP-3333':null},tagCodes:{'AB23CD45':'AAAA-1111','ZX98WV76':'CCCC-3333','PK3AAAAA':'PPPP-3333','PK3BBBBB':'PPPP-3333','PK3CCCCC':'PPPP-3333'},fails:0,push_subs:[],user_profiles:[{user_id:'u1',role:'admin',display_name:'มายด์',full_name:'มายด์ ทดสอบ',phone:'0812345678'}]};window.__signups=[];window.__log=[];
 let sess=null;const uid='u1';let n=0;
 function qb(t){const st={t,op:'select',row:null,flt:[],single:false};
