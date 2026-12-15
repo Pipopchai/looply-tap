@@ -59,11 +59,22 @@ const check = (name, ok, got) => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? 
   check('no page errors (2)', errs.length === 0, errs)
 
   // 3. After the owner got it back the finder sees a thank-you, and the phone shows when the owner chose to show it.
-  ;({ p, errs } = await open('/t/ZX98WV76', `window.addEventListener('DOMContentLoaded',()=>{__DB.fitems={ZX98WV76:{owner:'u2',item_id:'iz',name:'ร่ม',cat:'umb',message:'',phone:'081-234-5678'}};localStorage.setItem('looply.f.ZX98WV76','y'.repeat(48));__DB.fth=[{id:'t1',tc:'ZX98WV76',owner:'u2',hash:'y'.repeat(48),closed:true,msgs:[]}]})`))
+  ;({ p, errs } = await open('/t/ZX98WV76', `window.addEventListener('DOMContentLoaded',()=>{__DB.fitems={ZX98WV76:{owner:'u2',item_id:'iz',name:'ร่ม',cat:'umb',message:'',phone:'081-234-5678',lost:true}};localStorage.setItem('looply.f.ZX98WV76','y'.repeat(48));__DB.fth=[{id:'t1',tc:'ZX98WV76',owner:'u2',hash:'y'.repeat(48),closed:true,msgs:[]}]})`))
   check('closed chat: thank-you, no composer', /ได้ของคืนแล้ว/.test(await p.$eval('#scr', e => e.textContent)) && await p.$('#ftxt') === null, '')
   check('phone button when the owner shows it', await p.$eval('#scr .fcall', e => e.getAttribute('href')) === 'tel:0812345678', '')
   check('no page errors (3)', errs.length === 0, errs)
-  check('normal (not lost) tag: calm "has an owner" page, no pleading', await p.evaluate(() => /ร่มชิ้นนี้มีเจ้าของ/.test(document.querySelector('#scr h1').textContent) && !document.querySelector('#scr .fplead') && !document.querySelector('#scr .flost')), '')
+
+  // 3b. Not reported lost: only the item and the owner's nickname, น้องลูป standing and blinking, no chat/message/phone.
+  ;({ p, errs } = await open('/t/ZX98WV76', `window.addEventListener('DOMContentLoaded',()=>{__DB.fitems={ZX98WV76:{owner:'u2',item_id:'iz',name:'ร่ม',cat:'umb',message:'ข้อความลับ',phone:'081-234-5678',ownerName:'ต้น'}}})`))
+  const nt = await p.$eval('#scr', e => e.textContent)
+  check('normal tag: item name and owner nickname shown', /ของชิ้นนี้มีเจ้าของแล้ว/.test(nt) && /ร่ม/.test(nt) && /ต้น/.test(nt), nt.slice(0, 200))
+  check('normal tag: no chat, message or phone', await p.$('#ftxt') === null && await p.$('#scr .fcall') === null && !/ข้อความลับ/.test(nt) && await p.$('#scr .fplead') === null, '')
+  const seen = new Set(); for (let i = 0; i < 24; i++) { seen.add(await p.$eval('#scr .fstand .mas img.on', e => e.dataset.p)); await p.waitForTimeout(250) }
+  check('normal tag: น้องลูป stands and blinks', seen.has('idle') && seen.has('blink') && [...seen].every(x => x === 'idle' || x === 'blink'), [...seen])
+  check('normal tag: one picture at a time', await p.$$eval('#scr .fstand .mas img', a => a.filter(i => +getComputedStyle(i).opacity > 0).length) === 1, '')
+  check('normal tag: sending is refused', await p.evaluate(async () => (await sb.rpc('finder_send', { p_tag_code: 'ZX98WV76', p_token: 'q'.repeat(40), p_body: 'hi' })).data) === 'not_lost', '')
+  await p.screenshot({ path: __dirname + '/out/finder-normal.png' })
+  check('no page errors (3b)', errs.length === 0, errs)
 
   // 4. Lost mode: owner marks an item lost, a stranger's tap shows "owner is looking", the owner's tap ends it.
   ;({ p, errs } = await open('/'))

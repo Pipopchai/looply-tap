@@ -43,11 +43,17 @@ S_.found=st=>{
   if(d.status!=='owned')return oldFound('owned');
   const nm=d.name||'ของชิ้นนี้',c=d.chat,ms=c&&c.msgs||[];
   const lost=!!d.lost;
+  // not reported lost: only what the item is and whose it is, with น้องลูป standing there blinking. No chat.
+  if(!lost){const src=d.photo&&/^https:\/\//.test(d.photo)?d.photo:(IMG[d.cat]||IMG.tag);
+    return `<div class="abody rise fpage fown"><p class="fkick">${ic('shield')} TAP ของ Looply · ยืนยันเจ้าของแล้ว</p><h1 class="ttl">ของชิ้นนี้มีเจ้าของแล้ว</h1>
+      <div class="card fitem"><span class="fiph${d.photo?' isph':''}"><img src="${esc(src)}" alt="${esc(nm)}"></span><div><small>สิ่งของ</small><b>${esc(nm)}</b><small>เจ้าของ</small><b>${d.owner?esc(d.owner):'ลงทะเบียนแล้ว'}</b></div></div>
+      <div class="fstand">${masX('idle')}</div><p class="mb up ctr">${d.owner?'TAP นี้ยืนยันว่าเป็นของคุณ'+esc(d.owner)+'นะ':'TAP นี้ยืนยันเจ้าของของชิ้นนี้นะ'}</p>
+      <p class="mut fsm cen">ของหน้าตาเหมือนกันได้ แต่ TAP นี้ลงทะเบียนไว้กับเจ้าของชิ้นนี้คนเดียว</p>
+      ${SESS?'':`<button class="lnk" data-act="gologin" style="margin-top:6px;width:100%">เป็นเจ้าของ? เข้าสู่ระบบ</button>`}</div>`}
   let h=lost?`<div class="abody rise fpage lost"><p class="fkick flost">${ic('search')} เจ้าของกำลังตามหาอยู่!</p><h1 class="ttl">คุณเจอ${esc(nm)}ที่เจ้าของทำหาย!</h1>`
-    :`<div class="abody rise fpage"><p class="fkick">${ic('shield')} TAP ของ Looply · ยืนยันเจ้าของแล้ว</p><h1 class="ttl">${esc(nm)}ชิ้นนี้มีเจ้าของ</h1><p class="mut">ของหน้าตาเหมือนกันได้ แต่ TAP นี้ลงทะเบียนไว้กับเจ้าของชิ้นนี้คนเดียว</p>`;
+    :'';
   if(d.message)h+=`<div class="card fnote"><small>ข้อความจากเจ้าของ</small><p>${esc(d.message)}</p></div>`;
-  h+=lost?`<div class="fplead">${mrow('sad','ช่วยติดต่อเจ้าของให้หน่อยนะ เขากำลังตามหาอยู่เลย')}</div>`
-    :mrow('soft','ถ้าเจอของชิ้นนี้ตกอยู่ ฝากข้อความบอกเจ้าของได้นะ');
+  h+=`<div class="fplead">${mrow('sad','ช่วยติดต่อเจ้าของให้หน่อยนะ เขากำลังตามหาอยู่เลย')}</div>`;
   if(d.phone)h+=`<a class="btn fcall" href="tel:${esc(d.phone.replace(/[^0-9+]/g,''))}">${ic('phone')} โทรหาเจ้าของ ${esc(d.phone)}</a>`;
   if(c&&c.closed)return h+`<div class="card fend">${mrow('joy','เจ้าของได้ของคืนแล้ว ขอบคุณมากเลยนะ!')}<p class="mut">แชทนี้ถูกลบแล้ว</p></div></div>`;
   if(c&&c.blocked)return h+`<div class="card fend"><p class="mut">ส่งข้อความถึงเจ้าของไม่ได้แล้ว</p></div></div>`;
@@ -108,7 +114,7 @@ window.finderClearFor=async it=>{
 /* ---------- sending ---------- */
 async function photoData(f){const u=URL.createObjectURL(f);try{const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u});
   for(const [M,q] of [[1280,.78],[1024,.7],[800,.62]]){const k=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);const d=c.toDataURL('image/jpeg',q);if(d.length<=390000)return d}return ''}catch(e){return ''}finally{URL.revokeObjectURL(u)}}
-const SEND_MSG={blocked:'ส่งข้อความถึงเจ้าของไม่ได้แล้ว',closed:'เจ้าของได้ของคืนแล้ว ขอบคุณนะ!',too_many:'ส่งถี่เกินไป รอสักพักแล้วค่อยส่งใหม่นะ',bad:'ข้อความนี้ส่งไม่ได้ ลองใหม่อีกครั้ง',unknown:'ไม่พบ TAP นี้แล้ว',gone:'แชทนี้ปิดแล้ว'};
+const SEND_MSG={not_lost:'เจ้าของได้ของคืนแล้ว ขอบคุณนะ!',blocked:'ส่งข้อความถึงเจ้าของไม่ได้แล้ว',closed:'เจ้าของได้ของคืนแล้ว ขอบคุณนะ!',too_many:'ส่งถี่เกินไป รอสักพักแล้วค่อยส่งใหม่นะ',bad:'ข้อความนี้ส่งไม่ได้ ลองใหม่อีกครั้ง',unknown:'ไม่พบ TAP นี้แล้ว',gone:'แชทนี้ปิดแล้ว'};
 async function send(who){
   const st=who==='finder'?F:O;if(st.busy)return;const ta=$('#ftxt'),body=(ta&&ta.value||'').trim(),er=$('#ferr');
   if(!body&&!st.photo&&!st.loc){if(er)er.textContent='พิมพ์ข้อความ แนบรูป หรือแนบตำแหน่งก่อนนะ';ta&&ta.focus();return}
@@ -116,7 +122,7 @@ async function send(who){
   try{const loc=st.loc||{};let r;
     if(who==='finder')r=await rpc('finder_send',{p_tag_code:F.tc,p_token:tokenFor(F.tc),p_body:body||null,p_photo:st.photo||null,p_lat:loc.lat??null,p_lng:loc.lng??null,p_name:($('#fname')||{}).value||null});
     else r=await rpc('owner_send',{p_thread:O.id,p_body:body||null,p_photo:st.photo||null,p_lat:loc.lat??null,p_lng:loc.lng??null});
-    if(r!=='ok'){if(er)er.textContent=SEND_MSG[r]||SEND_MSG.bad;if(r==='closed'||r==='blocked'||r==='gone'){who==='finder'?loadFinder():loadOwner()}return}
+    if(r!=='ok'){if(er)er.textContent=SEND_MSG[r]||SEND_MSG.bad;if(r==='closed'||r==='blocked'||r==='gone'||r==='not_lost'){who==='finder'?loadFinder():loadOwner()}return}
     st.photo='';st.loc=null;if(ta)ta.value='';
     if(who==='finder'){pose&&pose('joy',1400);await loadFinder();toast('ส่งถึงเจ้าของแล้ว')}else await loadOwner()}
   catch(e){if(er)er.textContent='ส่งไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่'}
@@ -155,7 +161,10 @@ const _render=render;
 window.render=render=function(){_render();if(R.name==='found'||R.name==='chat'){const b=$('#fmsgs');if(b)b.scrollTop=b.scrollHeight}
   // the pleading น้องลูป keeps her pleading face (no idle walk/blink loop)
   if(R.name==='item'&&SESS&&LOST_OK){const it=byId(R.arg),d=$('#scr .dtl');if(it&&it.cloud&&d&&!R.edit)d.insertAdjacentHTML('afterend',lostPanel(it))}
+  document.querySelectorAll('#scr .fstand .mas').forEach(m=>{m.classList.remove('live');m._hold=1;try{livePose(m,'idle')}catch(e){}});
   document.querySelectorAll('#scr .fplead .mas,#scr .fban .mas').forEach(m=>{m.classList.remove('live');m._hold=1;try{livePose(m,'sad')}catch(e){}})};
+// the standing น้องลูป blinks every few seconds (sometimes twice)
+(function blink(){setTimeout(()=>{const m=document.querySelector('#scr .fstand .mas');if(m&&!document.hidden&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){const b=()=>{livePose(m,'blink');setTimeout(()=>livePose(m,'idle'),150)};b();if(Math.random()<.3)setTimeout(b,330)}blink()},2200+Math.random()*2400)})();
 // live-ish: the open chat every 6 s, the inbox every 45 s and whenever the app comes back
 setInterval(()=>{if(document.hidden)return;if(R.name==='found'&&F.tc&&F.data)loadFinder(true);else if(R.name==='chat'&&O.id)loadOwner(true)},6000);
 setInterval(()=>{if(!document.hidden)loadInbox()},45000);

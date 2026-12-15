@@ -37,9 +37,10 @@ window.supabase={createClient:()=>({functions:{invoke:async(f,o)=>{(window.__fn=
    const tc=String(a.p_tag_code||'').toUpperCase(),now=()=>new Date().toISOString(),me=sess?uid:null;
    const add=(t,from)=>{t.msgs.push({id:t.msgs.length+1,from,body:a.p_body||null,photo:a.p_photo||null,lat:a.p_lat??null,lng:a.p_lng??null,at:now()});t.last=now()};
    if(fn==='finder_view'){const it=fitem(tc);if(!it)return{data:{status:'unknown'},error:null};const t=D.fth.find(x=>x.tc===tc&&x.hash===a.p_token);
-     if(it.row&&it.row.lost_at&&it.owner!==me)it.row.lost_seen_at=now();
-     return{data:{status:'owned',name:it.name,cat:it.cat,message:it.message,phone:it.phone,lost:!!(it.lost||(it.row&&it.row.lost_at)),chat:t?{blocked:t.blocked,closed:!!t.closed,name:t.name,msgs:t.closed?[]:t.msgs}:null},error:null}}
-   if(fn==='finder_send'){const it=fitem(tc);if(!it)return{data:'unknown',error:null};if(!a.p_token||a.p_token.length<32)return{data:'bad',error:null};if(!a.p_body&&!a.p_photo&&a.p_lat==null)return{data:'bad',error:null};
+     const lost=!!(it.lost||(it.row&&it.row.lost_at));if(!lost)return{data:{status:'owned',lost:false,name:it.name,cat:it.cat,photo:it.photo||null,owner:it.ownerName||'มายด์'},error:null};
+     if(it.row&&it.owner!==me)it.row.lost_seen_at=now();
+     return{data:{status:'owned',name:it.name,cat:it.cat,owner:it.ownerName||'มายด์',message:it.message,phone:it.phone,lost:true,chat:t?{blocked:t.blocked,closed:!!t.closed,name:t.name,msgs:t.closed?[]:t.msgs}:null},error:null}}
+   if(fn==='finder_send'){const it=fitem(tc);if(!it)return{data:'unknown',error:null};if(!(it.lost||(it.row&&it.row.lost_at)))return{data:'not_lost',error:null};if(!a.p_token||a.p_token.length<32)return{data:'bad',error:null};if(!a.p_body&&!a.p_photo&&a.p_lat==null)return{data:'bad',error:null};
      let t=D.fth.find(x=>x.tc===tc&&x.hash===a.p_token);if(t&&t.blocked)return{data:'blocked',error:null};if(t&&t.closed)return{data:'closed',error:null};
      if(!t){if(D.fth.filter(x=>x.tc===tc).length>=5)return{data:'too_many',error:null};t={id:'th'+(++n),tc,owner:it.owner,item_id:it.item_id,item_name:it.name,hash:a.p_token,name:a.p_name||null,blocked:false,closed:false,seen:0,msgs:[]};D.fth.push(t)}
      add(t,'finder');return{data:'ok',error:null}}
@@ -48,7 +49,7 @@ window.supabase={createClient:()=>({functions:{invoke:async(f,o)=>{(window.__fn=
    if(fn==='owner_thread'){const t=mine.find(x=>x.id===a.p_thread);if(!t)return{data:{status:'gone'},error:null};t.seen=t.msgs.length;return{data:{status:'ok',tag_code:t.tc,item_id:t.item_id,name:t.name,blocked:t.blocked,msgs:t.msgs},error:null}}
    if(fn==='owner_send'){const t=mine.find(x=>x.id===a.p_thread);if(!t)return{data:'gone',error:null};add(t,'owner');t.seen=t.msgs.length;return{data:'ok',error:null}}
    if(fn==='owner_block'){const t=mine.find(x=>x.id===a.p_thread);if(t)t.blocked=a.p_block!==false;return{data:null,error:null}}
-   if(fn==='set_lost'){const r=D.items.find(i=>i.id===a.p_item&&(i.owner_id||uid)===me);if(!r)return{data:null,error:null};r.lost_at=a.p_on?(r.lost_at||now()):null;if(!a.p_on)r.lost_seen_at=null;return{data:r.lost_at,error:null}}
+   if(fn==='set_lost'){const r=D.items.find(i=>i.id===a.p_item&&(i.owner_id||uid)===me);if(!r)return{data:null,error:null};r.lost_at=a.p_on?(r.lost_at||now()):null;if(!a.p_on)r.lost_seen_at=null;if(!a.p_on){const g=D.tags.find(x=>x.id===r.tag_id);D.fth.filter(x=>g&&x.tc===g.tag_code).forEach(t=>{t.closed=true;t.msgs=[]})}return{data:r.lost_at,error:null}}
    if(fn==='finder_clear'){const g=D.tags.find(x=>x.tag_code===tc);D.items.filter(i=>g&&i.tag_id===g.id).forEach(i=>{i.lost_at=null;i.lost_seen_at=null});let k=0;mine.filter(x=>x.tc===tc).forEach(t=>{t.closed=true;t.msgs=[];k++});(window.__cleared=window.__cleared||[]).push(tc);return{data:k,error:null}}}
   // same rules as public.pack_tags (supabase/migrations/20261215120000_pack_tags.sql)
   if(fn==='pack_tags'){const D=__DB;const no=st=>({data:[{status:st,tag_code:null,used:null}],error:null});if(D.fails>=5)return no('too_many');if(!(c in D.codes)||!Object.values(D.tagCodes).includes(c)){D.fails++;return no('invalid')}if(D.codes[c]&&D.codes[c]!==uid){D.fails++;return no('used')}
