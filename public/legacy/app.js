@@ -278,7 +278,7 @@ const nameFor=k=>{const n=CATS.find(c=>c[0]===k)[1];return n+'ของฉัน
 function defMsg(){const n=S.cat&&S.cat!=='tag'?CATS.find(c=>c[0]===S.cat)[1]:'ของ';return `หากพบ${n}ชิ้นนี้ ช่วยแตะ TAP เพื่อส่งข้อความถึงฉันได้เลย ขอบคุณมาก`}
 $('#iname').addEventListener('input',e=>{S.name=e.target.value;validate2();nod();look(0,.9);say(S.name?`“${S.name}” ชื่อน่ารักดี`:'ตั้งชื่อให้หน่อยนะ',{instant:true})});
 $('#iname').addEventListener('blur',()=>look(0,0));
-$('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(S.photo)URL.revokeObjectURL(S.photo);S.photo=URL.createObjectURL(f);paintThumb();hop(24);happy(800);say('ภาพสวย! คนเจอจะจำได้ทันที')});
+$('#file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const d=await shrinkPhoto(f);if(!d){toast('เปิดรูปนี้ไม่ได้ ลองรูปอื่นนะ');return}S.photo=d;paintThumb();hop(24);happy(800);say('ภาพสวย! คนเจอจะจำได้ทันที')});
 function paintThumb(){const im=$('#thumbimg');if(S.photo){im.src=S.photo;im.className='ph'}else{im.src=IMG[S.cat||'tag'];im.className=''}}
 
 /* step 3 */
@@ -412,7 +412,7 @@ hero.addEventListener('pointerleave',()=>{hero.style.setProperty('--rx','0deg');
 /* splash */
 let splashDone=false;
 function endSplash(){if(splashDone)return;splashDone=true;const sp=$('#splash');sp.classList.add('out');buzz();const lg=document.querySelector('.logo');lg&&lg.classList.add('pop');setTimeout(()=>{sp.remove();startApp()},RM?60:520)}
-$('#splash').addEventListener('click',endSplash);setTimeout(endSplash,RM?700:2900);
+$('#splash').addEventListener('click',endSplash);setTimeout(endSplash,RM?700:2300);
 /* ambient hue follows the chosen item */
 
 /* ================= Looply TAP app ================= */
@@ -437,7 +437,15 @@ const PUBLIC_SCREENS=['login','signup','found','boot','legal','iosguide'];let AU
 let sb=null,SESS=null;const CL={state:'off',err:''};
 const save=()=>{try{localStorage.setItem(SKEY,JSON.stringify(ST))}catch(e){}if(sb&&SESS)cloudSoon()};
 const byId=id=>ST.items.find(i=>i.id==id);
-const pic=it=>it.photo||IMG[it.cat]||IMG.tag;
+/* customer photos: shrunk to a 640px JPEG data URL (kept with the item and in a device cache that survives sign-out),
+   and uploaded to the item-photos bucket so other devices get it too */
+const PH_KEY='looply.photos';let PH={};try{PH=JSON.parse(localStorage.getItem(PH_KEY))||{}}catch(e){PH={}}
+function phSave(){try{localStorage.setItem(PH_KEY,JSON.stringify(PH))}catch(e){const k=Object.keys(PH);if(k.length>1){delete PH[k[0]];phSave()}}}
+function phSet(id,d){if(d)PH[id]=d;else delete PH[id];phSave()}
+function shrinkPhoto(f){return new Promise(res=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{try{const M=640,k=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.82))}catch(e){res('')}URL.revokeObjectURL(u)};im.onerror=()=>{URL.revokeObjectURL(u);res('')};im.src=u})}
+const photoOf=it=>PH[it.id]||(it.photo&&!String(it.photo).startsWith('blob:')?it.photo:'')||it.photoUrl||'';
+const pic=it=>photoOf(it)||IMG[it.cat]||IMG.tag;
+const phc=it=>photoOf(it)?' class="uph"':'';
 const carry=()=>ST.items.filter(i=>i.mode==='on'||i.mode==='done');
 const pending=()=>ST.items.filter(i=>i.mode==='on');
 const ini=()=>((ST.user||'').replace(/^คุณ/,'').trim().charAt(0))||'?';
@@ -554,7 +562,7 @@ S_.home=()=>{
   if(c.length){
     const pend=pending().length;
     h+=`<div class="gb"><div><h1 class="ttl">${hello()}</h1><p class="ttl2" style="margin-top:6px">วันนี้พก ${c.length} ชิ้น</p><p class="mut">${pend?`กำลังเตือน ${pend} ชิ้น`:'ยืนยันครบแล้ว'}</p></div>${masHTML('idle','big live')}</div>`;
-    h+=`<div class="rows">${c.map(it=>`<button class="row" data-act="item" data-id="${it.id}"><span class="th"><img src="${pic(it)}" alt=""></span><span class="tx"><b>${esc(it.name)}</b>${it.mode==='on'?rowSub(it):`<span class="grn">${ic('check')} ยืนยันหยิบแล้ว</span>`}</span>${ic('chev','chev')}</button>`).join('')}</div>`;
+    h+=`<div class="rows">${c.map(it=>`<button class="row" data-act="item" data-id="${it.id}"><span class="th"><img src="${pic(it)}"${phc(it)} alt=""></span><span class="tx"><b>${esc(it.name)}</b>${it.mode==='on'?rowSub(it):`<span class="grn">${ic('check')} ยืนยันหยิบแล้ว</span>`}</span>${ic('chev','chev')}</button>`).join('')}</div>`;
     h+=`<div style="height:12px"></div>`;
   }else if(!n){
     h+=`<div class="gb"><div><h1 class="ttl">${hello()}</h1><p class="mut" style="font-size:19px;margin-top:4px">มาผูกสิ่งของชิ้นแรกกัน</p></div>${masHTML('idle','big live')}</div>`+emptyCard();
@@ -567,13 +575,13 @@ S_.home=()=>{
   if(c.length)h+=`<button class="btn" data-go="check">เช็กของก่อนออก</button><button class="btn line" data-go="items" style="margin-top:10px">ดูสิ่งของทั้งหมด</button><small>${ic('info')} การยืนยันแยกตามสิ่งของ</small>`;
   else h+=addBtn();
   return h+`</div>`};
-function tile(it){const [k,t]=stateOf(it);return `<button class="tile" data-act="item" data-id="${it.id}"><span class="pic"><img src="${pic(it)}" alt=""></span><b>${esc(it.name)}</b><span class="dot ${k}">${t}</span></button>`}
+function tile(it){const [k,t]=stateOf(it);return `<button class="tile" data-act="item" data-id="${it.id}"><span class="pic"><img src="${pic(it)}"${phc(it)} alt=""></span><b>${esc(it.name)}</b><span class="dot ${k}">${t}</span></button>`}
 S_.items=()=>`<div class="abody rise"><h1 class="ttl">สิ่งของของฉัน</h1><p class="mut">ดูแลของสำคัญในทุกวัน</p>${mrow('wave',ST.items.length?'สวัสดี! มาดูสิ่งของของคุณกัน':'ยังไม่มีสิ่งของ ผูก TAP ชิ้นแรกกันนะ')}${ST.items.length?`<label class="search">${ic('search')}<input id="q" type="search" placeholder="ค้นหาสิ่งของ…" aria-label="ค้นหาสิ่งของ" autocomplete="off"></label><div class="igrid" id="ig">${ST.items.map(tile).join('')}</div>`:emptyCard()}</div><div class="afoot">${addBtn()}</div>`;
 S_.reminders=()=>`<div class="abody rise"><h1 class="ttl">การเตือนของฉัน</h1><p class="mut">เปิดหรือปิดการเตือนแต่ละชิ้น</p>${streakCard()}<button class="setrow setlink" data-go="remset"><div><b>ตั้งค่าการเตือนซ้ำ</b><span>${nagC()?`เตือนซ้ำ ${nagC()} ครั้ง ทุก ${nagG()} นาที`:'ไม่เตือนซ้ำ'} · เวลาที่ใช้บ่อย</span></div>${swapIc()}</button><div style="height:12px"></div>${ST.items.length?'':emptyCard()}<div class="rows">${ST.items.map(it=>`<div class="row"><button class="row" style="padding:0;border:0;flex:1;width:auto" data-act="item" data-id="${it.id}"><span class="th"><img src="${pic(it)}" alt=""></span><span class="tx"><b>${esc(it.name)}</b><span class="${it.mode==='on'?'vio':''}">${isClock(it)?(it.mode!=='idle'?'เตือน '+esc(it.at)+' · ':'')+daysTxt(it.days):(it.mode==='on'?'เตือน '+hhmm(it.nextAt)+' · ':'')+'ทุก '+fmtEvery(it.every)}</span></span></button><button class="sw" role="switch" aria-checked="${it.mode!=='idle'}" aria-label="เตือน ${esc(it.name)}" data-act="rtog" data-id="${it.id}"></button></div>`).join('')}</div>${mrow('idle','เปิดเตือนไว้ ลูปจะช่วยเตือนก่อนออกจากที่นี่')}</div>`;
 S_.account=()=>{const perm=('Notification' in window)?Notification.permission:'unsupported';return `<div class="abody rise"><h1 class="ttl">บัญชีและการตั้งค่า</h1><p class="mut">จัดการข้อมูลของคุณ</p><div style="height:12px"></div><div class="rows">${cloudRow()}${profileRows()}${pushRow(perm)}<button class="setrow setlink" data-go="remset"><div><b>ตั้งค่าการเตือน</b><span>${nagC()?`เตือนซ้ำ ${nagC()} ครั้ง ทุก ${nagG()} นาที`:'ไม่เตือนซ้ำ'}</span></div>${swapIc()}</button><button class="setrow setlink" data-tut="1"><div><b>ดูวิธีใช้อีกครั้ง</b><span>ฉากสอนสั้น ๆ กับน้องลูป ประมาณ 1 นาที</span></div><span class="swapic tutic" aria-hidden="true">${ic('play')}</span></button><div class="setrow"><div><b>น้องลูปช่วยอธิบาย</b><span>ตอนเพิ่มสิ่งของใหม่</span></div><button class="sw" role="switch" aria-checked="${ST.guide}" aria-label="น้องลูปช่วยอธิบาย" data-act="gtog"></button></div><div class="setrow"><div><b>เสียงน้องลูป</b><span>${TTS&&thVoice?'น้องลูปพูดออกเสียงพร้อมข้อความ':'เครื่องนี้ยังไม่มีเสียงภาษาไทย'}</span></div><button class="sw" role="switch" aria-checked="${ST.voice!==false}" aria-label="เสียงน้องลูป" data-act="vtog"></button></div><div class="setrow"><div><b>น้องลูปเรียกชื่อ</b><span>ทักด้วยชื่อเล่นภาษาไทยของคุณ</span></div><button class="sw" role="switch" aria-checked="${ST.callName!==false}" aria-label="น้องลูปเรียกชื่อ" data-act="ctog"></button></div>${SESS?'':`<div class="setrow"><div><b>ล้างข้อมูลในเครื่อง</b><span>กลับไปเริ่มต้นใหม่</span></div><button class="btn ghost" style="min-height:44px;font-size:16px;padding:0 14px" data-act="reset">ล้าง</button></div>`}</div><p class="mut" style="font-size:14px;margin-top:14px;text-align:center">Looply TAP<br>${SESS?'ข้อมูลเก็บในบัญชีของคุณ':'ข้อมูลเก็บในเครื่องนี้เท่านั้น'}</p></div>`};
 /* item detail: idle / on / done */
 S_.item=id=>{const it=byId(id);if(!it){R.name='home';return S_.home()}
-  const head=(sub)=>`<div class="dtl"><div class="hpic"><img src="${pic(it)}" alt=""></div><div class="hd"><h1 class="ttl">${esc(it.name)}</h1>${sub}</div></div>`;
+  const tno=it.tagCode||it.tagId||'';const head=(sub)=>`<div class="dtl"><div class="hpic${photoOf(it)?' isph':''}"><img src="${pic(it)}"${phc(it)} alt=""><button class="phbtn" data-act="photo" data-id="${it.id}" aria-label="${photoOf(it)?'เปลี่ยนรูป':'ใส่รูปของจริง'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></button></div><div class="hd"><h1 class="ttl">${esc(it.name)}</h1>${sub}${tno?`<small class="tagno">แท็ก TAP #${esc(tno)}</small>`:''}</div></div>`;
   const tab=it.tab||(it.at||it.mode==='idle'?'clock':'count');
   if((it.mode==='idle'||R.edit===it.id)&&tab==='clock')return clockSetupHTML(it,head(`<span class="dot" style="margin-top:6px">${it.mode==='idle'?'ยังไม่เปิดเตือน':'แก้เวลาเตือน'}</span>`));
   if(isClock(it)&&it.mode!=='idle')return clockItemHTML(it,head);
@@ -851,7 +859,8 @@ scr.addEventListener('click',e=>{
    case 'carry':if(it){it.at='';it.nag=0;it.mode='on';it.with=false;it.due=false;it.nextAt=Date.now()+it.every*60000;save();askPerm();toast('เริ่มเตือนทุก '+fmtEvery(it.every));render()}break;
    case 'again':if(it){it.tab=it.at?'clock':'count';it.mode='idle';it.due=false;it.with=false;save();render();toast('เลือกเวลาเตือนรอบใหม่ได้เลย')}break;
    case 'cancel':if(it){it.mode='idle';it.due=false;it.nag=0;save();toast('ยกเลิกการเตือนรอบนี้แล้ว');render()}break;
-   case 'del':if(!armed(a,'แตะอีกครั้งเพื่อลบ'))break;cloudDelete(it);ST.items=ST.items.filter(i=>i.id!==it.id);save();R.stack=[];nav('items',null,{replace:true});break;
+   case 'del':if(!it)break;{const tno=it.tagCode||it.tagId||'';confirmBox('ลบ '+it.name+' ?','การเตือนและรูปของชิ้นนี้จะหายไปและกู้คืนไม่ได้'+(tno?' ส่วนแท็ก TAP #'+tno+' ยังเป็นของคุณ แตะใหม่เพื่อใช้กับของชิ้นอื่นได้':''),'ลบเลย','ไม่ลบ',true).then(ok=>{if(!ok)return;cloudDelete(it);phSet(it.id,null);ST.items=ST.items.filter(i=>i.id!==it.id);save();R.stack=[];nav('items',null,{replace:true});toast('ลบ '+it.name+' แล้ว')})}break;
+   case 'photo':{const fi=document.createElement('input');fi.type='file';fi.accept='image/*';fi.onchange=async()=>{const f=fi.files[0];if(!f||!it)return;const d=await shrinkPhoto(f);if(!d){toast('เปิดรูปนี้ไม่ได้ ลองรูปอื่นนะ');return}it.photo='';phSet(it.id,d);save();render();toast('เปลี่ยนรูปแล้ว');cloudPhoto(it)};fi.click()}break;
    case 'tapnow':R.ctx=a.dataset.ctx||R.ctx||'';nav('tap',id);break;
    case 'fire':if(it){it.nextAt=Date.now()+1500;it._force=1;toast('ลูปจะเตือนในอีกไม่กี่วินาที')}break;
    case 'simok':if(it)confirmIt(it);break;
@@ -889,7 +898,7 @@ $('#dNav').addEventListener('click',e=>{const b=e.target.closest('[data-menu]');
 /* ---- onboarding <-> app ---- */
 function openOnb(){if(!SESS){nav('login',null,{replace:true});return}$('#vOnb').classList.add('show');$('#again').click();S.step=1;go(1)}
 function closeOnb(silent){$('#vOnb').classList.remove('show')}
-function addFromOnb(){const it={id:Date.now(),cat:S.cat||'tag',name:S.name||'สิ่งของใหม่',photo:S.photo||null,msg:S.msg||'',every:60,mode:'idle',with:false,tagId:S.tag||'',tagKind:S.tagKind||'',tagCode:S.urlTag||'',actCode:S.actCode||''};ST.items.unshift(it);save();return it}
+function addFromOnb(){const it={id:Date.now(),cat:S.cat||'tag',name:S.name||'สิ่งของใหม่',photo:null,msg:S.msg||'',every:60,mode:'idle',with:false,tagId:S.tag||'',tagKind:S.tagKind||'',tagCode:S.urlTag||'',actCode:S.actCode||''};ST.items.unshift(it);if(S.photo)phSet(it.id,S.photo);save();return it}
 
 /* ---- cloud (Supabase looply-dev): email login, RLS keeps each user to their own rows ---- */
 const SB_URL=(window.LOOPLY_CONFIG||{}).sbUrl||'',SB_KEY=(window.LOOPLY_CONFIG||{}).sbKey||'';
@@ -913,7 +922,7 @@ async function cloudPull(){
   try{let {data,error}=await sb.from('items').select(CL.old?ITEM_COLS_OLD:ITEM_COLS).order('created_at',{ascending:false});
     if(error&&/remind_at|nag_step|column/i.test(String(error.message))){CL.old=true;({data,error}=await sb.from('items').select(ITEM_COLS_OLD).order('created_at',{ascending:false}))}
     if(error)throw error;
-    loadProfile();const loc=ST.items.filter(i=>!i.cloud);ST.items=data.map(fromRow).concat(loc);ST.items.forEach(i=>_h.set(i.id,hashOf(i)));CL.state='in';save();render();pushSync(false)}
+    loadProfile();const loc=ST.items.filter(i=>!i.cloud),was=new Map(ST.items.map(i=>[String(i.id),i]));ST.items=data.map(fromRow).map(n=>{const o=was.get(String(n.id));if(o&&o.photoUrl)n.photoUrl=o.photoUrl;return n}).concat(loc);pullPhotos();ST.items.forEach(i=>_h.set(i.id,hashOf(i)));CL.state='in';save();render();pushSync(false)}
   catch(e){CL.state='err';CL.err=String(e&&e.message||e);toast('ดึงข้อมูลจากบัญชีไม่สำเร็จ')}}
 async function cloudCreate(it){
   // the package code typed in step 1 (none for another tag of a package this account already opened)
@@ -924,7 +933,7 @@ async function cloudCreate(it){
   const tg={data:{id:row.tag_id}};delete it.actCode;
   const r=await sb.from('items').insert({tag_id:tg.data.id,category:it.cat,name:it.name,message:it.msg||null,remind_every_min:it.every}).select('id').single();
   if(r.error){await sb.from('tags').delete().eq('id',tg.data.id);throw r.error}
-  it.id=r.data.id;it.tagRow=tg.data.id;it.cloud=1;_h.set(it.id,hashOf(it));save();return 'ok'}
+  const old=it.id;it.id=r.data.id;it.tagRow=tg.data.id;it.cloud=1;if(PH[old]){phSet(it.id,PH[old]);phSet(old,null)}_h.set(it.id,hashOf(it));save();if(photoOf(it))cloudPhoto(it);return 'ok'}
 function cloudSoon(){clearTimeout(syncT);syncT=setTimeout(cloudFlush,900)}
 async function cloudFlush(){
   if(!sb||!SESS)return;
@@ -933,7 +942,12 @@ async function cloudFlush(){
     if(!CL.old)Object.assign(row,{remind_at:it.at||null,remind_days:it.days==null?127:it.days,remind_tz:it.tz||DEV_TZ,nag_step:it.nag||0,missed_at:it.missedAt?new Date(it.missedAt).toISOString():null});
     const {error}=await sb.from('items').update(row).eq('id',it.id);
     if(!error)_h.set(it.id,h);else CL.err=error.message}}
-async function cloudDelete(it){if(!sb||!SESS||!it.cloud)return;try{await sb.from('items').delete().eq('id',it.id);if(it.tagRow)await sb.from('tags').delete().eq('id',it.tagRow)}catch(e){}}
+async function pullPhotos(){if(!sb||!SESS)return;try{const {data,error}=await sb.from('items').select('id,photo_url');if(error||!data)return;let ch=0;
+  data.forEach(r=>{const it=byId(r.id);if(!it)return;if(!r.photo_url){if(PH[it.id]&&it.cloud)cloudPhoto(it);return}if(it.photoUrl!==r.photo_url){if(it.photoUrl)phSet(it.id,null);it.photoUrl=r.photo_url;ch=1}});if(ch){save();if(['home','items','item'].includes(R.name))render()}}catch(e){}}
+async function cloudPhoto(it){if(!sb||!SESS||!it.cloud)return;const d=photoOf(it);if(!d.startsWith('data:'))return;
+  try{const b=await (await fetch(d)).blob(),path=SESS.user.id+'/'+it.id+'.jpg';const up=await sb.storage.from('item-photos').upload(path,b,{upsert:true,contentType:'image/jpeg'});if(up.error)return;
+    const url=sb.storage.from('item-photos').getPublicUrl(path).data.publicUrl+'?v='+Date.now();const {error}=await sb.from('items').update({photo_url:url}).eq('id',it.id);if(!error){it.photoUrl=url;save()}}catch(e){}}
+async function cloudDelete(it){if(!sb||!SESS||!it.cloud)return;try{try{await sb.storage.from('item-photos').remove([SESS.user.id+'/'+it.id+'.jpg'])}catch(e){}await sb.from('items').delete().eq('id',it.id);if(it.tagRow)await sb.from('tags').delete().eq('id',it.tagRow)}catch(e){}}
 function authMsg(e){const m=String(e&&e.message||e||'');
   if(/signups? not allowed|signup_disabled/i.test(m))return 'ตอนนี้ระบบยังปิดรับสมัครสมาชิกใหม่';
   if(/invalid login/i.test(m))return 'อีเมลหรือรหัสผ่านไม่ถูกต้อง';if(/not confirmed/i.test(m))return 'ยังไม่ได้ยืนยันอีเมล ตรวจกล่องจดหมายก่อนนะ';
@@ -954,7 +968,7 @@ async function doAuth(kind){
     await cloudPull();R.stack=[];R.name='home';R.arg=null;render();toast('เข้าสู่ระบบแล้ว');if(PENDING_TAG())handleTagLink();else openPendingItem()
   }catch(e){er.style.color='';er.textContent=authMsg(e)}
   finally{btns.forEach(b=>b.setAttribute('aria-disabled','false'))}}
-function confirmBox(title,text,ok,cancel='ยกเลิก'){return new Promise(res=>{const prev=document.activeElement;const w=document.createElement('div');w.className='cfm';w.innerHTML=`<div class="cfm-bg"></div><div class="cfm-card" role="alertdialog" aria-modal="true" aria-labelledby="cfmT" aria-describedby="cfmD"><h2 id="cfmT">${esc(title)}</h2><p id="cfmD">${esc(text)}</p><div class="cfm-b"><button class="btn ghost" data-v="0">${esc(cancel)}</button><button class="btn danger" data-v="1">${esc(ok)}</button></div></div>`;app.appendChild(w);requestAnimationFrame(()=>w.classList.add('on'));
+function confirmBox(title,text,ok,cancel='ยกเลิก',red){return new Promise(res=>{const prev=document.activeElement;const w=document.createElement('div');w.className='cfm'+(red?' red':'');w.innerHTML=`<div class="cfm-bg"></div><div class="cfm-card" role="alertdialog" aria-modal="true" aria-labelledby="cfmT" aria-describedby="cfmD">${red?`<span class="cfm-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></svg></span>`:''}<h2 id="cfmT">${esc(title)}</h2><p id="cfmD">${esc(text)}</p><div class="cfm-b"><button class="btn ghost" data-v="0">${esc(cancel)}</button><button class="btn danger" data-v="1">${esc(ok)}</button></div></div>`;app.appendChild(w);requestAnimationFrame(()=>w.classList.add('on'));
   const done=v=>{w.classList.remove('on');setTimeout(()=>w.remove(),220);removeEventListener('keydown',key,true);prev&&prev.focus&&prev.focus();res(v)};const key=e=>{if(e.key==='Escape'){e.stopPropagation();done(false)}};addEventListener('keydown',key,true);
   w.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)done(b.dataset.v==='1');else if(e.target.classList.contains('cfm-bg'))done(false)});w.querySelector('[data-v="0"]').focus()})}
 async function doLogout(){if(!await confirmBox('ออกจากบัญชี?','คุณต้องเข้าสู่ระบบอีกครั้งเพื่อดูสิ่งของและการเตือนของคุณ','ออกจากบัญชี'))return;await pushDrop();try{await sb.auth.signOut()}catch(e){}SESS=null;ST=seed();_h.clear();save();R.stack=[];nav('login',null,{replace:true})}

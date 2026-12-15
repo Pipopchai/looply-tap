@@ -14,7 +14,7 @@ function qb(t){const st={t,op:'select',row:null,flt:[],single:false};
   then(res,rej){return Promise.resolve(run()).then(res,rej)}};return b}
 window.supabase={createClient:()=>({functions:{invoke:async(f,o)=>{(window.__fn=window.__fn||[]).push([f,o&&o.body]);return window.__fnUrl?{data:{url:window.__fnUrl},error:null}:{data:null,error:{message:'mock'}}}},auth:{getSession:async()=>({data:{session:sess}}),onAuthStateChange(){},
  signInWithPassword:async({email,password})=>{if(password==='wrongpass')return{data:{},error:{message:'Invalid login credentials'}};sess={user:{id:uid,email}};return{data:{session:sess},error:null}},
- signUp:async(a)=>{__signups.push(a);return{data:{session:null},error:null}},signOut:async()=>{sess=null}},from:t=>qb(t),
+ signUp:async(a)=>{__signups.push(a);return{data:{session:null},error:null}},signOut:async()=>{sess=null}},from:t=>qb(t),storage:{from:bk=>({upload:async(path)=>{(window.__up=window.__up||[]).push([bk,path]);return{data:{path},error:null}},getPublicUrl:path=>({data:{publicUrl:'https://x.test/'+bk+'/'+path}}),remove:async(ps)=>{(window.__rm=window.__rm||[]).push(...ps);return{data:[],error:null}}})},
  rpc:async(fn,a)=>{const c=String(a.p_code||'').toUpperCase().trim();
   // same rules as public.activate_tap (supabase/migrations/20261214090000_tap_packs.sql)
   const act=(claim)=>{const tc=String(a.p_tag_code||'').toUpperCase()||null;const D=__DB;const reg=t=>D.tags.some(g=>g.tag_code===t);
