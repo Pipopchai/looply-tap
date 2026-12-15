@@ -957,3 +957,14 @@ img.uph{object-fit:cover;border-radius:22px;border:2px solid rgba(255,255,255,.8
 .fban{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;margin:4px 0 12px;padding:8px 12px 8px 4px;border-radius:22px;background:linear-gradient(150deg,#FFF1F5,#F3EDFF);box-shadow:0 0 0 2px #F0466E inset,0 10px 24px -12px rgba(240,70,110,.5)}
 .fban .mas{width:62px;height:62px;flex:none}
 .fban span{flex:1;min-width:0}.fban b{display:block;font:500 17px var(--fh);color:#3B1050}.fban small{font-size:14px;color:var(--ink2)}
+
+/* lost mode: finder page kicker, owner's item-page button and bar */
+.fkick.flost{color:#D12C55;background:rgba(240,70,110,.12)}
+.fpage.lost .fnote{box-shadow:0 0 0 2px rgba(240,70,110,.35) inset}
+.flostbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:12px 0 4px;padding:12px 16px;border-radius:18px;border:1.5px solid rgba(240,70,110,.45);background:#fff;color:#D12C55;font:600 16px var(--fh);cursor:pointer}
+.flostbtn .ico{width:20px;height:20px}
+.flostbar{display:flex;align-items:center;gap:10px;margin:12px 0 4px;padding:12px 12px 12px 14px;border-radius:18px;background:linear-gradient(150deg,#FFF1F5,#FFE6EE);box-shadow:0 0 0 2px #F0466E inset}
+.flostbar>.ico{width:24px;height:24px;flex:none;color:#D12C55}
+.flostbar div{flex:1;min-width:0}.flostbar b{display:block;font:600 16px var(--fh);color:#B0183F}.flostbar small{display:block;font-size:13px;line-height:1.45;color:var(--ink2)}
+.ffound{flex:none;border:0;border-radius:99px;padding:9px 14px;background:#1FA463;color:#fff;font:600 14px var(--fh);cursor:pointer}
+.fban.lost{background:linear-gradient(150deg,#FFF1F5,#FFE6EE)}
