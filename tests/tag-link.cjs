@@ -39,6 +39,13 @@ const check = (name, ok, got) => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? 
   await p.screenshot({ path: __dirname + '/out/found.png' })
   check('no page errors (2)', errs.length === 0, errs)
 
+  // 2b. The owner, signed out: finder screen first; "เป็นเจ้าของ? เข้าสู่ระบบ" brings the tap back after login.
+  check('owner hint on finder screen', await p.$('#scr [data-act=gologin]') !== null, '')
+  await p.$eval('#scr [data-act=gologin]', e => e.click()); await p.waitForTimeout(400)
+  check('tag remembered for login', await p.evaluate(() => PENDING_TAG()) === 'ZX98WV76', await p.evaluate(() => PENDING_TAG()))
+  // 2c. A tap before sign-up survives a new tab (the confirmation e-mail link)
+  check('pending tag kept in localStorage', await p.evaluate(() => (localStorage.getItem('looply.pendingTag') || '').startsWith('ZX98WV76|')), '')
+
   // 3. Unknown tag.
   ;({ p, errs } = await open('/t/QQQQQQQQ'))
   check('unknown tag screen', await p.evaluate(() => [R.name, R.arg].join()) === 'found,unknown', await p.evaluate(() => [R.name, R.arg]))
@@ -49,7 +56,7 @@ const check = (name, ok, got) => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? 
   await p.evaluate(() => openOnb()); await p.waitForTimeout(600); await p.click('#tocode', F); await p.waitForTimeout(400)
   await p.fill('#code', 'PPPP3333'); await p.waitForTimeout(1200)
   check('pack code without a tag asks to tap one', /แตะ TAP ชิ้นที่จะใช้/.test(await p.$eval('#codeerr', e => e.textContent)) && await p.evaluate(() => S.step) === 1, await p.$eval('#codeerr', e => e.textContent))
-  const viaLink = async tc => { await p.evaluate(tc => { closeOnb(); sessionStorage.setItem('looply.pendingTag', tc); handleTagLink() }, tc); await p.waitForTimeout(900) }
+  const viaLink = async tc => { await p.evaluate(tc => { closeOnb(); setPendingTag(tc); handleTagLink() }, tc); await p.waitForTimeout(900) }
   await viaLink('PK3AAAAA')
   check('unopened pack tag opens the envelope for the code', await p.evaluate(() => S.urlTag === 'PK3AAAAA' && S.ph === 'code' && /PK3AAAAA/.test(document.querySelector('#found').textContent) && !document.querySelector('#codeerr').textContent), await p.evaluate(() => [S.urlTag, S.ph, document.querySelector('#found').textContent, document.querySelector('#codeerr').textContent]))
   await p.fill('#code', 'PPPP3333'); await p.waitForTimeout(2300)
