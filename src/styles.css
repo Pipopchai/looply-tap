@@ -912,9 +912,14 @@ img.uph{object-fit:cover;border-radius:22px;border:2px solid rgba(255,255,255,.8
 .fnote{margin-top:12px;padding:14px 16px}
 .fnote small{display:block;font:500 13px var(--fh);color:var(--ink2);margin-bottom:4px}
 .fnote p{margin:0;font-size:18px;line-height:1.55;color:var(--ink);white-space:pre-wrap;word-break:break-word}
-.fplead .mas{animation:fplead 2.4s ease-in-out infinite;transform-origin:50% 100%}
-@keyframes fplead{0%,100%{transform:rotate(0) translateY(0)}25%{transform:rotate(-4deg) translateY(-3px)}50%{transform:rotate(0) translateY(0)}75%{transform:rotate(4deg) translateY(-3px)}}
-@media (prefers-reduced-motion:reduce){.fplead .mas{animation:none}}
+/* held sad pose: show only the current picture (the .live rule that hides the others is removed here) */
+.fplead .mas img:not(.on),.fban .mas img:not(.on){opacity:0}
+/* sad sway: slow, small rocking from the feet with a little sigh (sink + lift) */
+.fplead .mas{animation:fplead 5.2s ease-in-out infinite;transform-origin:50% 100%}
+.fplead .mas img.on{animation:fsigh 5.2s ease-in-out infinite;transform-origin:50% 96%}
+@keyframes fplead{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+@keyframes fsigh{0%,100%{transform:translateY(1px) scale(1,.985)}25%,75%{transform:translateY(0) scale(1,1)}50%{transform:translateY(1px) scale(1,.985)}}
+@media (prefers-reduced-motion:reduce){.fplead .mas,.fplead .mas img.on{animation:none}}
 .fcall{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;margin-top:8px}
 .fcall .ico{width:20px;height:20px}
 .fchat{margin-top:14px;padding:14px}
