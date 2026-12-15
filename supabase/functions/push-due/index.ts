@@ -199,6 +199,24 @@ Deno.serve(async (req) => {
       }
     }
   }
+  // ---- one-off reminders ("เตือนครั้งเดียว"): sent once, the regular reminder is not touched ----
+  const { data: od, error: oe } = await sb.from('items').select('id,owner_id,name,once_at')
+    .lte('once_at', new Date(now).toISOString()).gt('once_at', new Date(now - 6 * 3600000).toISOString()).is('once_pushed_at', null).limit(MAX_ITEMS)
+  if (oe) console.error('push-due once', oe.message)
+  for (const it of od ?? []) {
+    const { data: claimed } = await sb.from('items').update({ once_pushed_at: new Date(now).toISOString() }).eq('id', it.id).is('once_pushed_at', null).select('id')
+    if (!claimed?.length) continue
+    const { data: subs } = await sb.from('push_subs').select('id,endpoint,p256dh,auth').eq('user_id', it.owner_id)
+    const payload = JSON.stringify({ title: `ถึงเวลาแล้ว อย่าลืม${it.name}นะ!`, body: 'เตือนครั้งเดียวที่ตั้งไว้ แตะ TAP เมื่อเก็บแล้ว', item: it.id, tag: 'once-' + it.id })
+    for (const s of subs ?? []) {
+      try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 1800, urgency: 'high' }); sent++ }
+      catch (e) {
+        const code = (e as { statusCode?: number }).statusCode
+        if (code === 404 || code === 410) { await sb.from('push_subs').delete().eq('id', s.id); gone++ }
+        else console.error('push failed', code, String(e).slice(0, 200))
+      }
+    }
+  }
   // ---- someone tapped an item its owner marked lost ----
   const { data: lm, error: le } = await sb.rpc('lost_to_push')
   if (le) console.error('push-due lost', le.message)
@@ -217,5 +235,5 @@ Deno.serve(async (req) => {
       }
     }
   }
-  return json({ due: due?.length ?? 0, sent, gone, finder: fm?.length ?? 0, lost: lm?.length ?? 0 })
+  return json({ due: due?.length ?? 0, sent, gone, finder: fm?.length ?? 0, lost: lm?.length ?? 0, once: od?.length ?? 0 })
 })

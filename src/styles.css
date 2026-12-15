@@ -989,3 +989,13 @@ img.uph{object-fit:cover;border-radius:22px;border:2px solid rgba(255,255,255,.8
 .remnone .btn{width:100%;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px}
 .remnone .btn .ico{width:20px;height:20px}
 .remnone .fsm{margin:8px 2px 0;font-size:13.5px;text-align:center}
+
+/* one-off reminder (tap your own tag outside reminder time) */
+.oitem{display:flex;align-items:center;gap:14px;margin-top:10px;padding:12px 14px}
+.oitem img{width:64px;height:74px;object-fit:contain;flex:none;filter:drop-shadow(0 6px 6px rgba(70,50,190,.2))}
+.oitem b{display:block;font:600 19px var(--fh);color:var(--ink)}.oitem small{display:block;font-size:13.5px;color:var(--ink2);margin-top:2px}
+.oitem .okeep{display:flex;align-items:center;gap:4px;color:#1A8A55}.oitem .okeep .ico{width:15px;height:15px}
+.oset{display:flex;align-items:center;gap:10px;margin:12px 0 4px;padding:12px 12px 12px 14px;border-radius:18px;background:linear-gradient(150deg,#F3EDFF,#EAF2FF);box-shadow:0 0 0 2px rgba(106,76,245,.35) inset}
+.oset>.ico{width:24px;height:24px;flex:none;color:#5A3BEA}.oset div{flex:1;min-width:0}.oset b{display:block;font:600 16px var(--fh);color:#2A1C7A}.oset small{display:block;font-size:13px;color:var(--ink2)}
+.ocancel{flex:none;border:1.5px solid rgba(106,76,245,.4);border-radius:99px;padding:8px 14px;background:#fff;color:#5A3BEA;font:600 14px var(--fh);cursor:pointer}
+.ochips .chip{min-width:72px}
