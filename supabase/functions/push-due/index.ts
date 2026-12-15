@@ -181,5 +181,23 @@ Deno.serve(async (req) => {
       }
     }
   }
-  return json({ due: due?.length ?? 0, sent, gone })
+  // ---- someone who found an item wrote to its owner (finder chat) ----
+  const { data: fm, error: fe } = await sb.rpc('finder_to_push')
+  if (fe) console.error('push-due finder', fe.message)
+  if (fm?.length) {
+    await sb.rpc('finder_mark_pushed', { p_threads: fm.map((r: { thread_id: string }) => r.thread_id) })
+    for (const r of fm as { thread_id: string; owner_id: string; item_name: string | null; n: number }[]) {
+      const { data: subs } = await sb.from('push_subs').select('id,endpoint,p256dh,auth').eq('user_id', r.owner_id)
+      const payload = JSON.stringify({ title: `มีคนเจอ${r.item_name || 'ของ'}ของคุณ!`, body: r.n > 1 ? `ส่งข้อความมา ${r.n} ข้อความ แตะเพื่ออ่านในแอป` : 'ส่งข้อความมาหาคุณ แตะเพื่ออ่านในแอป', item: 'chat:' + r.thread_id, tag: 'chat-' + r.thread_id })
+      for (const s of subs ?? []) {
+        try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 3600, urgency: 'high' }); sent++ }
+        catch (e) {
+          const code = (e as { statusCode?: number }).statusCode
+          if (code === 404 || code === 410) { await sb.from('push_subs').delete().eq('id', s.id); gone++ }
+          else console.error('push failed', code, String(e).slice(0, 200))
+        }
+      }
+    }
+  }
+  return json({ due: due?.length ?? 0, sent, gone, finder: fm?.length ?? 0 })
 })

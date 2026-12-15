@@ -31,6 +31,23 @@ window.supabase={createClient:()=>({functions:{invoke:async(f,o)=>{(window.__fn=
     if(t&&reg(t))return fail('used');
     if(claim)D.codes[c]=uid;return put(t)};
   if(fn==='check_tap')return{data:act(false).status,error:null};
+  // finder chat: same rules as supabase/migrations/20261215150000_finder_chat.sql
+  {const D=__DB;D.fth=D.fth||[];D.fitems=D.fitems||{ZX98WV76:{owner:'u2',item_id:'iz',name:'กระเป๋าสตางค์',cat:'bag',message:'ถ้าเจอช่วยทักหาหน่อยนะครับ ในนั้นมีบัตรสำคัญ ขอบคุณมาก ๆ',phone:null}};
+   const fitem=tc=>{if(D.fitems[tc])return D.fitems[tc];const g=D.tags.find(x=>x.tag_code===tc);const it=g&&D.items.find(i=>i.tag_id===g.id);return it?{owner:it.owner_id||uid,item_id:it.id,name:it.name,cat:it.category,message:it.message,phone:it.finder_phone||null}:null};
+   const tc=String(a.p_tag_code||'').toUpperCase(),now=()=>new Date().toISOString(),me=sess?uid:null;
+   const add=(t,from)=>{t.msgs.push({id:t.msgs.length+1,from,body:a.p_body||null,photo:a.p_photo||null,lat:a.p_lat??null,lng:a.p_lng??null,at:now()});t.last=now()};
+   if(fn==='finder_view'){const it=fitem(tc);if(!it)return{data:{status:'unknown'},error:null};const t=D.fth.find(x=>x.tc===tc&&x.hash===a.p_token);
+     return{data:{status:'owned',name:it.name,cat:it.cat,message:it.message,phone:it.phone,chat:t?{blocked:t.blocked,closed:!!t.closed,name:t.name,msgs:t.closed?[]:t.msgs}:null},error:null}}
+   if(fn==='finder_send'){const it=fitem(tc);if(!it)return{data:'unknown',error:null};if(!a.p_token||a.p_token.length<32)return{data:'bad',error:null};if(!a.p_body&&!a.p_photo&&a.p_lat==null)return{data:'bad',error:null};
+     let t=D.fth.find(x=>x.tc===tc&&x.hash===a.p_token);if(t&&t.blocked)return{data:'blocked',error:null};if(t&&t.closed)return{data:'closed',error:null};
+     if(!t){if(D.fth.filter(x=>x.tc===tc).length>=5)return{data:'too_many',error:null};t={id:'th'+(++n),tc,owner:it.owner,item_id:it.item_id,item_name:it.name,hash:a.p_token,name:a.p_name||null,blocked:false,closed:false,seen:0,msgs:[]};D.fth.push(t)}
+     add(t,'finder');return{data:'ok',error:null}}
+   const mine=D.fth.filter(x=>x.owner===me&&!x.closed);
+   if(fn==='owner_inbox')return{data:mine.filter(t=>t.msgs.length).map(t=>({id:t.id,tag_code:t.tc,item_id:t.item_id,item_name:t.item_name,finder_name:t.name,last_at:t.last,unread:t.msgs.filter((m,i)=>m.from==='finder'&&i>=t.seen).length,last_body:(t.msgs[t.msgs.length-1]||{}).body||'📷 รูปภาพ',blocked:t.blocked})),error:null};
+   if(fn==='owner_thread'){const t=mine.find(x=>x.id===a.p_thread);if(!t)return{data:{status:'gone'},error:null};t.seen=t.msgs.length;return{data:{status:'ok',tag_code:t.tc,item_id:t.item_id,name:t.name,blocked:t.blocked,msgs:t.msgs},error:null}}
+   if(fn==='owner_send'){const t=mine.find(x=>x.id===a.p_thread);if(!t)return{data:'gone',error:null};add(t,'owner');t.seen=t.msgs.length;return{data:'ok',error:null}}
+   if(fn==='owner_block'){const t=mine.find(x=>x.id===a.p_thread);if(t)t.blocked=a.p_block!==false;return{data:null,error:null}}
+   if(fn==='finder_clear'){let k=0;mine.filter(x=>x.tc===tc).forEach(t=>{t.closed=true;t.msgs=[];k++});(window.__cleared=window.__cleared||[]).push(tc);return{data:k,error:null}}}
   // same rules as public.pack_tags (supabase/migrations/20261215120000_pack_tags.sql)
   if(fn==='pack_tags'){const D=__DB;const no=st=>({data:[{status:st,tag_code:null,used:null}],error:null});if(D.fails>=5)return no('too_many');if(!(c in D.codes)||!Object.values(D.tagCodes).includes(c)){D.fails++;return no('invalid')}if(D.codes[c]&&D.codes[c]!==uid){D.fails++;return no('used')}
     return{data:Object.keys(D.tagCodes).filter(t=>D.tagCodes[t]===c).map(t=>({status:'ok',tag_code:t,used:D.tags.some(g=>g.tag_code===t)})),error:null}}
