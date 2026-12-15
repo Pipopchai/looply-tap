@@ -1,0 +1,64 @@
+// Finder chat: someone else taps a tag → owner's message, น้องลูป asks to contact, chat with photo/location; the owner
+// reads it in the app, answers, and the chat is wiped when the owner taps the tag. Run against `npm run preview`.
+const { chromium } = require('playwright'); const fs = require('fs')
+const BASE = process.env.APP_URL || 'http://localhost:4173'
+let fail = 0
+const check = (name, ok, got) => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : JSON.stringify(got)); if (!ok) fail++ }
+;(async () => {
+  const b = await chromium.launch()
+  const open = async (path, init) => {
+    const ctx = await b.newContext({ viewport: { width: 402, height: 820 }, permissions: ['geolocation'], geolocation: { latitude: 13.7466, longitude: 100.5393 } })
+    await ctx.addInitScript(fs.readFileSync(__dirname + '/mock.js', 'utf8'))
+    if (init) await ctx.addInitScript(init)
+    await ctx.route('**/supabase-js**', r => r.abort())
+    await ctx.route('**/auth/v1/health', r => r.fulfill({ status: 200, body: '{}', headers: { 'access-control-allow-origin': '*' } }))
+    const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message))
+    await p.goto(BASE + path); await p.waitForTimeout(4500); return { p, errs }
+  }
+  fs.mkdirSync(__dirname + '/out', { recursive: true })
+
+  // 1. A stranger (signed out) taps someone's tag.
+  let { p, errs } = await open('/t/ZX98WV76')
+  const txt = () => p.$eval('#scr', e => e.textContent)
+  check('finder page with owner message', /คุณเจอกระเป๋าสตางค์/.test(await txt()) && /ในนั้นมีบัตรสำคัญ/.test(await txt()), (await txt()).slice(0, 200))
+  check('น้องลูป asks to contact the owner', await p.$('#scr .fplead .mas[data-pose=sad]') !== null && /ช่วยติดต่อเจ้าของ/.test(await txt()), '')
+  check('no phone shown when owner hid it', await p.$('#scr .fcall') === null, '')
+  await p.screenshot({ path: __dirname + '/out/finder-1.png' })
+  await p.fill('#fname', 'นัท'); await p.fill('#ftxt', 'เจอที่ร้านกาแฟชั้น 2 ฝากไว้ที่เคาน์เตอร์นะครับ')
+  await p.$eval('[data-fact=send]', e => e.click()); await p.waitForTimeout(1200)
+  check('message sent and shown', await p.$$eval('#fmsgs .fm.me', e => e.length) === 1, await p.$eval('#ferr', e => e.textContent))
+  await p.$eval('[data-fact=loc]', e => e.click()); await p.waitForTimeout(800)
+  check('location attached', await p.$('.fatt.loc') !== null, '')
+  await p.$eval('[data-fact=send]', e => e.click()); await p.waitForTimeout(1200)
+  check('location message links to Google Maps', await p.$eval('#fmsgs', e => !!e.querySelector('a.floc[href^="https://www.google.com/maps?q=13.74"]')), '')
+  check('empty send refused', await p.evaluate(async () => { document.querySelector('[data-fact=send]').click(); await new Promise(r => setTimeout(r, 300)); return /พิมพ์ข้อความ/.test(document.querySelector('#ferr').textContent) }), '')
+  check('only Google Maps links become links', await p.evaluate(async () => { document.querySelector('#ftxt').value = 'ดู https://evil.example/x และ https://maps.app.goo.gl/abc123'; document.querySelector('[data-fact=send]').click(); await new Promise(r => setTimeout(r, 1200)); const last = [...document.querySelectorAll('#fmsgs .fm')].pop(); return last.querySelectorAll('a').length === 1 && last.querySelector('a').href.startsWith('https://maps.app.goo.gl/') }), '')
+  await p.screenshot({ path: __dirname + '/out/finder-2.png' })
+  check('chat kept after reopening (same browser)', await p.evaluate(async () => { F_reload = 1; R.name = 'home'; render(); window.FOUND_TC = 'ZX98WV76'; nav('found', 'owned'); await new Promise(r => setTimeout(r, 900)); return document.querySelectorAll('#fmsgs .fm').length === 3 }), '')
+  check('no page errors (1)', errs.length === 0, errs)
+
+  // 2. Owner: push opens the chat, sees the finder's messages, answers; tapping the tag wipes the chat.
+  const seed = `window.addEventListener('DOMContentLoaded',()=>{__DB.fth=[{id:'th9',tc:'AB23CD45',owner:'u1',item_id:'it1',item_name:'กระเป๋าเป้',hash:'x'.repeat(40),name:'นัท',blocked:false,closed:false,seen:0,last:new Date().toISOString(),msgs:[{id:1,from:'finder',body:'เจอที่ร้านกาแฟชั้น 2 ฝากไว้ที่เคาน์เตอร์นะครับ',at:new Date().toISOString()},{id:2,from:'finder',lat:13.7466,lng:100.5393,at:new Date().toISOString()}]}]})`
+  ;({ p, errs } = await open('/', seed))
+  await p.fill('#lem', 'a@b.co'); await p.fill('#lpw', 'goodpass1'); await p.click('[data-act=login]', { force: true }); await p.waitForTimeout(2500)
+  await p.evaluate(() => { ST.items.unshift({ id: 'it1', cat: 'bag', name: 'กระเป๋าเป้', msg: '', every: 60, mode: 'idle', with: false, tagId: 'x', tagKind: 'code', tagCode: 'AB23CD45', cloud: 1 }); loadInbox() }); await p.waitForTimeout(800)
+  check('home banner: someone found your item', /มีคนเจอกระเป๋าเป้ของคุณ/.test(await p.$eval('#scr', e => e.textContent)), '')
+  await p.screenshot({ path: __dirname + '/out/owner-home.png' })
+  check('drawer shows unread badge', await p.evaluate(() => { drawer(true); const b = document.querySelector('#dNav [data-menu=inbox] .fbadge'); const ok = b && !b.hidden && b.textContent === '2'; drawer(false); return ok }), '')
+  await p.$eval('#scr .fban', e => e.click()); await p.waitForTimeout(900)
+  check('owner chat opened', await p.evaluate(() => R.name === 'chat' && document.querySelectorAll('#fmsgs .fm.them').length === 2), await p.evaluate(() => R.name))
+  await p.fill('#ftxt', 'ขอบคุณมากครับ เดี๋ยวเย็นนี้ไปรับ'); await p.$eval('[data-fact=send]', e => e.click()); await p.waitForTimeout(1000)
+  check('owner reply shown', await p.$$eval('#fmsgs .fm.me', e => e.length) === 1, '')
+  await p.screenshot({ path: __dirname + '/out/owner-chat.png' })
+  await p.evaluate(() => { confirmIt(byId('it1')) }); await p.waitForTimeout(800)
+  check('owner tap wipes the chat', await p.evaluate(() => (window.__cleared || []).includes('AB23CD45') && __DB.fth[0].closed && !document.querySelector('#scr .fban')), await p.evaluate(() => window.__cleared))
+  check('push "chat:" link opens the chat screen', await p.evaluate(async () => { __DB.fth[0].closed = false; __DB.fth[0].msgs = [{ id: 1, from: 'finder', body: 'hi', at: new Date().toISOString() }]; OPEN_ITEM = 'chat:th9'; openPendingItem(); await new Promise(r => setTimeout(r, 700)); return R.name === 'chat' && R.arg === 'th9' }), '')
+  check('no page errors (2)', errs.length === 0, errs)
+
+  // 3. After the owner got it back the finder sees a thank-you, and the phone shows when the owner chose to show it.
+  ;({ p, errs } = await open('/t/ZX98WV76', `window.addEventListener('DOMContentLoaded',()=>{__DB.fitems={ZX98WV76:{owner:'u2',item_id:'iz',name:'ร่ม',cat:'umb',message:'',phone:'081-234-5678'}};localStorage.setItem('looply.f.ZX98WV76','y'.repeat(48));__DB.fth=[{id:'t1',tc:'ZX98WV76',owner:'u2',hash:'y'.repeat(48),closed:true,msgs:[]}]})`))
+  check('closed chat: thank-you, no composer', /ได้ของคืนแล้ว/.test(await p.$eval('#scr', e => e.textContent)) && await p.$('#ftxt') === null, '')
+  check('phone button when the owner shows it', await p.$eval('#scr .fcall', e => e.getAttribute('href')) === 'tel:0812345678', '')
+  check('no page errors (3)', errs.length === 0, errs)
+  await b.close(); process.exit(fail ? 1 : 0)
+})()

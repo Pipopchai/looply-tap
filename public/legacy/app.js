@@ -568,7 +568,7 @@ const emptyCard=()=>`<div class="emp"><div class="stp"><i>1</i><div><b>ติด
 const S_={};
 S_.home=()=>{
   const c=carry(),n=ST.items.length;
-  let h=`<div class="abody rise">`;
+  let h=`<div class="abody rise">`+(window.inboxBanner?inboxBanner():'');
   if(c.length){
     const pend=pending().length;
     h+=`<div class="gb"><div><h1 class="ttl">${hello()}</h1><p class="ttl2" style="margin-top:6px">วันนี้พก ${c.length} ชิ้น</p><p class="mut">${pend?`กำลังเตือน ${pend} ชิ้น`:'ยืนยันครบแล้ว'}</p></div>${masHTML('idle','big live')}</div>`;
@@ -624,8 +624,8 @@ function render(){
   if(isRoot){hd.className='avatar';hd.innerHTML=ini();hd.setAttribute('aria-label','โปรไฟล์')}
   else{hd.className='ib';hd.innerHTML=`<svg viewBox="0 0 24 24">${IC.back}</svg>`;hd.setAttribute('aria-label','กลับหน้าหลัก')}
   $('#dName').textContent=ST.user;$('#dAv').textContent=ini();
-  const cur={home:'home',items:'items',item:'items',reminders:'reminders',remset:'reminders',account:'account',check:'home',tap:'home',wrong:'home',checkdone:'home'}[R.name];
-  $('#dNav').innerHTML=[['home','home','หน้าแรก'],['items','bag','สิ่งของของฉัน'],['reminders','bell','การเตือนของฉัน'],['add','plus','เพิ่ม TAP'],['account','gear','บัญชีและการตั้งค่า'],['tut','play','ดูวิธีใช้อีกครั้ง']].concat(ST.role==='admin'?[['admin','nfc','เครื่องมือทีมงาน: เขียนแท็ก']]:[]).map(([k,i,t])=>`<button class="mi ${k===cur?'cur':''}" data-menu="${k}">${ic(i)} ${t}</button>`).join('');
+  const cur={home:'home',items:'items',item:'items',reminders:'reminders',remset:'reminders',account:'account',check:'home',tap:'home',inbox:'inbox',chat:'inbox',wrong:'home',checkdone:'home'}[R.name];
+  $('#dNav').innerHTML=[['home','home','หน้าแรก'],['items','bag','สิ่งของของฉัน'],['reminders','bell','การเตือนของฉัน'],['add','plus','เพิ่ม TAP'],['inbox','chat','ข้อความจากคนเจอ'],['account','gear','บัญชีและการตั้งค่า'],['tut','play','ดูวิธีใช้อีกครั้ง']].concat(ST.role==='admin'?[['admin','nfc','เครื่องมือทีมงาน: เขียนแท็ก']]:[]).map(([k,i,t])=>`<button class="mi ${k===cur?'cur':''}" data-menu="${k}">${ic(IC[i]?i:'info')} ${t}${k==='inbox'?`<span class="fbadge"${window.INBOX_N?'':' hidden'}>${window.INBOX_N||0}</span>`:''}</button>`).join('');
   if(R.name==='item'){const it=byId(R.arg);if(it&&$('#gsvg'))initGauge(it);if(it&&it.mode==='on'&&!it.at)tickRing();if(it&&$('#dsvg'))initDial(()=>hm(it.dAt),(h,m)=>{it.dAt=fmtHM(h,m);document.querySelectorAll('.pchip').forEach(c=>{const on=c.querySelector('span').textContent===it.dAt;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)})})}
   if(R.name==='remset'&&$('#dsvg'))initDial(()=>hm(RS.p[RS.sel].t),(h,m)=>{RS.p[RS.sel].t=fmtHM(h,m);const c=document.querySelector('.pchip.on span');if(c)c.textContent=RS.p[RS.sel].t});
   if(R.name==='items'){const q=$('#q');q&&q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();$('#ig').innerHTML=ST.items.filter(i=>i.name.toLowerCase().includes(v)||(NAMES[i.cat]||'').includes(v)).map(tile).join('')||`<p class="mut" style="grid-column:1/3;text-align:center;padding:20px">ไม่พบสิ่งของ</p>`})}
@@ -840,7 +840,7 @@ async function remSave(){const lbl=$('#pLabel');if(lbl&&RS.p[RS.sel])RS.p[RS.sel
 /* ---- NFC (real on Android Chrome, simulated elsewhere) ---- */
 let nfcCtl=null;
 async function startNFC(it){try{if(nfcCtl)nfcCtl.abort();if(!('NDEFReader' in window)||!it)return;nfcCtl=new AbortController();const rd=new NDEFReader();await rd.scan({signal:nfcCtl.signal});rd.onreading=ev=>{const uc=urlCodeOf(ev);if(uc){const o=ST.items.find(i=>i.id!==it.id&&i.tagCode===uc);if(it.tagCode===uc)return confirmIt(it);if(o||it.tagCode){it.wrongSn=o?o.tagId:uc;return nav('wrong',it.id,{replace:true})}}const sn=ev.serialNumber||'';const other=ST.items.find(i=>i.id!==it.id&&i.tagId&&i.tagId===sn);if(!sn||!it.tagId)return;if(other||it.tagCode){it.wrongSn=sn;nav('wrong',it.id,{replace:true})}else if(it.tagKind==='code'){it.tagId=sn;it.tagKind='nfc';save();confirmIt(it)}else if(it.tagId===sn)confirmIt(it);else{it.wrongSn=sn;nav('wrong',it.id,{replace:true})}}}catch(e){document.documentElement.classList.add('nonfc')}}
-function confirmIt(it){if(nfcCtl){try{nfcCtl.abort()}catch(e){}}let up=false;if(isClock(it))up=clockTaken(it);else{it.mode='done';it.due=false;it.with=true;it.doneAt=Date.now()}save();$('#notif').classList.remove('on');if(isClock(it)&&it.mode==='done')celebrate(up);
+function confirmIt(it){if(nfcCtl){try{nfcCtl.abort()}catch(e){}}window.finderClearFor&&finderClearFor(it);let up=false;if(isClock(it))up=clockTaken(it);else{it.mode='done';it.due=false;it.with=true;it.doneAt=Date.now()}save();$('#notif').classList.remove('on');if(isClock(it)&&it.mode==='done')celebrate(up);
   if(R.ctx==='check'){R.stack=R.stack.filter(s=>s.name!=='tap'&&s.name!=='wrong');nav('check',null,{replace:true});toast('ยืนยัน '+it.name+' แล้ว')}else nav('item',it.id,{replace:true})}
 /* ---- actions ---- */
 scr.addEventListener('click',e=>{
@@ -908,7 +908,7 @@ $('#dNav').addEventListener('click',e=>{const b=e.target.closest('[data-menu]');
 /* ---- onboarding <-> app ---- */
 function openOnb(){if(!SESS){nav('login',null,{replace:true});return}$('#vOnb').classList.add('show');$('#again').click();S.step=1;go(1)}
 function closeOnb(silent){$('#vOnb').classList.remove('show')}
-function addFromOnb(){const it={id:Date.now(),cat:S.cat||'tag',name:S.name||'สิ่งของใหม่',photo:null,msg:S.msg||'',every:60,mode:'idle',with:false,tagId:S.tag||'',tagKind:S.tagKind||'',tagCode:S.urlTag||'',actCode:S.actCode||''};ST.items.unshift(it);if(S.photo)phSet(it.id,S.photo);save();return it}
+function addFromOnb(){const it={id:Date.now(),cat:S.cat||'tag',name:S.name||'สิ่งของใหม่',photo:null,msg:S.msg||'',every:60,mode:'idle',with:false,tagId:S.tag||'',tagKind:S.tagKind||'',tagCode:S.urlTag||'',actCode:S.actCode||'',phone:S.showPhone&&S.phone?S.phone.trim():''};ST.items.unshift(it);if(S.photo)phSet(it.id,S.photo);save();return it}
 
 /* ---- cloud (Supabase looply-dev): email login, RLS keeps each user to their own rows ---- */
 const SB_URL=(window.LOOPLY_CONFIG||{}).sbUrl||'',SB_KEY=(window.LOOPLY_CONFIG||{}).sbKey||'';
@@ -932,7 +932,7 @@ async function cloudPull(){
   try{let {data,error}=await sb.from('items').select(CL.old?ITEM_COLS_OLD:ITEM_COLS).order('created_at',{ascending:false});
     if(error&&/remind_at|nag_step|column/i.test(String(error.message))){CL.old=true;({data,error}=await sb.from('items').select(ITEM_COLS_OLD).order('created_at',{ascending:false}))}
     if(error)throw error;
-    loadProfile();const loc=ST.items.filter(i=>!i.cloud),was=new Map(ST.items.map(i=>[String(i.id),i]));ST.items=data.map(fromRow).map(n=>{const o=was.get(String(n.id));if(o&&o.photoUrl)n.photoUrl=o.photoUrl;return n}).concat(loc);pullPhotos();ST.items.forEach(i=>_h.set(i.id,hashOf(i)));CL.state='in';save();render();pushSync(false)}
+    loadProfile();const loc=ST.items.filter(i=>!i.cloud),was=new Map(ST.items.map(i=>[String(i.id),i]));ST.items=data.map(fromRow).map(n=>{const o=was.get(String(n.id));if(o&&o.photoUrl)n.photoUrl=o.photoUrl;return n}).concat(loc);pullPhotos();ST.items.forEach(i=>_h.set(i.id,hashOf(i)));CL.state='in';save();render();pushSync(false);window.loadInbox&&loadInbox()}
   catch(e){CL.state='err';CL.err=String(e&&e.message||e);toast('ดึงข้อมูลจากบัญชีไม่สำเร็จ')}}
 async function cloudCreate(it){
   // the package code typed in step 1 (none for another tag of a package this account already opened)
@@ -941,7 +941,7 @@ async function cloudCreate(it){
   const row=Array.isArray(act.data)?act.data[0]:act.data;
   if(!row||row.status!=='ok')return row&&row.status||'invalid';
   const tg={data:{id:row.tag_id}};delete it.actCode;
-  const r=await sb.from('items').insert({tag_id:tg.data.id,category:it.cat,name:it.name,message:it.msg||null,remind_every_min:it.every}).select('id').single();
+  const r=await sb.from('items').insert({tag_id:tg.data.id,category:it.cat,name:it.name,message:it.msg||null,remind_every_min:it.every,...(it.phone?{finder_phone:it.phone}:{})}).select('id').single();
   if(r.error){await sb.from('tags').delete().eq('id',tg.data.id);throw r.error}
   const old=it.id;it.id=r.data.id;it.tagRow=tg.data.id;it.cloud=1;if(PH[old]){phSet(it.id,PH[old]);phSet(old,null)}_h.set(it.id,hashOf(it));save();if(photoOf(it))cloudPhoto(it);return 'ok'}
 function cloudSoon(){clearTimeout(syncT);syncT=setTimeout(cloudFlush,900)}
@@ -1009,7 +1009,7 @@ async function handleTagLink(){
   if(st==='ready'){openOnb();S.urlTag=tc;S.actCode='';pose('joy',1400);say('TAP ชิ้นนี้อยู่ในซองที่เปิดใช้แล้ว ตั้งชื่อของได้เลย');bindTagLocal(tc,'code');return}
   if(st==='unclaimed'){openOnb();S.urlTag=tc;s1Phase('code',tc);pose('joy',1400);say('TAP ใหม่! ใส่เลขในซองเพื่อเปิดใช้งานนะ');setTimeout(()=>$('#code').focus({preventScroll:true}),300);return}
   if(st==='mine'){const it=ST.items.find(i=>i.tagCode===tc||String(i.id)===String(itemId));if(it){R.ctx='';confirmIt(it);toast('แตะ TAP ของ'+it.name+'แล้ว');return}R.stack=[];nav('home',null,{replace:true});toast('TAP ชิ้นนี้เป็นของคุณ แต่ยังโหลดของชิ้นนี้ไม่เสร็จ ลองแตะอีกครั้งนะ');return}
-  R.stack=[];nav('found',st,{replace:true})}
+  window.FOUND_TC=tc;R.stack=[];nav('found',st,{replace:true})}
 S_.found=st=>`<div class="abody rise"><h1 class="ttl">${st==='owned'?'ของชิ้นนี้มีเจ้าของแล้ว':'ไม่พบ TAP นี้'}</h1><p class="mut">${st==='owned'?'ขอบคุณที่ช่วยแตะนะ หน้าสำหรับติดต่อเจ้าของของจะเปิดให้ใช้เร็ว ๆ นี้':'ระบบไม่รู้จักเลข TAP นี้ อาจไม่ใช่ TAP ของ Looply หรือลิงก์ผิด ลองแตะใหม่อีกครั้ง'}</p>${mrow(st==='owned'?'joy':'think',st==='owned'?'เจ้าของต้องดีใจแน่ ๆ':'อืม… ฉันไม่รู้จัก TAP นี้')}${SESS?'':'<button class="btn ghost" data-act="gologin" style="margin-top:14px">เป็นเจ้าของ? เข้าสู่ระบบ</button>'}</div>`;
 
 /* ---- profile + sign-up (name, mobile, PDPA consent) ---- */
@@ -1043,7 +1043,7 @@ function pushRow(perm){const row=(t,s,btn)=>`<div class="setrow"><div><b>${t}</b
   return row('การแจ้งเตือน','ให้น้องลูปเตือนได้แม้ปิดแอปหรือปิดหน้าจอ',b('perm','เปิด'))}
 /* tapping a reminder opens that item */
 let OPEN_ITEM=(()=>{try{const u=new URL(location.href),v=u.searchParams.get('item');if(v){u.searchParams.delete('item');history.replaceState(null,'',u.pathname+u.search+u.hash)}return v||''}catch(e){return ''}})();
-function openPendingItem(){if(!OPEN_ITEM||!SESS)return;const id=OPEN_ITEM;OPEN_ITEM='';if(id==='check'){R.stack=[];R.name='home';R.arg=null;R.ctx='check';nav('check');return}if(byId(id)){R.stack=[];R.name='home';R.arg=null;nav('item',id)}}
+function openPendingItem(){if(!OPEN_ITEM||!SESS)return;const id=OPEN_ITEM;OPEN_ITEM='';if(id.startsWith('chat:')){R.stack=[];R.name='home';R.arg=null;nav('chat',id.slice(5));window.loadInbox&&loadInbox();return}if(id==='check'){R.stack=[];R.name='home';R.arg=null;R.ctx='check';nav('check');return}if(byId(id)){R.stack=[];R.name='home';R.arg=null;nav('item',id)}}
 try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.type==='open-item'&&d.item){OPEN_ITEM=d.item;openPendingItem()}if(d.type==='refresh'){cloudRefresh(true);if(d.act==='skip')toast('วันนี้ไม่เตือนแล้ว');if(d.act==='snooze')toast('อีก 10 นาทีลูปเตือนใหม่')}})}catch(e){}
 S_.iosguide=()=>`<div class="abody rise"><h1 class="ttl">เปิดแจ้งเตือนบน iPhone</h1><p class="mut">ทำครั้งเดียว แล้วน้องลูปจะเตือนได้แม้ปิดแอป</p>${mrow('wave','ทำตามนี้ทีละขั้นนะ')}
 <ol class="steps"><li>เปิดเว็บนี้ด้วย <b>Safari</b> (ต้องเป็น iOS 16.4 ขึ้นไป)</li><li>กดปุ่ม <b>แชร์</b> <span class="shr" aria-hidden="true">⬆︎</span> ที่แถบล่าง</li><li>เลื่อนลงแล้วกด <b>เพิ่มไปยังหน้าจอโฮม</b></li><li>กด <b>เพิ่ม</b> มุมขวาบน</li><li>เปิด <b>Looply Tap</b> จากไอคอนบนหน้าจอโฮม แล้วเข้าสู่ระบบ</li><li>ไปที่ <b>บัญชีและการตั้งค่า</b> แล้วกด <b>เปิด</b> ที่การแจ้งเตือน และกด <b>อนุญาต</b></li></ol></div><div class="afoot"><button class="btn" data-act="legalback">เข้าใจแล้ว</button></div>`;
