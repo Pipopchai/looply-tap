@@ -67,8 +67,9 @@ S_.found=st=>{
 async function loadFinder(quiet){
   const tc=F.tc;if(!tc||!sb)return;
   try{const d=await rpc('finder_view',{p_tag_code:tc,p_token:tokenFor(tc)});if(F.tc!==tc)return;
-    const before=JSON.stringify(F.data&&F.data.chat);F.data=d;
+    const before=JSON.stringify(F.data&&F.data.chat),same=JSON.stringify(F.data)===JSON.stringify(d);F.data=d;
     if(R.name!=='found')return;
+    if(quiet&&same)return;
     if(quiet&&$('#fmsgs')&&d.chat&&!d.chat.closed&&!d.chat.blocked){if(before!==JSON.stringify(d.chat)){const box=$('#fmsgs');box.innerHTML=msgsHTML(d.chat.msgs,'finder');box.scrollTop=box.scrollHeight}return}
     render()}
   catch(e){F.err='เปิดไม่สำเร็จ ลองแตะ TAP ใหม่อีกครั้งนะ';if(R.name==='found'&&!F.data)render()}}

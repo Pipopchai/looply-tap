@@ -69,7 +69,7 @@ const check = (name, ok, got) => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? 
   const nt = await p.$eval('#scr', e => e.textContent)
   check('normal tag: item name and owner nickname shown', /ของชิ้นนี้มีเจ้าของแล้ว/.test(nt) && /ร่ม/.test(nt) && /ต้น/.test(nt), nt.slice(0, 200))
   check('normal tag: no chat, message or phone', await p.$('#ftxt') === null && await p.$('#scr .fcall') === null && !/ข้อความลับ/.test(nt) && await p.$('#scr .fplead') === null, '')
-  const seen = new Set(); for (let i = 0; i < 24; i++) { seen.add(await p.$eval('#scr .fstand .mas img.on', e => e.dataset.p)); await p.waitForTimeout(250) }
+  const seen = new Set(await p.evaluate(() => new Promise(res => { const m = document.querySelector('#scr .fstand .mas'); const s = new Set([m.querySelector('img.on').dataset.p]); const o = new MutationObserver(() => { const on = m.querySelector('img.on'); if (on) s.add(on.dataset.p) }); o.observe(m, { subtree: true, attributes: true, attributeFilter: ['class'] }); setTimeout(() => { o.disconnect(); res([...s]) }, 7000) })))
   check('normal tag: น้องลูป stands and blinks', seen.has('idle') && seen.has('blink') && [...seen].every(x => x === 'idle' || x === 'blink'), [...seen])
   check('normal tag: one picture at a time', await p.$$eval('#scr .fstand .mas img', a => a.filter(i => +getComputedStyle(i).opacity > 0).length) === 1, '')
   check('normal tag: sending is refused', await p.evaluate(async () => (await sb.rpc('finder_send', { p_tag_code: 'ZX98WV76', p_token: 'q'.repeat(40), p_body: 'hi' })).data) === 'not_lost', '')

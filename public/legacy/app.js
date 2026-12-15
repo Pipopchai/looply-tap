@@ -1008,7 +1008,7 @@ async function handleTagLink(){
   setPendingTag('');FOUND_TAG=st==='owned'&&!SESS?tc:'';
   if(st==='ready'){openOnb();S.urlTag=tc;S.actCode='';pose('joy',1400);say('TAP ชิ้นนี้อยู่ในซองที่เปิดใช้แล้ว ตั้งชื่อของได้เลย');bindTagLocal(tc,'code');return}
   if(st==='unclaimed'){openOnb();S.urlTag=tc;s1Phase('code',tc);pose('joy',1400);say('TAP ใหม่! ใส่เลขในซองเพื่อเปิดใช้งานนะ');setTimeout(()=>$('#code').focus({preventScroll:true}),300);return}
-  if(st==='mine'){const it=ST.items.find(i=>i.tagCode===tc||String(i.id)===String(itemId));if(it){R.ctx='';confirmIt(it);toast('แตะ TAP ของ'+it.name+'แล้ว');return}R.stack=[];nav('home',null,{replace:true});toast('TAP ชิ้นนี้เป็นของคุณ แต่ยังโหลดของชิ้นนี้ไม่เสร็จ ลองแตะอีกครั้งนะ');return}
+  if(st==='mine'){const it=ST.items.find(i=>i.tagCode===tc||String(i.id)===String(itemId));if(it){R.ctx='';if(window.tagTapMine&&tagTapMine(it))return;confirmIt(it);toast('แตะ TAP ของ'+it.name+'แล้ว');return}R.stack=[];nav('home',null,{replace:true});toast('TAP ชิ้นนี้เป็นของคุณ แต่ยังโหลดของชิ้นนี้ไม่เสร็จ ลองแตะอีกครั้งนะ');return}
   window.FOUND_TC=tc;R.stack=[];nav('found',st,{replace:true})}
 S_.found=st=>`<div class="abody rise"><h1 class="ttl">${st==='owned'?'ของชิ้นนี้มีเจ้าของแล้ว':'ไม่พบ TAP นี้'}</h1><p class="mut">${st==='owned'?'ขอบคุณที่ช่วยแตะนะ หน้าสำหรับติดต่อเจ้าของของจะเปิดให้ใช้เร็ว ๆ นี้':'ระบบไม่รู้จักเลข TAP นี้ อาจไม่ใช่ TAP ของ Looply หรือลิงก์ผิด ลองแตะใหม่อีกครั้ง'}</p>${mrow(st==='owned'?'joy':'think',st==='owned'?'เจ้าของต้องดีใจแน่ ๆ':'อืม… ฉันไม่รู้จัก TAP นี้')}${SESS?'':'<button class="btn ghost" data-act="gologin" style="margin-top:14px">เป็นเจ้าของ? เข้าสู่ระบบ</button>'}</div>`;
 
