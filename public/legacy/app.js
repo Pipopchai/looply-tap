@@ -2,7 +2,10 @@ const IMG={bottle:'/img/bottle.webp',bag:'/img/bag.webp',head:'/img/head.webp',h
 const CATS=[['bottle','ขวดน้ำ'],['bag','กระเป๋า'],['head','หูฟัง'],['helmet','หมวกกันน็อก'],['lunch','กล่องข้าว'],['keys','พวงกุญแจ'],['umb','ร่ม'],['pencil','กระเป๋าดินสอ'],['glass','กล่องแว่น'],['racket','ไม้แร็กเก็ต'],['suit','กระเป๋าเดินทาง'],['tag','อื่น ๆ']];
 const LABELS=['เชื่อม TAP','เลือกสิ่งของ','ข้อมูลสำหรับผู้พบ'];
 const $=s=>document.querySelector(s);
-const HAS_NFC='NDEFReader' in window;if(!HAS_NFC)document.documentElement.classList.add('nonfc');
+const HAS_NFC='NDEFReader' in window;
+// the app on the iPhone home screen (a tag tap opens Safari; the tag is handed back, see tag_handoff_put)
+const IOS_APP=()=>(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))&&((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true);
+const IOS_TAP_HINT=()=>IOS_APP()?'แตะ TAP ที่หลัง iPhone แล้วกลับมาที่แอปนี้ แอปจะเจอ TAP ให้เอง หรือใส่เลขในซอง':'เครื่องนี้อ่าน NFC บนเว็บไม่ได้ แตะ TAP ด้วยมือถือ (ลิงก์จะเปิดแอปเอง) หรือใส่เลขในซอง';if(!HAS_NFC)document.documentElement.classList.add('nonfc');
 const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const S={step:1,tag:'',cat:null,name:'',photo:null,msg:'',showPhone:false,phone:'',msgEdited:false};
 const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(16)}catch(e){}};
@@ -160,7 +163,7 @@ function go(n){
   $('#back').hidden=n===4;
   $('#prog').style.visibility=n===4?'hidden':'visible';
   const cta=$('#cta');
-  if(n===1){cta.textContent=S.ph==='code'?'เปิดใช้งาน':'เริ่มสแกน TAP';say('สวัสดี! ฉันน้องลูป แตะ TAP ที่หลังมือถือได้เลย');$('#ctahint').textContent=HAS_NFC?'แตะแล้วเครื่องจะอ่านรหัสจากสติกเกอร์จริง':'เครื่องนี้อ่าน NFC บนเว็บไม่ได้ แตะ TAP ด้วยมือถือ (ลิงก์จะเปิดแอปเอง) หรือใส่เลขในซอง'}
+  if(n===1){cta.textContent=S.ph==='code'?'เปิดใช้งาน':'เริ่มสแกน TAP';say('สวัสดี! ฉันน้องลูป แตะ TAP ที่หลังมือถือได้เลย');$('#ctahint').textContent=HAS_NFC?'แตะแล้วเครื่องจะอ่านรหัสจากสติกเกอร์จริง':IOS_TAP_HINT()}
   if(n===2){cta.textContent='ถัดไป';say('ติด TAP ไว้กับอะไรดีนะ เลือกหมวดเลย');validate2()}
   if(n===3){cta.textContent='บันทึกและผูก TAP';$('#ctahint').textContent='';say('บอกคนที่เจอสั้น ๆ ก็พอ ส่วนเบอร์โทรไม่ต้องเปิดก็ได้');paintPv();cta.setAttribute('aria-disabled','false')}
   if(n===4){$('#foot').style.display='none'}else $('#foot').style.display='';
@@ -225,7 +228,7 @@ function bindTagLocal(id,kind){
 function stopWait(){const sc=$('#scan');sc.classList.remove('on','wait');scanning=false;if(nfcAb){try{nfcAb.abort()}catch(e){}nfcAb=null}}
 async function scanNFC(){
   if(scanning)return;
-  if(!HAS_NFC){pose('worry',1800);shake();say('เบราว์เซอร์นี้อ่าน NFC เองไม่ได้ ลองแตะ TAP ที่ด้านบนหลังมือถือ ลิงก์จะเปิดแอปเองนะ');$('#codeerr').textContent='อ่าน NFC บนเว็บได้เฉพาะ Chrome บน Android แตะ TAP ด้วยมือถือ (ลิงก์จะเปิดแอปเอง) หรือใส่เลขเปิดใช้งานในซองได้เลย';$('#code').focus({preventScroll:true});return}
+  if(!HAS_NFC){pose('worry',1800);shake();say('เบราว์เซอร์นี้อ่าน NFC เองไม่ได้ ลองแตะ TAP ที่ด้านบนหลังมือถือ ลิงก์จะเปิดแอปเองนะ');$('#codeerr').textContent=IOS_APP()?'แตะ TAP ที่ขอบบนหลัง iPhone แล้วกดแจ้งเตือนที่เด้งขึ้น จากนั้นกลับมาที่แอปนี้ แอปจะเจอ TAP ให้เอง หรือใส่เลขเปิดใช้งานในซองได้เลย':'อ่าน NFC บนเว็บได้เฉพาะ Chrome บน Android แตะ TAP ด้วยมือถือ (ลิงก์จะเปิดแอปเอง) หรือใส่เลขเปิดใช้งานในซองได้เลย';$('#code').focus({preventScroll:true});return}
   try{
     nfcAb=new AbortController();const rd=new NDEFReader();
     await rd.scan({signal:nfcAb.signal});
@@ -438,7 +441,7 @@ function seed(){return{user:'',guide:true,items:[]}}
 if(!ST||!Array.isArray(ST.items))ST=seed();
 if(ST.user==='คุณพี')ST.user='';delete ST.localOnly;setTimeout(syncName,0);
 /* signed-in only: these screens are open without an account */
-const PUBLIC_SCREENS=['login','signup','found','boot','legal','iosguide','handoff'];let AUTH_READY=false;
+const PUBLIC_SCREENS=['login','signup','found','boot','legal','iosguide','handoff','taghand'];let AUTH_READY=false;
 let sb=null,SESS=null;const CL={state:'off',err:''};
 const save=()=>{try{localStorage.setItem(SKEY,JSON.stringify(ST))}catch(e){}if(sb&&SESS)cloudSoon()};
 const byId=id=>ST.items.find(i=>i.id==id);
@@ -885,6 +888,7 @@ scr.addEventListener('click',e=>{
    case 'signup':doSignup();break;
    case 'sso':ssoGo(a.dataset.p,a);break;
    case 'welcome':doWelcome();break;
+   case 'thhere':thHereSet();handleTagLink();break;
    case 'hohere':hoTake(HO_IN).then(ok=>{if(!ok){toast('เข้าสู่ระบบในเบราว์เซอร์นี้ไม่ได้ ลองกดเข้าสู่ระบบใหม่');R.stack=[];nav('login',null,{replace:true})}});break;
    case 'welcomeout':welcomeOut();break;
    case 'editprof':nav('profile');break;
@@ -925,7 +929,7 @@ function cloudInit(){
     return fetch(SB_URL+'/auth/v1/health',{headers:{apikey:SB_KEY},signal:c.signal}).then(r=>{clearTimeout(t);return r.status<500}).catch(()=>{clearTimeout(t);return false})};
   probe().then(ok=>{
     if(!ok){CL.state='blocked';sb=null;authReady('login');return}
-    sb.auth.getSession().then(async({data})=>{SESS=data&&data.session||null;if(await hoArrive())return;authReady(SESS?'home':'login');if(!SESS)hoPoll();if(PENDING_TAG()){if(SESS)await cloudPull();return handleTagLink()}if(SESS)cloudPull().then(openPendingItem)}).catch(()=>{CL.state='err';authReady('login')})});
+    sb.auth.getSession().then(async({data})=>{SESS=data&&data.session||null;if(await hoArrive())return;authReady(SESS?'home':'login');if(!SESS)hoPoll();if(PENDING_TAG()){if(SESS)await cloudPull();return handleTagLink()}if(SESS)cloudPull().then(()=>{openPendingItem();thTake()})}).catch(()=>{CL.state='err';authReady('login')})});
   sb.auth.onAuthStateChange((ev,s)=>{SESS=s||null;if(!SESS&&AUTH_READY&&!PUBLIC_SCREENS.includes(R.name)){ST=seed();_h.clear();save();render()}})}
 addEventListener('load',cloudInit);
 async function cloudPull(){
@@ -976,10 +980,10 @@ async function doAuth(kind){
     if(!res.data.session){er.style.color='#127A47';er.textContent='ส่งอีเมลยืนยันแล้ว ยืนยันแล้วกลับมากดเข้าสู่ระบบนะ';return}
     SESS=res.data.session;
     for(const it of ST.items.filter(i=>!i.cloud&&i.tagId)){try{await cloudCreate(it)}catch(e){}}
-    await cloudPull();R.stack=[];R.name='home';R.arg=null;render();toast('เข้าสู่ระบบแล้ว');if(PENDING_TAG())handleTagLink();else openPendingItem()
+    await cloudPull();R.stack=[];R.name='home';R.arg=null;render();toast('เข้าสู่ระบบแล้ว');if(PENDING_TAG())handleTagLink();else{openPendingItem();thTake()}
   }catch(e){er.style.color='';er.textContent=authMsg(e)}
   finally{btns.forEach(b=>b.setAttribute('aria-disabled','false'))}}
-function confirmBox(title,text,ok,cancel='ยกเลิก',red){return new Promise(res=>{const prev=document.activeElement;const w=document.createElement('div');w.className='cfm'+(red?' red':'');w.innerHTML=`<div class="cfm-bg"></div><div class="cfm-card" role="alertdialog" aria-modal="true" aria-labelledby="cfmT" aria-describedby="cfmD">${red?`<span class="cfm-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></svg></span>`:''}<h2 id="cfmT">${esc(title)}</h2><p id="cfmD">${esc(text)}</p><div class="cfm-b"><button class="btn ghost" data-v="0">${esc(cancel)}</button><button class="btn danger" data-v="1">${esc(ok)}</button></div></div>`;app.appendChild(w);requestAnimationFrame(()=>w.classList.add('on'));
+function confirmBox(title,text,ok,cancel='ยกเลิก',red){return new Promise(res=>{const prev=document.activeElement;const w=document.createElement('div');w.className='cfm'+(red&&red!=='go'?' red':'');w.innerHTML=`<div class="cfm-bg"></div><div class="cfm-card" role="alertdialog" aria-modal="true" aria-labelledby="cfmT" aria-describedby="cfmD">${red&&red!=='go'?`<span class="cfm-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></svg></span>`:''}<h2 id="cfmT">${esc(title)}</h2><p id="cfmD">${esc(text)}</p><div class="cfm-b"><button class="btn ghost" data-v="0">${esc(cancel)}</button><button class="btn${red==='go'?'':' danger'}" data-v="1">${esc(ok)}</button></div></div>`;app.appendChild(w);requestAnimationFrame(()=>w.classList.add('on'));
   const done=v=>{w.classList.remove('on');setTimeout(()=>w.remove(),220);removeEventListener('keydown',key,true);prev&&prev.focus&&prev.focus();res(v)};const key=e=>{if(e.key==='Escape'){e.stopPropagation();done(false)}};addEventListener('keydown',key,true);
   w.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)done(b.dataset.v==='1');else if(e.target.classList.contains('cfm-bg'))done(false)});w.querySelector('[data-v="0"]').focus()})}
 async function doLogout(){if(!await confirmBox('ออกจากบัญชี?','คุณต้องเข้าสู่ระบบอีกครั้งเพื่อดูสิ่งของและการเตือนของคุณ','ออกจากบัญชี'))return;await pushDrop();try{await sb.auth.signOut()}catch(e){}SESS=null;window.PROF=null;ST=seed();_h.clear();save();R.stack=[];nav('login',null,{replace:true})}
@@ -1008,6 +1012,7 @@ async function handleTagLink(){
   let st='unknown',itemId=null;
   try{const {data,error}=await sb.rpc('resolve_tag',{p_tag_code:tc});if(error)throw error;const row=Array.isArray(data)?data[0]:data;st=row&&row.status||'unknown';itemId=row&&row.item_id}
   catch(e){toast('ตรวจ TAP ไม่สำเร็จ ลองแตะใหม่อีกครั้ง');return}
+  if(IS_IOS&&!IS_STANDALONE&&!thHere()&&(st==='unclaimed'||st==='ready'||(st==='owned'&&!SESS))&&await thPut(tc)){R.stack=[];nav('taghand',tc,{replace:true});return}
   if(st==='unclaimed'&&!SESS){R.stack=[];nav('login',null,{replace:true});return}
   setPendingTag('');FOUND_TAG=st==='owned'&&!SESS?tc:'';
   if(st==='ready'){openOnb();S.urlTag=tc;S.actCode='';pose('joy',1400);say('TAP ชิ้นนี้อยู่ในซองที่เปิดใช้แล้ว ตั้งชื่อของได้เลย');bindTagLocal(tc,'code');return}
@@ -1168,15 +1173,35 @@ async function hoTake(k){if(HO_BUSY||!sb)return false;HO_BUSY=true;
   try{const {data:tok,error}=await sb.rpc('handoff_take',{p_id:k});if(error||!tok)return false;
     const r=await sb.auth.refreshSession({refresh_token:tok});if(r.error||!r.data||!r.data.session)return false;
     SESS=r.data.session;hoClear();try{sb.auth.startAutoRefresh&&sb.auth.startAutoRefresh()}catch(e){}
-    await cloudPull();R.stack=[];R.name='home';R.arg=null;render();toast('เข้าสู่ระบบแล้ว');if(PENDING_TAG())handleTagLink();else openPendingItem();return true}
+    await cloudPull();R.stack=[];R.name='home';R.arg=null;render();toast('เข้าสู่ระบบแล้ว');if(PENDING_TAG())handleTagLink();else{openPendingItem();thTake()};return true}
   catch(e){return false}finally{HO_BUSY=false}}
 // the home-screen app waits for its parked sign-in while it is on the sign-in screens
 function hoPoll(){clearTimeout(HO_T);const k=hoMine();if(!k||SESS||!sb)return;
   if(document.visibilityState==='visible'&&['login','signup'].includes(R.name))hoTake(k).then(ok=>{if(!ok)HO_T=setTimeout(hoPoll,2500)});else HO_T=setTimeout(hoPoll,2500)}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')hoPoll()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){hoPoll();thTake()}});
 S_.handoff=()=>`<div class="abody rise"><h1 class="ttl">เข้าสู่ระบบสำเร็จ</h1><p class="mut">กลับไปเปิดแอป <b>Looply Tap</b> จากหน้าจอโฮมได้เลย แอปจะเข้าสู่ระบบให้เองภายในไม่กี่วินาที</p>${mrow('joy','กลับไปหาลูปที่แอปนะ!')}
 <p class="mut fsm" style="margin-top:12px">ถ้าไม่ได้ติดตั้งแอปไว้ หรืออยากใช้ในเบราว์เซอร์นี้ กดปุ่มด้านล่าง</p></div>
 <div class="afoot"><button class="btn ghost" data-act="hohere">ใช้งานในเบราว์เซอร์นี้แทน</button></div>`;
+/* Tag hand-off (iPhone): a tag tap opens /t/<tag> in Safari, not in the app on the home screen. For a new tag the Safari
+   page parks the tag number on the server (supabase/migrations/20261216130000_tag_handoff.sql); the home-screen app takes
+   it when it opens and asks to register it. Signed in on Safari: only that account can take it. Signed out: only a phone
+   with the same network address and device details (kept as a hash, 10 minutes). The activation code is still needed. */
+const TH_HERE='looply.tagHere';
+function thHere(){try{return localStorage.getItem(TH_HERE)==='1'}catch(e){return false}}
+function thHereSet(){try{localStorage.setItem(TH_HERE,'1')}catch(e){}}
+function thDev(){const os=(navigator.userAgent.match(/OS (\d+(?:_\d+)*) like Mac/)||[])[1]||'';let tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}
+  const w=Math.min(screen.width,screen.height),h=Math.max(screen.width,screen.height);return ['ios'+os,w+'x'+h+'@'+(devicePixelRatio||1),tz,navigator.language||''].join('|')}
+async function thPut(tc){if(!sb)return false;try{const {data,error}=await sb.rpc('tag_handoff_put',{p_tag_code:tc,p_dev:thDev()});return !error&&data==='ok'}catch(e){return false}}
+let TH_BUSY=false;
+async function thTake(){if(!IS_IOS||!IS_STANDALONE||!sb||!SESS||TH_BUSY||document.visibilityState!=='visible')return;TH_BUSY=true;
+  try{const {data:tc,error}=await sb.rpc('tag_handoff_take',{p_dev:thDev()});if(error||!tc||typeof tc!=='string')return;
+    const waiting=$('#vOnb').classList.contains('show')&&S.step===1; // already on "tap your first tag": no need to ask
+    if(!waiting&&!await confirmBox('เจอ TAP ใหม่!','คุณเพิ่งแตะ TAP #'+tc+' ลงทะเบียนเลยไหม? ต้องใช้เลขเปิดใช้งานในซองด้วยนะ','ลงทะเบียนเลย','ไว้ทีหลัง','go'))return;
+    setPendingTag(tc);await handleTagLink()}
+  catch(e){}finally{TH_BUSY=false}}
+S_.taghand=tc=>`<div class="abody rise"><h1 class="ttl">เจอ TAP ใหม่แล้ว!</h1><p class="mut">TAP #${esc(tc||'')} ถูกส่งไปที่แอปแล้ว กลับไปเปิดแอป <b>Looply Tap</b> จากหน้าจอโฮม แอปจะถามให้ลงทะเบียนต่อเอง (ภายใน 10 นาที)</p>${mrow('joy','กลับไปหาลูปที่แอปนะ!')}
+<p class="mut fsm" style="margin-top:12px">ถ้าไม่ได้ติดตั้งแอปไว้ หรืออยากใช้ในเบราว์เซอร์นี้ กดปุ่มด้านล่าง</p></div>
+<div class="afoot"><button class="btn ghost" data-act="thhere">ใช้งานในเบราว์เซอร์นี้แทน</button></div>`;
 /* first sign-in with Google/LINE (or any account that never accepted the terms): consent before using the app */
 const W={nick:null,terms:false,mkt:false};
 function ssoMeta(){const u=SESS&&SESS.user||{},m=u.user_metadata||{};return {name:(m.full_name||m.name||m.display_name||'').trim(),pic:m.avatar_url||m.picture||''}}
@@ -1204,7 +1229,7 @@ async function doWelcome(){const er=$('#werr');if(!er)return;er.textContent='';
     window.PROF=Object.assign({},p,up,{terms_version:TERMS_VERSION,terms_accepted_at:new Date().toISOString(),marketing_opt_in:mkt||!!p.marketing_opt_in});
     ST.user=nick;if(up.full_name)ST.fullName=up.full_name;save();W.nick=null;W.terms=W.mkt=false;
     R.stack=[];R.name='home';R.arg=null;render();cheer();syncName().then(()=>{if(ST.user===nick)sayName('ยินดีต้อนรับ '+nick+'!')});
-    if(PENDING_TAG())handleTagLink();else openPendingItem()}
+    if(PENDING_TAG())handleTagLink();else{openPendingItem();thTake()}}
   catch(e){er.textContent='บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง'}
   finally{btn&&btn.setAttribute('aria-disabled','false')}}
 async function welcomeOut(){try{await sb.auth.signOut()}catch(e){}SESS=null;window.PROF=null;ST=seed();_h.clear();save();R.stack=[];nav('login',null,{replace:true})}
@@ -1228,6 +1253,6 @@ async function doSignup(){
     if(!res.data.session){er.style.color='#127A47';er.textContent='ส่งลิงก์ยืนยันไปที่ '+em+' แล้ว กดลิงก์ในอีเมล แล้วกลับมาเข้าสู่ระบบนะ';cheer('เช็กอีเมลได้เลย!');return}
     SESS=res.data.session;
     for(const it of ST.items.filter(i=>!i.cloud&&i.tagId)){try{await cloudCreate(it)}catch(e){}}
-    await cloudPull();R.stack=[];R.name='home';R.arg=null;render();toast('สมัครสมาชิกเรียบร้อย');if(PENDING_TAG())handleTagLink();else openPendingItem()
+    await cloudPull();R.stack=[];R.name='home';R.arg=null;render();toast('สมัครสมาชิกเรียบร้อย');if(PENDING_TAG())handleTagLink();else{openPendingItem();thTake()}
   }catch(e){er.textContent=authMsg(e)}
   finally{btn&&btn.setAttribute('aria-disabled','false')}}
