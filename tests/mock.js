@@ -14,9 +14,13 @@ function qb(t){const st={t,op:'select',row:null,flt:[],single:false};
   then(res,rej){return Promise.resolve(run()).then(res,rej)}};return b}
 window.supabase={createClient:()=>({functions:{invoke:async(f,o)=>{(window.__fn=window.__fn||[]).push([f,o&&o.body]);return window.__fnUrl?{data:{url:window.__fnUrl},error:null}:{data:null,error:{message:'mock'}}}},auth:{getSession:async()=>({data:{session:sess}}),onAuthStateChange(){},
  signInWithPassword:async({email,password})=>{if(password==='wrongpass')return{data:{},error:{message:'Invalid login credentials'}};sess={user:{id:uid,email}};return{data:{session:sess},error:null}},
+ refreshSession:async({refresh_token})=>{(window.__refresh=window.__refresh||[]).push(refresh_token);sess={user:{id:uid,email:'som@gmail.com',app_metadata:{provider:'custom:line',providers:['custom:line']},user_metadata:{name:'สมชาย'}},refresh_token:'rt2'};return{data:{session:sess},error:null}},stopAutoRefresh(){window.__stopped=1},startAutoRefresh(){},
  signInWithOAuth:async(a)=>{__oauth.push(a);return{data:{url:'about:blank'},error:null}},
  signUp:async(a)=>{__signups.push(a);return{data:{session:null},error:null}},signOut:async()=>{sess=null}},from:t=>qb(t),storage:{from:bk=>({upload:async(path)=>{(window.__up=window.__up||[]).push([bk,path]);return{data:{path},error:null}},getPublicUrl:path=>({data:{publicUrl:'https://x.test/'+bk+'/'+path}}),remove:async(ps)=>{(window.__rm=window.__rm||[]).push(...ps);return{data:[],error:null}}})},
- rpc:async(fn,a)=>{a=a||{};const c=String(a.p_code||'').toUpperCase().trim();
+ rpc:async(fn,a)=>{a=a||{};
+  if(fn==='handoff_put'){if(!sess)return{data:null,error:{message:'not signed in'}};(__DB.ho=__DB.ho||{})[a.p_id]=a.p_token;return{data:null,error:null}}
+  if(fn==='handoff_take'){const H=__DB.ho||{},t=H[a.p_id]||null;delete H[a.p_id];return{data:t,error:null}}
+const c=String(a.p_code||'').toUpperCase().trim();
   // same rules as public.activate_tap (supabase/migrations/20261214090000_tap_packs.sql)
   const act=(claim)=>{const tc=String(a.p_tag_code||'').toUpperCase()||null;const D=__DB;const reg=t=>D.tags.some(g=>g.tag_code===t);
     const put=(t)=>{if(!claim)return{status:'ok',tag_id:null};const row={id:'id'+(++n),owner_id:uid,tag_uid:t||c,kind:'code',tag_code:t};D.tags.push(row);return{status:'ok',tag_id:row.id}};

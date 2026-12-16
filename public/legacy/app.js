@@ -443,7 +443,7 @@ function seed(){return{user:'',guide:true,items:[]}}
 if(!ST||!Array.isArray(ST.items))ST=seed();
 if(ST.user==='คุณพี')ST.user='';delete ST.localOnly;setTimeout(syncName,0);
 /* signed-in only: these screens are open without an account */
-const PUBLIC_SCREENS=['login','signup','found','boot','legal','iosguide'];let AUTH_READY=false;
+const PUBLIC_SCREENS=['login','signup','found','boot','legal','iosguide','handoff'];let AUTH_READY=false;
 let sb=null,SESS=null;const CL={state:'off',err:''};
 const save=()=>{try{localStorage.setItem(SKEY,JSON.stringify(ST))}catch(e){}if(sb&&SESS)cloudSoon()};
 const byId=id=>ST.items.find(i=>i.id==id);
@@ -890,6 +890,7 @@ scr.addEventListener('click',e=>{
    case 'signup':doSignup();break;
    case 'sso':ssoGo(a.dataset.p,a);break;
    case 'welcome':doWelcome();break;
+   case 'hohere':hoTake(HO_IN).then(ok=>{if(!ok){toast('เข้าสู่ระบบในเบราว์เซอร์นี้ไม่ได้ ลองกดเข้าสู่ระบบใหม่');R.stack=[];nav('login',null,{replace:true})}});break;
    case 'welcomeout':welcomeOut();break;
    case 'editprof':nav('profile');break;
    case 'saveprof':saveProfile();break;
@@ -929,7 +930,7 @@ function cloudInit(){
     return fetch(SB_URL+'/auth/v1/health',{headers:{apikey:SB_KEY},signal:c.signal}).then(r=>{clearTimeout(t);return r.status<500}).catch(()=>{clearTimeout(t);return false})};
   probe().then(ok=>{
     if(!ok){CL.state='blocked';sb=null;authReady('login');return}
-    sb.auth.getSession().then(async({data})=>{SESS=data&&data.session||null;authReady(SESS?'home':'login');if(PENDING_TAG()){if(SESS)await cloudPull();return handleTagLink()}if(SESS)cloudPull().then(openPendingItem)}).catch(()=>{CL.state='err';authReady('login')})});
+    sb.auth.getSession().then(async({data})=>{SESS=data&&data.session||null;if(await hoArrive())return;authReady(SESS?'home':'login');if(!SESS)hoPoll();if(PENDING_TAG()){if(SESS)await cloudPull();return handleTagLink()}if(SESS)cloudPull().then(openPendingItem)}).catch(()=>{CL.state='err';authReady('login')})});
   sb.auth.onAuthStateChange((ev,s)=>{SESS=s||null;if(!SESS&&AUTH_READY&&!PUBLIC_SCREENS.includes(R.name)){ST=seed();_h.clear();save();render()}})}
 addEventListener('load',cloudInit);
 async function cloudPull(){
@@ -997,6 +998,9 @@ $('#toApp').addEventListener('click',()=>{closeOnb();R.stack=[];R.name='items';R
 requestAnimationFrame(()=>{const p=homePt();place(p.x,p.y)});
 
 /* ---- tag links: https://<tap domain>/t/<tag code> opens here (any phone, no app needed) ---- */
+/* sign-in hand-off: /auth/<key> is where Google/LINE send people back (see ssoGo). Keep the #tokens for Supabase. */
+const HO_KEY='looply.ho';
+const HO_IN=(()=>{const m=location.pathname.match(/^\/auth\/([A-Za-z0-9_-]{32,100})\/?$/);if(!m)return '';try{history.replaceState(null,'','/'+location.search+location.hash)}catch(e){}return m[1]})();
 const TAG_KEY='looply.pendingTag';
 // kept in localStorage for a day, so a tag tapped before sign-up still opens after the confirmation e-mail (new tab)
 function setPendingTag(tc){try{if(tc)localStorage.setItem(TAG_KEY,tc+'|'+Date.now());else localStorage.removeItem(TAG_KEY);sessionStorage.removeItem(TAG_KEY)}catch(e){}}
@@ -1139,8 +1143,10 @@ async function ssoGo(k,btn){const p=SSO[k],er=$('#ssoerr');if(!p||!sb){if(er)er.
     // the server lists the built-in providers it has switched on; a custom provider may not be listed, so only a clear "off" stops us
     if(cfg[p.id]===false){if(er)er.textContent='การเข้าด้วย '+p.name+' ยังไม่เปิดใช้ ใช้อีเมลไปก่อนนะ';return}
     if(R.name==='signup')draftSave();
-    const {error}=await sb.auth.signInWithOAuth({provider:p.id,options:{redirectTo:location.origin+'/'}});
-    if(error)throw error}
+    const ho=hoNew();
+    const {error}=await sb.auth.signInWithOAuth({provider:p.id,options:{redirectTo:location.origin+'/auth/'+ho}});
+    if(error)throw error;
+    HO_T=setTimeout(hoPoll,3000)} // iPhone: the page may stay open under the sign-in sheet
   catch(e){if(er)er.textContent=/provider|not enabled|unsupported/i.test(String(e&&e.message))?'การเข้าด้วย '+p.name+' ยังไม่เปิดใช้ ใช้อีเมลไปก่อนนะ':authMsg(e)}
   finally{btn&&btn.setAttribute('aria-disabled','false')}}
 // coming back from Google/LINE with an error (user pressed cancel, provider off, ...)
@@ -1148,6 +1154,34 @@ const SSO_ERR=(()=>{try{const q=new URLSearchParams(location.search),h=new URLSe
   const d=(q.get('error_description')||h.get('error_description')||'').replace(/\+/g,' ');history.replaceState(null,'',location.pathname);
   return /access_denied|cancel/i.test(e+d)?'ยกเลิกการเข้าสู่ระบบแล้ว':/provider|not enabled/i.test(d)?'วิธีเข้าสู่ระบบนี้ยังไม่เปิดใช้ ใช้อีเมลไปก่อนนะ':'เข้าสู่ระบบไม่สำเร็จ ลองใหม่อีกครั้ง'}catch(e){return ''}})();
 if(SSO_ERR)setTimeout(()=>toast(SSO_ERR),1200);
+/* The app on the iPhone home screen keeps its own storage, apart from Safari. LINE sends people back to Safari after
+   its app signs them in, so the page there parks the sign-in under the one-time key and the home-screen app takes it
+   (supabase/migrations/20261216090000_auth_handoff.sql). When the sign-in comes back to the same app, nothing is parked. */
+function hoNew(){const b=new Uint8Array(32);crypto.getRandomValues(b);const k=btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');try{localStorage.setItem(HO_KEY,k+'|'+Date.now())}catch(e){}return k}
+function hoMine(){try{const v=(localStorage.getItem(HO_KEY)||'').split('|');if(v[0]&&Date.now()-(+v[1]||0)<6e5)return v[0];if(v[0])localStorage.removeItem(HO_KEY)}catch(e){}return ''}
+function hoClear(){try{localStorage.removeItem(HO_KEY)}catch(e){}}
+async function hoArrive(){if(!HO_IN)return false;
+  if(hoMine()===HO_IN){hoClear();return false}            // came back to the same app: carry on
+  if(!SESS)return false;
+  try{const {error}=await sb.rpc('handoff_put',{p_id:HO_IN,p_token:SESS.refresh_token});if(error)throw error}catch(e){return false} // not set up: just use this browser
+  // leave the session to the home-screen app: stop this page from refreshing (that would spend the token) and forget it here
+  try{sb.auth.stopAutoRefresh&&sb.auth.stopAutoRefresh()}catch(e){}
+  try{localStorage.removeItem('looply.sb')}catch(e){}
+  SESS=null;authReady('handoff');return true}
+let HO_BUSY=false,HO_T=0;
+async function hoTake(k){if(HO_BUSY||!sb)return false;HO_BUSY=true;
+  try{const {data:tok,error}=await sb.rpc('handoff_take',{p_id:k});if(error||!tok)return false;
+    const r=await sb.auth.refreshSession({refresh_token:tok});if(r.error||!r.data||!r.data.session)return false;
+    SESS=r.data.session;hoClear();try{sb.auth.startAutoRefresh&&sb.auth.startAutoRefresh()}catch(e){}
+    await cloudPull();R.stack=[];R.name='home';R.arg=null;render();toast('เข้าสู่ระบบแล้ว');if(PENDING_TAG())handleTagLink();else openPendingItem();return true}
+  catch(e){return false}finally{HO_BUSY=false}}
+// the home-screen app waits for its parked sign-in while it is on the sign-in screens
+function hoPoll(){clearTimeout(HO_T);const k=hoMine();if(!k||SESS||!sb)return;
+  if(document.visibilityState==='visible'&&['login','signup'].includes(R.name))hoTake(k).then(ok=>{if(!ok)HO_T=setTimeout(hoPoll,2500)});else HO_T=setTimeout(hoPoll,2500)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')hoPoll()});
+S_.handoff=()=>`<div class="abody rise"><h1 class="ttl">เข้าสู่ระบบสำเร็จ</h1><p class="mut">กลับไปเปิดแอป <b>Looply Tap</b> จากหน้าจอโฮมได้เลย แอปจะเข้าสู่ระบบให้เองภายในไม่กี่วินาที</p>${mrow('joy','กลับไปหาลูปที่แอปนะ!')}
+<p class="mut fsm" style="margin-top:12px">ถ้าไม่ได้ติดตั้งแอปไว้ หรืออยากใช้ในเบราว์เซอร์นี้ กดปุ่มด้านล่าง</p></div>
+<div class="afoot"><button class="btn ghost" data-act="hohere">ใช้งานในเบราว์เซอร์นี้แทน</button></div>`;
 /* first sign-in with Google/LINE (or any account that never accepted the terms): consent before using the app */
 const W={nick:null,terms:false,mkt:false};
 function ssoMeta(){const u=SESS&&SESS.user||{},m=u.user_metadata||{};return {name:(m.full_name||m.name||m.display_name||'').trim(),pic:m.avatar_url||m.picture||''}}
