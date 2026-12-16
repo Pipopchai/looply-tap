@@ -22,9 +22,9 @@ window.supabase={createClient:()=>({functions:{invoke:async(f,o)=>{(window.__fn=
   // same rules as public.tag_handoff_put/take (supabase/migrations/20261216130000_tag_handoff.sql); the mock's "network address" is fixed
   if(fn==='tag_handoff_put'){const tc=String(a.p_tag_code||'').toUpperCase();if(!__DB.tagCodes[tc])return{data:'unknown',error:null};const own=__DB.codes[__DB.tagCodes[tc]];
     if((own&&sess&&own!==uid)||(__DB.fitems&&__DB.fitems[tc])||__DB.items.some(i=>{const g=__DB.tags.find(x=>x.id===i.tag_id);return g&&g.tag_code===tc}))return{data:'taken',error:null};
-    __DB.th={tc,uid:sess?uid:null,dev:sess?null:a.p_dev};return{data:'ok',error:null}}
+    __DB.th={tc,uid:sess?uid:null,dev:a.p_dev};return{data:'ok',error:null}}
   if(fn==='tag_handoff_take'){if(!sess)return{data:null,error:{message:'not signed in'}};const h=__DB.th;(window.__thTakes=window.__thTakes||[]).push(a.p_dev);
-    if(!h||!(h.uid===uid||(h.uid===null&&h.dev===a.p_dev)))return{data:null,error:null};__DB.th=null;const own=__DB.codes[__DB.tagCodes[h.tc]];return{data:own&&own!==uid?null:h.tc,error:null}}
+    if(!h||!(h.uid===uid||h.dev===a.p_dev))return{data:null,error:null};__DB.th=null;const own=__DB.codes[__DB.tagCodes[h.tc]];return{data:own&&own!==uid?null:h.tc,error:null}}
   if(fn==='handoff_take'){const H=__DB.ho||{},t=H[a.p_id]||null;delete H[a.p_id];return{data:t,error:null}}
 const c=String(a.p_code||'').toUpperCase().trim();
   // same rules as public.activate_tap (supabase/migrations/20261214090000_tap_packs.sql)

@@ -76,6 +76,13 @@ const resume = p => p.evaluate(() => document.dispatchEvent(new Event('visibilit
   check('other phone is not offered the tag', !(await p.$('.cfm')) && await p.evaluate(() => !!__DB.th), '')
   await p.context().close()
 
+  // 5b. Safari signed in with ANOTHER account (e.g. admin), same phone: the app still gets it
+  ;({ p, errs } = await open(b, '/', APP))
+  await p.evaluate(d => { __DB.th = { tc: 'AB23CD45', uid: 'u-admin', dev: d } }, dev)
+  await resume(p); await p.waitForTimeout(800)
+  check('same phone, other account in Safari: app is offered the tag', /AB23CD45/.test((await p.$('.cfm')) ? await p.textContent('.cfm') : ''), '')
+  await p.context().close()
+
   // 6. Plain Safari (not the home-screen app) never takes parked tags
   ;({ p, errs } = await open(b, '/', () => { window.__SSO = { refresh_token: 'r', user: { id: 'u1', email: 'a@b.co', app_metadata: {}, user_metadata: {} } } }))
   check('Safari does not take', !(await p.evaluate(() => window.__thTakes)), '')
