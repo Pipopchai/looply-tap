@@ -1,4 +1,4 @@
-// น้องลูป speaks her lines with the text (recorded clips, else the device Thai voice), stops when switched off, and the setting mutes her.
+// น้องลูป speaks her lines with the text (recorded clips only; never the device voice), stops when switched off, and the setting mutes her.
 const { chromium } = require('playwright'); const fs = require('fs')
 const BASE = process.env.APP_URL || 'http://localhost:4173'
 let fail = 0
@@ -31,7 +31,7 @@ const check = (name, ok, got) => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? 
   const tip = await p.evaluate(() => { const t = (document.querySelector('#scr .mb') || {}).textContent; const c = clipOf(t); return [window.__clips.slice(-1)[0], c && '/audio/loop/loop_' + c[0] + '.mp3', t] })
   check('tapping home mascot plays the recorded clip of the tip shown', !!tip[0] && tip[0] === tip[1], tip)
   const all = await p.evaluate(async () => { const bad = []; for (const [t, [n]] of Object.entries(VOICE_CLIPS)) { const r = await fetch('/audio/loop/loop_' + n + '.mp3', { method: 'HEAD' }); if (!r.ok) bad.push(n) } return [Object.keys(VOICE_CLIPS).length, bad] })
-  check('all 118 voice clips are served', all[0] === 118 && all[1].length === 0, all)
+  check('all 132 voice clips are served', all[0] === 132 && all[1].length === 0, all)
   const act = await p.evaluate(() => Object.values(TAP_MSG).filter(t => !VOICE_CLIPS[t]))
   check('every activation message has its recorded line', act.length === 0, act)
   const al = await p.evaluate(() => [clipOf('TAP นี้ผูกกับ “กุญแจบ้าน” อยู่แล้วนะ'), clipOf('“กระเป๋า” ชื่อน่ารักดี'), clipOf('เรียบร้อย โอ๋!')].map(x => x && x[0]))
@@ -48,9 +48,12 @@ const check = (name, ok, got) => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? 
   await p.evaluate(() => { window.__clips = []; say('เลือกหมวดก่อนนะ') }); await p.waitForTimeout(200)
   check('a scripted line plays its clip, not the device voice', await p.evaluate(() => window.__clips[0] === '/audio/loop/loop_024.mp3' && document.getElementById('bubble').classList.contains('talking')), await p.evaluate(() => window.__clips))
   await p.evaluate(() => openOnb()); await p.waitForTimeout(3000)
-  await p.evaluate(() => { window.__spoken = []; say('ทดสอบเสียงน้องลูป') }); await p.waitForTimeout(250)
-  const s1 = await p.evaluate(() => [window.__spoken.includes('ทดสอบเสียงน้องลูป') ? 'ทดสอบเสียงน้องลูป' : window.__spoken, document.getElementById('bubble').classList.contains('talking')])
-  check('onboarding line is spoken while text types', s1[0] === 'ทดสอบเสียงน้องลูป' && s1[1], s1)
+  await p.evaluate(() => { window.__spoken = []; window.__clips = []; say('ทดสอบเสียงน้องลูป') }); await p.waitForTimeout(250)
+  const s0 = await p.evaluate(() => [window.__spoken, window.__clips])
+  check('a line with no recording never uses the device voice (it is not น้องลูป)', s0[0].length === 0, s0)
+  await p.evaluate(() => { window.__clips = []; say('เบราว์เซอร์นี้อ่าน NFC เองไม่ได้ ลองแตะ TAP ที่ด้านบนหลังมือถือ ลิงก์จะเปิดแอปเองนะ') }); await p.waitForTimeout(250)
+  const s1 = await p.evaluate(() => [window.__clips[0], document.getElementById('bubble').classList.contains('talking')])
+  check('the no-NFC line on the add-TAP step plays her recording while text types', s1[0] === '/audio/loop/loop_120.mp3' && s1[1], s1)
   await p.waitForTimeout(2500)
   check('bubble stops talking when speech ends', await p.evaluate(() => !document.getElementById('bubble').classList.contains('talking')), '')
   const c0 = await p.evaluate(() => window.__cancels); await p.click('#guide'); await p.waitForTimeout(300)
