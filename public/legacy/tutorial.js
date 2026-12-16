@@ -121,7 +121,7 @@ function openTut(){if(root)return;if(!SESS)return;if(R.name==='item'||R.name==='
 
 /* shown once, on its own, to a signed-in account that has nothing yet (not over a tag link that is being opened) */
 let checkT=0;
-function tutMaybe(){if(root||!SESS||R.name!=='home'||ST.items.length)return;try{if(localStorage.getItem(KEY))return;if(sessionStorage.getItem('looply.pendingTag'))return}catch(e){return}
+function tutMaybe(){if(root||!SESS||R.name!=='home'||ST.items.length||!window.PROF||!PROF.terms_version)return;try{if(localStorage.getItem(KEY))return;if(sessionStorage.getItem('looply.pendingTag'))return}catch(e){return}
   if($('#vOnb').classList.contains('show'))return;
   clearTimeout(checkT);checkT=setTimeout(()=>{if(R.name==='home'&&SESS&&!ST.items.length&&!$('#vOnb').classList.contains('show')&&!localStorage.getItem(KEY))openTut()},1600)}
 

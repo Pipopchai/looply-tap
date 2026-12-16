@@ -17,13 +17,13 @@ const check = (name, ok, got) => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? 
   const submit = async () => { await p.click('[data-act=signup]', F); await p.waitForTimeout(300) }
   await submit(); check('needs nickname', /ชื่อที่ให้น้องลูปเรียก/.test(await err()), await err())
   await p.fill('#snick', 'พี'); await p.fill('#sname', 'สมชาย'); await submit(); check('needs full name', /นามสกุล/.test(await err()), await err())
-  await p.fill('#sname', 'สมชาย ใจดี'); await p.fill('#sphone', '12345'); await submit(); check('bad phone', /เบอร์มือถือ/.test(await err()), await err())
-  await p.fill('#sphone', '081-234-5678'); await p.fill('#sem', 'a@b.co'); await p.fill('#spw', 'goodpass1'); await p.fill('#spw2', 'goodpass2'); await submit()
+  check('no phone field on sign-up', !(await p.$('#sphone')), '')
+  await p.fill('#sname', 'สมชาย ใจดี'); await p.fill('#sem', 'a@b.co'); await p.fill('#spw', 'goodpass1'); await p.fill('#spw2', 'goodpass2'); await submit()
   check('password mismatch', /ไม่ตรงกัน/.test(await err()), await err())
   await p.fill('#spw2', 'goodpass1'); await submit(); check('terms required', /ยอมรับ/.test(await err()), await err())
   await p.check('#sterms', F); await submit(); await p.waitForTimeout(500)
   const sent = await p.evaluate(() => __signups[0])
-  check('sign-up sent with profile', sent && sent.email === 'a@b.co' && sent.options.data.phone === '0812345678' && sent.options.data.full_name === 'สมชาย ใจดี' && sent.options.data.terms_version && sent.options.data.marketing_opt_in === false, sent)
+  check('sign-up sent with profile', sent && sent.email === 'a@b.co' && !('phone' in sent.options.data) && sent.options.data.full_name === 'สมชาย ใจดี' && sent.options.data.terms_version && sent.options.data.marketing_opt_in === false, sent)
   check('confirm email message', /ส่งลิงก์ยืนยัน/.test(await err()), await err())
   // staff menu after login
   await p.click('[data-act=gologin]', F); await p.waitForTimeout(400)

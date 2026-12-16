@@ -1029,3 +1029,10 @@ a.setrow{color:inherit;text-decoration:none}
 .rbtn:focus-visible,.btn.rsoft:focus-visible,.ocancel:focus-visible,.flostbtn:focus-visible{outline:3px solid #C21F36;outline-offset:2px}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.rbtn,.btn.rsoft,.ocancel,.flostbtn{background:#FFF0F3}.btn.danger{background:linear-gradient(150deg,#F2566C,#C8203F)}}
 @media (prefers-reduced-motion:reduce){.rbtn,.btn.rsoft,.ocancel,.flostbtn{transition:none}}
+/* one-tap sign-in (Google / LINE) */
+.sso{display:grid;gap:10px;margin:4px 0 0}
+.ssob{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600}
+.ssob svg{flex:none}
+.sso .err:empty{display:none}
+.ordiv{display:flex;align-items:center;gap:12px;margin:18px 4px 12px;color:var(--ink2);font-size:14px}
+.ordiv::before,.ordiv::after{content:"";flex:1;height:1px;background:rgba(60,50,140,.18)}
