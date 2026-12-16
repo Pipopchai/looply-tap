@@ -594,7 +594,6 @@ body,.mb,.mut,.hint,.sub,input,textarea,.row .tx small,.setrow span,.waitc span,
 .cfm-card p{margin:0 0 18px;font-size:15.5px;line-height:1.5;color:var(--ink2)}
 .cfm-b{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .cfm-b .btn{min-height:50px;font-size:17px;padding:0 10px}
-.btn.danger{background:linear-gradient(180deg,#E5484D,#C2272D);color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 5px 0 rgba(120,20,20,.25)}
 @media (prefers-reduced-motion:reduce){.cfm-bg,.cfm-card{transition:none}}
 /* password field: show/hide button, rules, match hint */
 .pwf{position:relative}
@@ -903,7 +902,6 @@ img.uph{object-fit:cover;border-radius:22px;border:2px solid rgba(255,255,255,.8
 .cfm.red h2{color:#C21F36}
 .cfm-ic{display:grid;place-items:center;width:56px;height:56px;margin:-4px auto 10px;border-radius:50%;background:linear-gradient(150deg,#FF6B7A,#E0283E);box-shadow:0 10px 22px -8px rgba(224,40,62,.7)}
 .cfm-ic svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.cfm.red .btn.danger{background:linear-gradient(135deg,#FF5A6B,#D9233A);color:#fff;border:0;box-shadow:0 10px 22px -10px rgba(217,35,58,.8)}
 
 /* ---- finder chat (public/legacy/finder.js) ---- */
 .fpage .ttl{margin-top:2px}
@@ -961,7 +959,7 @@ img.uph{object-fit:cover;border-radius:22px;border:2px solid rgba(255,255,255,.8
 /* lost mode: finder page kicker, owner's item-page button and bar */
 .fkick.flost{color:#D12C55;background:rgba(240,70,110,.12)}
 .fpage.lost .fnote{box-shadow:0 0 0 2px rgba(240,70,110,.35) inset}
-.flostbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:12px 0 4px;padding:12px 16px;border-radius:18px;border:1.5px solid rgba(240,70,110,.45);background:#fff;color:#D12C55;font:600 16px var(--fh);cursor:pointer}
+.flostbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:12px 0 4px;padding:12px 16px;border-radius:18px;font:600 16px var(--fh);cursor:pointer}
 .flostbtn .ico{width:20px;height:20px}
 .flostbar{display:flex;align-items:center;gap:10px;margin:12px 0 4px;padding:12px 12px 12px 14px;border-radius:18px;background:linear-gradient(150deg,#FFF1F5,#FFE6EE);box-shadow:0 0 0 2px #F0466E inset}
 .flostbar>.ico{width:24px;height:24px;flex:none;color:#D12C55}
@@ -997,7 +995,7 @@ img.uph{object-fit:cover;border-radius:22px;border:2px solid rgba(255,255,255,.8
 .oitem .okeep{display:flex;align-items:center;gap:4px;color:#1A8A55}.oitem .okeep .ico{width:15px;height:15px}
 .oset{display:flex;align-items:center;gap:10px;margin:12px 0 4px;padding:12px 12px 12px 14px;border-radius:18px;background:linear-gradient(150deg,#F3EDFF,#EAF2FF);box-shadow:0 0 0 2px rgba(106,76,245,.35) inset}
 .oset>.ico{width:24px;height:24px;flex:none;color:#5A3BEA}.oset div{flex:1;min-width:0}.oset b{display:block;font:600 16px var(--fh);color:#2A1C7A}.oset small{display:block;font-size:13px;color:var(--ink2)}
-.ocancel{flex:none;border:1.5px solid rgba(106,76,245,.4);border-radius:99px;padding:8px 14px;background:#fff;color:#5A3BEA;font:600 14px var(--fh);cursor:pointer}
+.ocancel{flex:none;border-radius:99px;padding:8px 14px;font:600 14px var(--fh);cursor:pointer}
 .ochips .chip{min-width:72px}
 
 /* PDPA: privacy & my data, policy-update banner, account deletion */
@@ -1016,3 +1014,18 @@ a.setrow{color:inherit;text-decoration:none}
 .legal th,.legal td{text-align:left;vertical-align:top;padding:7px 9px;border-bottom:1px solid rgba(106,76,245,.14)}
 .legal th{background:rgba(239,234,255,.9);font-weight:600}
 .legal .toc{background:rgba(255,255,255,.6);border-radius:14px;padding:10px 14px;margin:10px 0}
+
+/* red glass: one look for every button that deletes, cancels or ends something.
+   One surface only: no solid slab under the button (that read as a second button behind it). */
+.btn.danger{border:1px solid rgba(255,190,200,.9);color:#fff;text-shadow:0 1px 1px rgba(110,0,24,.35);background:linear-gradient(150deg,rgba(255,128,142,.95),rgba(230,50,76,.92) 50%,rgba(190,22,50,.95));-webkit-backdrop-filter:blur(20px) saturate(190%);backdrop-filter:blur(20px) saturate(190%);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.8),inset 0 -14px 24px -14px rgba(110,0,30,.5),0 16px 28px -14px rgba(217,35,58,.65)}
+.btn.danger::after{background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent)}
+.btn.danger:active{transform:translateY(3px);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.8),inset 0 -8px 16px -10px rgba(110,0,30,.55),0 6px 14px -10px rgba(217,35,58,.6)}
+.btn.danger:focus-visible{outline:3px solid #C21F36;outline-offset:3px}
+/* lighter red glass for the step before the confirm: delete item, cancel reminder, report lost, delete chat */
+.rbtn,.btn.rsoft,.ocancel,.flostbtn{border:1px solid rgba(229,57,70,.38);color:#C21F36;background:linear-gradient(150deg,rgba(255,255,255,.9),rgba(255,214,222,.62) 60%,rgba(255,196,208,.55));-webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);box-shadow:inset 0 1.5px 0 #fff,inset 0 -10px 18px -12px rgba(229,57,70,.35),0 10px 20px -12px rgba(217,35,58,.45);-webkit-tap-highlight-color:transparent;transition:transform .12s,box-shadow .12s}
+.btn.rsoft::after{display:none}
+.rbtn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin-top:10px;padding:0 16px;border-radius:18px;font:500 16px var(--fh);cursor:pointer}
+.rbtn:active,.btn.rsoft:active,.ocancel:active,.flostbtn:active{transform:translateY(2px);box-shadow:inset 0 1.5px 0 #fff,inset 0 -6px 12px -8px rgba(229,57,70,.4),0 4px 10px -8px rgba(217,35,58,.45)}
+.rbtn:focus-visible,.btn.rsoft:focus-visible,.ocancel:focus-visible,.flostbtn:focus-visible{outline:3px solid #C21F36;outline-offset:2px}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.rbtn,.btn.rsoft,.ocancel,.flostbtn{background:#FFF0F3}.btn.danger{background:linear-gradient(150deg,#F2566C,#C8203F)}}
+@media (prefers-reduced-motion:reduce){.rbtn,.btn.rsoft,.ocancel,.flostbtn{transition:none}}

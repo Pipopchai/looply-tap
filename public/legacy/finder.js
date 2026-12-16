@@ -62,7 +62,7 @@ S_.found=st=>{
     ${ms.length?'':`<label class="lab" for="fname">ชื่อเล่นของคุณ (ไม่ใส่ก็ได้)</label><input class="inp" id="fname" maxlength="30" autocomplete="nickname">`}
     <p class="fpriv" id="fnotice">ข้อความ ชื่อเล่น รูป และตำแหน่งที่คุณส่ง จะส่งถึงเจ้าของของชิ้นนี้เท่านั้น เพื่อช่วยให้ได้ของคืน ตำแหน่งจะส่งเฉพาะตอนที่คุณกดแนบเอง ทั้งหมดถูกลบเมื่อเจ้าของได้ของคืน หรือภายใน 30 วัน ไม่ต้องส่งข้อมูลส่วนตัวที่ไม่จำเป็น · <a href="/privacy#finder" data-legal="privacy">นโยบายความเป็นส่วนตัว</a></p>
     ${composer('finder',F)}<p class="err" id="ferr" role="alert"></p>
-    ${ms.length?`<button type="button" class="lnk dim" data-pact="fforget" style="margin-top:4px">ลบแชทและข้อมูลที่ฉันส่ง</button>`:''}</section>`;
+    ${ms.length?`<button type="button" class="rbtn" data-pact="fforget">ลบแชทและข้อมูลที่ฉันส่ง</button>`:''}</section>`;
   if(!SESS)h+=`<button class="lnk" data-act="gologin" style="margin-top:6px;width:100%">เป็นเจ้าของ? เข้าสู่ระบบ</button>`;
   return h+'</div>'};
 async function loadFinder(quiet){
@@ -89,7 +89,7 @@ S_.chat=id=>{
     <section class="card fchat"><div class="fmsgs" id="fmsgs" aria-live="polite">${msgsHTML(d.msgs,'owner')}</div>
     ${d.blocked?'<p class="mut fsm">คุณบล็อกคนนี้แล้ว เขาส่งข้อความมาไม่ได้</p>':composer('owner',O)}<p class="err" id="ferr" role="alert"></p></section>
     <div class="infob">${ic('info')} ได้ของคืนแล้ว? แตะ TAP ของชิ้นนี้ แชทจะถูกลบให้เอง</div>
-    <div class="two" style="margin-top:12px"><button class="btn line" data-fact="back">ได้คืนแล้ว ลบแชท</button><button class="btn line" data-fact="block">${ic('block')} ${d.blocked?'เลิกบล็อก':'บล็อก'}</button></div></div>`};
+    <div class="two" style="margin-top:12px"><button class="btn rsoft" data-fact="back">ได้คืนแล้ว ลบแชท</button><button class="btn line" data-fact="block">${ic('block')} ${d.blocked?'เลิกบล็อก':'บล็อก'}</button></div></div>`};
 async function loadOwner(quiet){
   const id=O.id;if(!id||!sb||!SESS)return;
   try{const d=await rpc('owner_thread',{p_thread:id});if(O.id!==id)return;const before=JSON.stringify(O.data);O.data=d;
