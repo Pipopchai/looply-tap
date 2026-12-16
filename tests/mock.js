@@ -1,7 +1,7 @@
 // tests skip the first-use tutorial unless they ask for it (window.__TUT before this script)
 if(!window.__TUT)try{localStorage.setItem("looply.tut","1")}catch(e){}
-window.__DB={tags:[],items:[],codes:{'AAAA-1111':null,'BBBB-2222':null,'CCCC-3333':'u2','PPPP-3333':null},tagCodes:{'AB23CD45':'AAAA-1111','ZX98WV76':'CCCC-3333','PK3AAAAA':'PPPP-3333','PK3BBBBB':'PPPP-3333','PK3CCCCC':'PPPP-3333'},fails:0,push_subs:[],user_profiles:[{user_id:'u1',role:'admin',display_name:'มายด์',full_name:'มายด์ ทดสอบ',phone:'0812345678',terms_version:window.__TERMS===undefined?'2026-12-15':window.__TERMS,terms_accepted_at:'2026-12-15T00:00:00Z',marketing_opt_in:false}]};window.__signups=[];window.__log=[];
-let sess=null;const uid='u1';let n=0;
+window.__DB={tags:[],items:[],codes:{'AAAA-1111':null,'BBBB-2222':null,'CCCC-3333':'u2','PPPP-3333':null},tagCodes:{'AB23CD45':'AAAA-1111','ZX98WV76':'CCCC-3333','PK3AAAAA':'PPPP-3333','PK3BBBBB':'PPPP-3333','PK3CCCCC':'PPPP-3333'},fails:0,push_subs:[],user_profiles:[{user_id:'u1',role:'admin',display_name:'มายด์',full_name:'มายด์ ทดสอบ',phone:'0812345678',terms_version:window.__TERMS===undefined?'2026-12-16':window.__TERMS,terms_accepted_at:'2026-12-15T00:00:00Z',marketing_opt_in:false}]};window.__signups=[];window.__log=[];
+let sess=window.__SSO||null;window.__oauth=[];const uid='u1';let n=0;
 function qb(t){const st={t,op:'select',row:null,flt:[],single:false};
  const run=()=>{const T=__DB[st.t];let r={data:null,error:null};
   if(st.op==='insert'){if(st.t==='tags'&&T.find(x=>x.tag_uid===st.row.tag_uid)){r.error={code:'23505',message:'duplicate'};return r}const row={id:'id'+(++n),owner_id:uid,created_at:Date.now(),...st.row};T.push(row);r.data=st.single?row:[row]}
@@ -14,6 +14,7 @@ function qb(t){const st={t,op:'select',row:null,flt:[],single:false};
   then(res,rej){return Promise.resolve(run()).then(res,rej)}};return b}
 window.supabase={createClient:()=>({functions:{invoke:async(f,o)=>{(window.__fn=window.__fn||[]).push([f,o&&o.body]);return window.__fnUrl?{data:{url:window.__fnUrl},error:null}:{data:null,error:{message:'mock'}}}},auth:{getSession:async()=>({data:{session:sess}}),onAuthStateChange(){},
  signInWithPassword:async({email,password})=>{if(password==='wrongpass')return{data:{},error:{message:'Invalid login credentials'}};sess={user:{id:uid,email}};return{data:{session:sess},error:null}},
+ signInWithOAuth:async(a)=>{__oauth.push(a);return{data:{url:'about:blank'},error:null}},
  signUp:async(a)=>{__signups.push(a);return{data:{session:null},error:null}},signOut:async()=>{sess=null}},from:t=>qb(t),storage:{from:bk=>({upload:async(path)=>{(window.__up=window.__up||[]).push([bk,path]);return{data:{path},error:null}},getPublicUrl:path=>({data:{publicUrl:'https://x.test/'+bk+'/'+path}}),remove:async(ps)=>{(window.__rm=window.__rm||[]).push(...ps);return{data:[],error:null}}})},
  rpc:async(fn,a)=>{a=a||{};const c=String(a.p_code||'').toUpperCase().trim();
   // same rules as public.activate_tap (supabase/migrations/20261214090000_tap_packs.sql)

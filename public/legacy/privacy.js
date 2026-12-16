@@ -10,6 +10,9 @@ const PRIVACY_EMAIL='support@looplyth.com';
 const P={busy:false,err:''};
 const sbtn='style="min-height:44px;font-size:16px;padding:0 14px"';
 const prof=()=>window.PROF||null;
+// accounts made with Google/LINE have no password: they confirm deletion by typing a word instead
+const hasPw=()=>{const u=SESS&&SESS.user||{},a=u.app_metadata||{},ps=a.providers||(a.provider?[a.provider]:[]),ids=u.identities||[];if(!ps.length&&!ids.length)return true;return ps.includes('email')||ids.some(i=>i.provider==='email')};
+const DEL_WORD='ลบบัญชี';
 
 /* ---------- policy changed: ask to accept the new version ---------- */
 window.termsBanner=()=>{const p=prof();if(!SESS||!p||p.terms_version===TERMS_VERSION)return '';
@@ -24,16 +27,17 @@ S_.mydata=()=>{const p=prof()||{};return `<div class="abody rise"><h1 class="ttl
     <a class="setrow setlink" href="/terms" data-legal="terms"><div><b>ข้อกำหนดการใช้งาน</b><span>${p.terms_accepted_at?'คุณยอมรับเมื่อ '+new Date(p.terms_accepted_at).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'}):'ข้อตกลงการใช้ Looply Tap'}</span></div>${ic('chev','chev')}</a>
     ${SESS?`<div class="setrow"><div><b>รับข่าวสารและโปรโมชัน</b><span>ถอนความยินยอมได้ทุกเมื่อ ไม่กระทบการใช้งาน</span></div><button class="sw" role="switch" aria-checked="${!!p.marketing_opt_in}" aria-label="รับข่าวสารและโปรโมชัน" data-pact="mkt"></button></div>
     <div class="setrow"><div><b>ดาวน์โหลดข้อมูลของฉัน</b><span>ไฟล์ JSON ของทุกอย่างที่เราเก็บไว้ในบัญชีนี้</span></div><button class="btn ghost" ${sbtn} data-pact="export">ดาวน์โหลด</button></div>
-    <button class="setrow setlink" data-go="profile"><div><b>แก้ไขข้อมูลส่วนตัว</b><span>ชื่อ ชื่อเล่น เบอร์มือถือ</span></div>${ic('chev','chev')}</button>`:''}
+    <button class="setrow setlink" data-go="profile"><div><b>แก้ไขข้อมูลส่วนตัว</b><span>ชื่อ ชื่อเล่น เบอร์มือถือ (ไม่บังคับ)</span></div>${ic('chev','chev')}</button>`:''}
   </div>
   <p class="err" id="pderr" role="alert">${esc(P.err)}</p>
   <div class="card pcontact"><b>สิทธิอื่น ๆ ของคุณ</b><p class="mut">ขอคัดค้าน ขอระงับการใช้ หรือร้องเรียนเรื่องข้อมูลส่วนบุคคล ติดต่อ <b>${esc(PRIVACY_EMAIL)}</b> เราจะตอบภายใน 30 วัน และคุณร้องเรียนต่อสำนักงานคณะกรรมการคุ้มครองข้อมูลส่วนบุคคล (สคส.) ได้</p></div>
   ${SESS?`<button class="btn danger" data-go="delacct" style="margin-top:18px">ลบบัญชีและข้อมูลทั้งหมด</button>`:''}</div>`};
 
 S_.delacct=()=>`<div class="abody rise"><h1 class="ttl">ลบบัญชี</h1><p class="mut">ลบแล้วกู้คืนไม่ได้</p>${mrow('sad','ไปจริงเหรอ… ลูปจะคิดถึงนะ')}
-  <div class="card"><b>สิ่งที่จะถูกลบทันที</b><ul class="pdlist"><li>บัญชี อีเมล รหัสผ่าน ชื่อ และเบอร์มือถือ</li><li>สิ่งของ รูป ข้อความถึงผู้พบ และเวลาเตือนทั้งหมด</li><li>แชทกับคนที่เจอของ และการแจ้งเตือนในทุกเครื่อง</li></ul>
+  <div class="card"><b>สิ่งที่จะถูกลบทันที</b><ul class="pdlist"><li>บัญชี อีเมล รหัสผ่าน ชื่อ เบอร์มือถือ (ถ้าใส่ไว้) และการเชื่อมกับ Google หรือ LINE</li><li>สิ่งของ รูป ข้อความถึงผู้พบ และเวลาเตือนทั้งหมด</li><li>แชทกับคนที่เจอของ และการแจ้งเตือนในทุกเครื่อง</li></ul>
   <p class="mut fsm">TAP ที่คุณเปิดใช้งานจะถูกปลดออกจากบัญชี ใช้เลขเปิดใช้งานในซองเดิมเปิดใช้ใหม่ได้ ข้อมูลในระบบสำรองของผู้ให้บริการคลาวด์จะหมดไปเองภายในรอบการสำรองข้อมูล</p>
-  <label class="lab" for="dpw">ใส่รหัสผ่านเพื่อยืนยันว่าเป็นคุณ</label><div class="pwf"><input class="inp" id="dpw" type="password" autocomplete="current-password"><button type="button" class="pweye" data-act="pweye" data-for="dpw" aria-label="แสดงรหัสผ่าน" aria-pressed="false">${ic('eye')}</button></div>
+  ${hasPw()?`<label class="lab" for="dpw">ใส่รหัสผ่านเพื่อยืนยันว่าเป็นคุณ</label><div class="pwf"><input class="inp" id="dpw" type="password" autocomplete="current-password"><button type="button" class="pweye" data-act="pweye" data-for="dpw" aria-label="แสดงรหัสผ่าน" aria-pressed="false">${ic('eye')}</button></div>`
+  :`<label class="lab" for="dpw">พิมพ์คำว่า <b>${DEL_WORD}</b> เพื่อยืนยัน</label><input class="inp" id="dpw" autocomplete="off" placeholder="${DEL_WORD}">`}
   <p class="err" id="derr" role="alert"></p></div>
   <p class="mut fsm" style="margin-top:12px">อยากเก็บข้อมูลไว้ก่อน? <button class="lnk dim" style="width:auto;min-height:0" data-pact="export">ดาวน์โหลดข้อมูลของฉัน</button></p></div>
   <div class="afoot"><button class="btn danger" data-pact="delete">ลบบัญชีถาวร</button><button class="lnk" data-act="backk" style="margin-top:8px;width:100%">ยกเลิก</button></div>`;
@@ -58,12 +62,14 @@ async function doExport(btn){if(!sb||!SESS||P.busy)return;P.busy=true;btn&&btn.s
   catch(e){const m='ดาวน์โหลดไม่สำเร็จ ลองใหม่อีกครั้ง';errOut('pderr',m);errOut('derr',m)}
   finally{P.busy=false;btn&&btn.setAttribute('aria-disabled','false')}}
 async function doDelete(btn){if(!sb||!SESS||P.busy)return;const pw=($('#dpw')||{}).value||'';
+  const pwAcct=hasPw();
+  if(!pwAcct&&pw.trim()!==DEL_WORD){errOut('derr','พิมพ์คำว่า '+DEL_WORD+' ให้ตรงก่อนนะ');$('#dpw')&&$('#dpw').focus();return}
   if(!pw){errOut('derr','ใส่รหัสผ่านก่อนนะ');$('#dpw')&&$('#dpw').focus();return}
   if(!await confirmBox('ลบบัญชีถาวร?','บัญชี สิ่งของ รูป และแชททั้งหมดจะหายไปและกู้คืนไม่ได้','ลบบัญชี','ยกเลิก',true))return;
   P.busy=true;btn&&btn.setAttribute('aria-disabled','true');errOut('derr','');
-  try{const em=SESS.user&&SESS.user.email;const chk=await sb.auth.signInWithPassword({email:em,password:pw});
+  try{if(pwAcct){const em=SESS.user&&SESS.user.email;const chk=await sb.auth.signInWithPassword({email:em,password:pw});
     if(chk.error){errOut('derr','รหัสผ่านไม่ถูกต้อง');return}
-    if(chk.data&&chk.data.session)SESS=chk.data.session;
+    if(chk.data&&chk.data.session)SESS=chk.data.session}
     const uid=SESS.user.id,b=sb.storage.from('item-photos');let paths=ST.items.map(i=>uid+'/'+i.id+'.jpg');
     try{if(b.list){const {data}=await b.list(uid,{limit:1000});if(data)paths=paths.concat(data.map(f=>uid+'/'+f.name))}}catch(e){}
     paths=[...new Set(paths)];if(paths.length){try{await b.remove(paths)}catch(e){}}
