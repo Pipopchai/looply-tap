@@ -23,7 +23,7 @@ async function open(b, pre) {
   if (SHOTS) await p.screenshot({ path: SHOTS + '/1-login.png' })
   await p.click('[data-act=sso][data-p=google]', F); await p.waitForTimeout(400)
   let o = await p.evaluate(() => __oauth.slice())
-  check('Google sign-in started', o[0] && o[0].provider === 'google' && /\/$/.test(o[0].options.redirectTo), o)
+  check('Google sign-in started', o[0] && o[0].provider === 'google' && /\/auth\/[A-Za-z0-9_-]{40,}$/.test(o[0].options.redirectTo), o)
   await p.click('[data-act=sso][data-p=line]', F); await p.waitForTimeout(400)
   o = await p.evaluate(() => __oauth.slice())
   check('LINE sign-in started as custom provider', o[1] && o[1].provider === 'custom:line', o)
