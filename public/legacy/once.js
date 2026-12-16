@@ -49,7 +49,7 @@ window.render=render=function(){_render();
 setInterval(()=>{const t=now();ST.items.forEach(it=>{if(!it.onceAt||it.onceShown||it.onceAt>t)return;it.onceShown=true;save();if(it.onceAt<t-3600000)return;
   const nm=catWord(it),n=$('#notif');
   n.innerHTML=`<div class="nh"><img src="/img/applogo.webp" alt=""><span>LOOPLY</span><span>ตอนนี้</span></div><div class="nb"><div><b>ถึงเวลาแล้ว อย่าลืม${esc(nm)}นะ!</b><p>เตือนครั้งเดียวที่ตั้งไว้ แตะ TAP ของ${esc(nm)}เมื่อเก็บแล้ว</p></div><img src="${pic(it)}" alt=""></div><div class="na"><button data-nact="once" data-id="${it.id}">เปิดดู</button></div>`;
-  n.classList.add('on');try{say('ถึงเวลาแล้ว อย่าลืม'+nm+'นะ')}catch(e){}try{navigator.vibrate&&navigator.vibrate([120,80,120])}catch(e){}setTimeout(()=>n.classList.remove('on'),14000)})},15000);
+  n.classList.add('on');try{say('อย่าลืม'+nm+'ของคุณนะ!')}catch(e){}try{navigator.vibrate&&navigator.vibrate([120,80,120])}catch(e){}setTimeout(()=>n.classList.remove('on'),14000)})},15000);
 $('#notif').addEventListener('click',e=>{const b=e.target.closest('[data-nact=once]');if(!b)return;e.stopImmediatePropagation();$('#notif').classList.remove('on');R.ctx='';nav('item',b.dataset.id)},true);
 
 // load once_at with the other per-account extras (after every pull)

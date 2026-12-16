@@ -946,7 +946,7 @@ img.uph{object-fit:cover;border-radius:22px;border:2px solid rgba(255,255,255,.8
 .fatt{position:relative;display:inline-flex;align-items:center;gap:6px;margin:0 6px 6px 0;font-size:14px;color:#3B2AA8;background:rgba(106,76,245,.1);border-radius:12px;padding:4px}
 .fatt img{width:64px;height:64px;object-fit:cover;border-radius:9px;display:block}
 .fatt.loc{padding:8px 34px 8px 10px}.fatt .ico{width:18px;height:18px}
-.fx{position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:50%;border:0;background:#3B2AA8;color:#fff;font-size:17px;line-height:1;display:grid;place-items:center;padding:0}
+.fatt>.fx{position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:50%;border:0;background:#3B2AA8;color:#fff;font-size:17px;line-height:1;display:grid;place-items:center;padding:0}
 .fpriv{font-size:13px;color:var(--ink2);margin:10px 2px 0;line-height:1.5}
 .fpriv a{color:#5A3BEA}
 .fend{margin-top:14px;text-align:center}
