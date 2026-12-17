@@ -238,12 +238,15 @@ async function scanNFC(){
   }catch(e){stopWait();pose('worry',1500);say(e&&e.name==='NotAllowedError'?'ต้องอนุญาตให้ใช้ NFC ก่อนนะ':'เปิด NFC ในเครื่องก่อนนะ แล้วลองใหม่');$('#codeerr').textContent=e&&e.name==='NotAllowedError'?'ยังไม่ได้อนุญาตให้ใช้ NFC':'เปิด NFC ที่การตั้งค่าเครื่อง แล้วลองอีกครั้ง'}
 }
 const code=$('#code');
+/* typing must stay light: the value is only rewritten when it really changes (rewriting it mid-keystroke makes
+   iOS redo its keyboard state and lag), and Loop speaks at most once on this page, never once per character */
 code.addEventListener('input',()=>{
-  let v=code.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);if(v.length>4)v=v.slice(0,4)+'-'+v.slice(4);code.value=v;
-  code.classList.remove('bad');$('#boxes').classList.remove('bad','ok');paintBoxes();$('#codeerr').textContent='';$('#pick').classList.remove('on');$('#s1').classList.remove('picking');nod();look(0,.9);
+  let v=code.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);if(v.length>4)v=v.slice(0,4)+'-'+v.slice(4);if(code.value!==v)code.value=v;
+  code.classList.remove('bad');$('#boxes').classList.remove('bad','ok');paintBoxes();$('#codeerr').textContent='';$('#pick').classList.remove('on');$('#s1').classList.remove('picking');nod();
   clearTimeout(S.ccT);if(v.length===9){S.ccT=setTimeout(()=>{if(code.value===v)checkCode()},350)}
-  if(v.length===9)hop(12);else say('อ่านรหัสทีละตัวนะ ฉันดูให้',{instant:true});
+  if(v.length===9)hop(12);else if(v&&speakTok===S.codeTok)say('อ่านรหัสทีละตัวนะ ฉันดูให้',{instant:true});
 });
+code.addEventListener('focus',()=>look(0,.9));
 code.addEventListener('blur',()=>look(0,0));
 /* step 1 has two parts, like tutorial scenes 2 and 3: tap the tag (the app learns only its public number), then the
    painted envelope opens and the 8-character activation code from inside it goes in the boxes */
@@ -251,7 +254,7 @@ function paintBoxes(){const v=code.value.replace('-',''),bx=document.querySelect
 function s1Phase(ph,tc){const s1=$('#s1');if(!s1)return;S.ph=ph;s1.classList.toggle('ph-tap',ph==='tap');s1.classList.toggle('ph-code',ph==='code');
   const f=$('#found');f.textContent=tc?'TAP #'+tc+' · ยังไม่เปิดใช้งาน':'';f.classList.toggle('on',!!tc);
   const e=$('#envw');e.classList.remove('open','out','lift');$('#boxes').classList.remove('ok','bad');$('#codeerr').textContent='';const pk=$('#pick');if(pk){pk.classList.remove('on');pk.innerHTML='';s1.classList.remove('picking')}
-  if(ph==='code'){const st=$('#tstage');st.classList.remove('hit');void e.offsetWidth;const R0=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(ph==='code'){S.codeTok=speakTok;const st=$('#tstage');st.classList.remove('hit');void e.offsetWidth;const R0=matchMedia('(prefers-reduced-motion: reduce)').matches;
     setTimeout(()=>e.classList.add('open'),R0?0:350);setTimeout(()=>e.classList.add('out'),R0?0:1000);setTimeout(()=>e.classList.add('lift'),R0?0:1900)}
   if(S.step===1){$('#cta').textContent=ph==='code'?'เปิดใช้งาน':'เริ่มสแกน TAP'}paintBoxes()}
 function tagHit(){const st=$('#tstage');if(!st)return;st.classList.remove('hit');void st.offsetWidth;st.classList.add('hit')}
