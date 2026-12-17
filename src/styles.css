@@ -758,7 +758,9 @@ body,.mb,.mut,.hint,.sub,input,textarea,.row .tx small,.setrow span,.waitc span,
 .boxes.bad span{border-color:var(--err)}
 @keyframes tpp{from{transform:scale(.5)}}
 @keyframes tshake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-.codewrap input.code{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;border:0;background:none;color:transparent;caret-color:transparent;cursor:text}
+.codewrap input.code{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;border:0;background:none;color:transparent;caret-color:transparent;cursor:text;-webkit-text-fill-color:transparent;text-indent:-9999px;text-align:left;letter-spacing:0;outline:0;-webkit-tap-highlight-color:transparent}
+/* iOS draws its own autocorrect and selection marks over the hidden field (a grey block with the dash on box 5): keep them invisible */
+.codewrap input.code::selection{background:transparent;color:transparent}
 @media (prefers-reduced-motion:reduce){.tag3d,.tag3d .glint,.tstage .ring,.ei{animation:none}}
 
 /* ---- first-use tutorial (public/legacy/tutorial.js): 7 scenes over the app; the tag, envelope, code boxes and the
