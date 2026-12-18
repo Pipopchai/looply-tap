@@ -1,7 +1,7 @@
 /* Premium motion: the moments people see most.
    1. a TAP that works: light rings spread from the tag, a check pops, the phone buzzes
    2. got an item back: น้องลูป goes from sad to a happy jump toward you, hearts and confetti
-   3. streak: a flame that grows with the days, and a celebration at 7, 30, 60, 100 and 365 days
+   3. streak: the light on น้องลูป's green armband grows with the days, and a celebration at 7, 30, 60, 100 and 365 days
    4. an item card grows into its page (and shrinks back when you go back)
    Everything is CSS/WAAPI, nothing to download. Reduced motion: no movement, the same information. */
 (function(){
@@ -61,18 +61,19 @@ async function gotFx(){
 const MS=[7,30,60,100,365];
 const tierOf=n=>n>=30?5:n>=14?4:n>=7?3:n>=3?2:1;
 const nextMs=n=>MS.find(v=>v>n)||null;
-const FLAME=`<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="#ID#o" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--f1)"/><stop offset="1" style="stop-color:var(--f2)"/></linearGradient><linearGradient id="#ID#i" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FFF6C9"/><stop offset="1" style="stop-color:var(--f3)"/></linearGradient></defs><path class="fo" fill="url(##ID#o)" d="M32 3c3.4 10.6 17 16.6 17 33.4A17 17 0 0 1 15 36.4c0-7.6 4.4-12.6 8.6-15.8.6 5.4 3.2 8.6 7 10C29.6 20.4 27.8 12 32 3z"/><path class="fi" fill="url(##ID#i)" d="M32 29c2.2 5.6 8.6 8.4 8.6 16a8.6 8.6 0 0 1-17.2 0c0-4.2 2.2-6.6 4.4-8.4.5 3 2.2 4.4 3.8 5C31.2 38 30 33.6 32 29z"/></svg>`;
-let fid=0;const flame=()=>FLAME.replace(/#ID#/g,'fl'+(++fid));
+/* the Loop armband: น้องลูป with a light that grows from the green band on the arm.
+   band_*.webp is only the band, cut from the same picture, laid exactly on top so it can glow by itself. */
+const BAND_AT={idle:[81,55],joy:[79.5,55.6]};
+const band=(pose,sparks)=>{const [x,y]=BAND_AT[pose];return `<span class="lb" style="--bx:${x}%;--by:${y}%"><i class="lb-h"></i><img class="lb-m" src="${SP[pose]}" alt=""><img class="lb-b" src="/img/band_${pose}.webp" alt=""><i class="lb-r"></i><i class="lb-r"></i>${sparks?[[0,6],[.6,-10],[1.2,9],[1.8,2]].map(([d,x])=>`<i class="lb-s" style="animation-delay:${d}s;--dx:${x}px"></i>`).join(''):''}</span>`};
 window.streakHTML=function(n,best){if(n<1)return '';const t=tierOf(n),nx=nextMs(n),prev=[0,...MS].filter(v=>v<=n).pop();
   const pct=nx?Math.round((n-prev)/(nx-prev)*100):100;
-  const em=t>=3?'<i class="em"></i><i class="em"></i><i class="em"></i>':'';
-  return `<div class="streak s${t}" role="status" style="--fs:${[0,.78,.9,1,1.1,1.2][t]}"><span class="fl" aria-hidden="true">${flame()}${em}</span><div class="sx"><b>${n>=2?`ไม่ลืมของมา ${n} วันติดแล้ว!`:'เริ่มนับวันไม่ลืมของแล้ว!'}</b><span>${n>=2?'เก่งมาก รักษาไว้นะ':'พรุ่งนี้มาต่อกัน'}${best>n?` · สถิติ ${best} วัน`:''}</span>${nx?`<span class="sbar" aria-hidden="true"><i style="width:${pct}%"></i></span><small>อีก ${nx-n} วัน ครบ ${nx} วัน</small>`:''}</div></div>`};
+  return `<div class="streak s${t}" role="status" style="--gs:${[0,.55,.75,1,1.25,1.5][t]}"><span class="fl" aria-hidden="true">${band('idle',t>=3)}</span><div class="sx"><b>${n>=2?`ไม่ลืมของมา ${n} วันติดแล้ว!`:'เริ่มนับวันไม่ลืมของแล้ว!'}</b><span>${n>=2?'เก่งมาก รักษาไว้นะ':'พรุ่งนี้มาต่อกัน'}${best>n?` · สถิติ ${best} วัน`:''}</span>${nx?`<span class="sbar" aria-hidden="true"><i style="width:${pct}%"></i></span><small>อีก ${nx-n} วัน ครบ ${nx} วัน</small>`:''}</div></div>`};
 
 const MS_TXT={7:['ครบ 1 สัปดาห์เต็ม!','7 วันติดไม่ลืมของเลย เก่งสุด ๆ'],30:['ครบ 1 เดือนเต็ม!','30 วันติด ไม่ลืมของจนเป็นนิสัยแล้ว'],60:['ครบ 2 เดือนแล้ว!','60 วันติด น้องลูปภูมิใจมาก'],100:['ครบ 100 วัน!','ร้อยวันไม่ลืมของ ตำนานชัด ๆ'],365:['ครบ 1 ปีเต็ม!','365 วันไม่ลืมของ ขอบคุณที่อยู่ด้วยกันนะ']};
 window.streakMilestone=function(n,force){if(!MS.includes(n))return false;
   const k='looply.ms.'+n+'.'+(ST.streakLast||'');try{if(!force&&localStorage.getItem(k))return false;localStorage.setItem(k,'1')}catch(e){}
   const [ti,su]=MS_TXT[n],t=tierOf(n);
-  const o=el(`<div class="msc s${t}" role="dialog" aria-modal="true" aria-labelledby="mscT"><div class="msc-bg" aria-hidden="true"><i></i><i></i></div><div class="msc-in"><div class="msc-badge" aria-hidden="true"><i class="msc-rays"></i><span class="msc-fl">${flame()}</span><b class="msc-n">0</b></div><p class="msc-k">${n} วันติด</p><h2 id="mscT">${ti}</h2><p class="msc-s">${su}</p><div class="msc-m" aria-hidden="true"><img src="${SP.joy}" alt=""></div><button class="btn msc-ok">เย้! ไปต่อกัน</button></div></div>`);
+  const o=el(`<div class="msc s${t}" role="dialog" aria-modal="true" aria-labelledby="mscT"><div class="msc-bg" aria-hidden="true"><i></i><i></i></div><div class="msc-in"><div class="msc-badge" aria-hidden="true"><i class="msc-rays"></i><span class="msc-fl">${band('joy',true)}</span></div><b class="msc-n">0</b><p class="msc-k">${n} วันติด</p><h2 id="mscT">${ti}</h2><p class="msc-s">${su}</p><button class="btn msc-ok">เย้! ไปต่อกัน</button></div></div>`);
   document.body.appendChild(o);const nb=o.querySelector('.msc-n'),ok=o.querySelector('.msc-ok');
   const close=()=>{o.classList.add('out');setTimeout(()=>o.remove(),380);document.removeEventListener('keydown',esc)};
   const esc=e=>{if(e.key==='Escape')close()};document.addEventListener('keydown',esc);
