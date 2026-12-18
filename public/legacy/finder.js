@@ -28,10 +28,14 @@ const mapUrl=(la,ln)=>`https://www.google.com/maps?q=${(+la).toFixed(6)},${(+ln)
 function msgsHTML(ms,me){
   if(!ms||!ms.length)return '';
   return ms.map(m=>`<div class="fm ${m.from===me?'me':'them'}">${m.photo?`<img class="fph" src="${esc(m.photo)}" alt="รูปที่ส่งมา" loading="lazy">`:''}${m.lat!=null&&m.lng!=null?`<a class="floc" href="${mapUrl(m.lat,m.lng)}" target="_blank" rel="noopener noreferrer">${ic('pin')}<span><b>ตำแหน่งที่ฝากของไว้</b><small>เปิดใน Google Maps</small></span></a>`:''}${m.body?`<p>${textHTML(m.body)}</p>`:''}<time>${fmtT(m.at)}</time></div>`).join('')}
-const composer=(who,st)=>`<div class="fcomp" data-who="${who}">${st.photo?`<div class="fatt"><img src="${st.photo}" alt=""><button type="button" class="fx" data-fact="unphoto" aria-label="เอารูปออก">×</button></div>`:''}${st.loc?`<div class="fatt loc">${ic('pin')} แนบตำแหน่งแล้ว<button type="button" class="fx" data-fact="unloc" aria-label="เอาตำแหน่งออก">×</button></div>`:''}
-  <div class="frow"><button type="button" class="fib" data-fact="photo" aria-label="แนบรูป">${ic('cam')}</button><button type="button" class="fib" data-fact="loc" aria-label="แนบตำแหน่งตอนนี้">${ic('pin')}</button>
-  <label class="sr" for="ftxt">ข้อความ</label><textarea id="ftxt" class="ftxt" rows="1" maxlength="500" placeholder="${who==='finder'?'เช่น เจอที่ร้านกาแฟชั้น 2 ฝากไว้ที่เคาน์เตอร์':'พิมพ์ตอบคนที่เจอ…'}"></textarea>
-  <button type="button" class="fsend" data-fact="send" aria-label="ส่ง">${ic('send')}</button></div></div>`;
+// a chat box that looks like one: visible label, a big white box with a caret-coloured frame, and worded buttons
+const composer=(who,st)=>`<div class="fcomp" data-who="${who}"><label class="flab" for="ftxt">${ic('chat')} ${who==='finder'?'พิมพ์ข้อความถึงเจ้าของ':'พิมพ์ตอบคนที่เจอ'}</label>
+  <div class="fbox">${st.photo||st.loc?`<div class="fatts">${st.photo?`<div class="fatt"><img src="${st.photo}" alt=""><button type="button" class="fx" data-fact="unphoto" aria-label="เอารูปออก">×</button></div>`:''}${st.loc?`<div class="fatt loc">${ic('pin')} แนบตำแหน่งแล้ว<button type="button" class="fx" data-fact="unloc" aria-label="เอาตำแหน่งออก">×</button></div>`:''}</div>`:''}
+  <textarea id="ftxt" class="ftxt" rows="3" maxlength="500" placeholder="${who==='finder'?'แตะตรงนี้เพื่อพิมพ์ เช่น เจอที่ร้านกาแฟชั้น 2 ฝากไว้ที่เคาน์เตอร์':'แตะตรงนี้เพื่อพิมพ์ข้อความ'}"></textarea>
+  <div class="frow"><button type="button" class="fib" data-fact="photo">${ic('cam')}<span>รูป</span></button><button type="button" class="fib" data-fact="loc">${ic('pin')}<span>ตำแหน่ง</span></button>
+  <button type="button" class="fsend" data-fact="send">ส่ง ${ic('send')}</button></div></div></div>`;
+// both sides are told the same thing: the whole chat goes once the owner confirms they got the item back
+const wipeNote=who=>`<div class="fwipe" role="note">${ic('info')}<span>${who==='finder'?'ข้อความ รูป และตำแหน่งทั้งหมดในแชทนี้ จะหายไปเมื่อเจ้าของยืนยันว่าได้ของคืนเรียบร้อยแล้ว':'ข้อความ รูป และตำแหน่งทั้งหมดในแชทนี้ (ทั้งของคุณและของคนที่เจอ) จะหายไปเมื่อคุณยืนยันว่าได้ของคืนเรียบร้อยแล้ว'}</span></div>`;
 
 /* ---------- finder screen ---------- */
 const oldFound=S_.found;
@@ -40,9 +44,9 @@ S_.found=st=>{
   if(F.tc!==FOUND_TC){F.tc=FOUND_TC;F.data=null;F.err='';F.photo='';F.loc=null;loadFinder()}
   const d=F.data;
   if(!d)return `<div class="abody rise"><h1 class="ttl">ของชิ้นนี้มีเจ้าของแล้ว</h1><p class="mut">${F.err||'กำลังเปิด…'}</p>${mrow('think','รอแป๊บนะ')}</div>`;
-  if(d.status!=='owned')return oldFound('owned');
+  if(d.status!=='owned'){window.FOUND_KIND='found_unknown';return oldFound('owned')}
   const nm=d.name||'ของชิ้นนี้',c=d.chat,ms=c&&c.msgs||[];
-  const lost=!!d.lost;
+  const lost=!!d.lost;window.FOUND_KIND=lost?(c&&c.closed?'found_closed':'found_lost'):'found_owned';
   // not reported lost: only what the item is and whose it is, with น้องลูป standing there blinking. No chat.
   if(!lost){const src=d.photo&&/^https:\/\//.test(d.photo)?d.photo:(IMG[d.cat]||IMG.tag);
     return `<div class="abody rise fpage fown"><p class="fkick">${ic('shield')} TAP ของ Looply · ยืนยันเจ้าของแล้ว</p><h1 class="ttl">ของชิ้นนี้มีเจ้าของแล้ว</h1>
@@ -60,9 +64,8 @@ S_.found=st=>{
   h+=`<section class="card fchat" aria-label="แชทกับเจ้าของ"><h2>${ic('chat')} ฝากข้อความถึงเจ้าของ</h2><p class="mut fsm">ไม่ต้องสมัครสมาชิก เจ้าของจะเห็นในแอปทันที และไม่มีใครเห็นเบอร์โทรของกันและกัน</p>
     <div class="fmsgs" id="fmsgs" aria-live="polite">${msgsHTML(ms,'finder')}</div>
     ${ms.length?'':`<label class="lab" for="fname">ชื่อเล่นของคุณ (ไม่ใส่ก็ได้)</label><input class="inp" id="fname" maxlength="30" autocomplete="nickname">`}
-    <p class="fpriv" id="fnotice">ข้อความ ชื่อเล่น รูป และตำแหน่งที่คุณส่ง จะส่งถึงเจ้าของของชิ้นนี้เท่านั้น เพื่อช่วยให้ได้ของคืน ตำแหน่งจะส่งเฉพาะตอนที่คุณกดแนบเอง ทั้งหมดถูกลบเมื่อเจ้าของได้ของคืน หรือภายใน 30 วัน ไม่ต้องส่งข้อมูลส่วนตัวที่ไม่จำเป็น · <a href="/privacy#finder" data-legal="privacy">นโยบายความเป็นส่วนตัว</a></p>
-    ${composer('finder',F)}<p class="err" id="ferr" role="alert"></p>
-    ${ms.length?`<button type="button" class="rbtn" data-pact="fforget">ลบแชทและข้อมูลที่ฉันส่ง</button>`:''}</section>`;
+    <p class="fpriv" id="fnotice">ข้อความ ชื่อเล่น รูป และตำแหน่งที่คุณส่ง จะส่งถึงเจ้าของของชิ้นนี้เท่านั้น เพื่อช่วยให้ได้ของคืน ตำแหน่งจะส่งเฉพาะตอนที่คุณกดแนบเอง ถ้าเจ้าของยังไม่ได้ยืนยัน แชทจะถูกลบเองภายใน 30 วัน ไม่ต้องส่งข้อมูลส่วนตัวที่ไม่จำเป็น · <a href="/privacy#finder" data-legal="privacy">นโยบายความเป็นส่วนตัว</a></p>
+    ${composer('finder',F)}<p class="err" id="ferr" role="alert"></p>${wipeNote('finder')}</section>`;
   if(!SESS)h+=`<button class="lnk" data-act="gologin" style="margin-top:6px;width:100%">เป็นเจ้าของ? เข้าสู่ระบบ</button>`;
   return h+'</div>'};
 async function loadFinder(quiet){
@@ -76,7 +79,7 @@ async function loadFinder(quiet){
   catch(e){F.err='เปิดไม่สำเร็จ ลองแตะ TAP ใหม่อีกครั้งนะ';if(R.name==='found'&&!F.data)render()}}
 
 /* ---------- owner: inbox and one chat ---------- */
-S_.inbox=()=>`<div class="abody rise"><h1 class="ttl">ข้อความจากคนเจอ</h1><p class="mut">คนที่เจอของของคุณฝากข้อความไว้ที่นี่ แตะ TAP ของชิ้นนั้นเมื่อได้ของคืน แชทจะถูกลบเอง</p>
+S_.inbox=()=>(window.INBOX_N_ALL=INBOX.length,'')+`<div class="abody rise"><h1 class="ttl">ข้อความจากคนเจอ</h1><p class="mut">คนที่เจอของของคุณฝากข้อความไว้ที่นี่ แตะ TAP ของชิ้นนั้นเมื่อได้ของคืน แชทจะถูกลบเอง</p>
   ${INBOX.length?`<div class="rows">${INBOX.map(t=>{const it=byId(t.item_id);return `<button class="row" data-fact="open" data-id="${t.id}"><span class="th"><img src="${it?pic(it):IMG.tag}" alt=""></span><span class="tx"><b>มีคนเจอ${esc(t.item_name||'ของ')}${t.finder_name?' · '+esc(t.finder_name):''}</b><span>${esc(t.last_body||'')}</span></span>${t.unread?`<span class="fbadge">${t.unread}</span>`:ic('chev','chev')}</button>`}).join('')}</div>`
   :mrow('relax','ยังไม่มีข้อความ ของของคุณยังอยู่ครบนะ')}</div>`;
 S_.chat=id=>{
@@ -87,9 +90,9 @@ S_.chat=id=>{
   const it=byId(d.item_id);
   return `<div class="abody rise fpage"><h1 class="ttl">คนที่เจอ${esc((it&&it.name)||t.item_name||'ของ')}</h1><p class="mut">${d.name?esc(d.name)+' · ':''}ไม่มีใครเห็นเบอร์โทรของกันและกัน</p>
     <section class="card fchat"><div class="fmsgs" id="fmsgs" aria-live="polite">${msgsHTML(d.msgs,'owner')}</div>
-    ${d.blocked?'<p class="mut fsm">คุณบล็อกคนนี้แล้ว เขาส่งข้อความมาไม่ได้</p>':composer('owner',O)}<p class="err" id="ferr" role="alert"></p></section>
-    <div class="infob">${ic('info')} ได้ของคืนแล้ว? แตะ TAP ของชิ้นนี้ แชทจะถูกลบให้เอง</div>
-    <div class="two" style="margin-top:12px"><button class="btn rsoft" data-fact="back">ได้คืนแล้ว ลบแชท</button><button class="btn line" data-fact="block">${ic('block')} ${d.blocked?'เลิกบล็อก':'บล็อก'}</button></div></div>`};
+    ${d.blocked?'<p class="mut fsm">คุณบล็อกคนนี้แล้ว เขาส่งข้อความมาไม่ได้</p>':composer('owner',O)}<p class="err" id="ferr" role="alert"></p>${wipeNote('owner')}</section>
+    <div class="infob">${ic('info')} ได้ของคืนแล้ว? แตะ TAP ของชิ้นนี้ หรือกดปุ่มด้านล่าง</div>
+    <div class="two" style="margin-top:12px"><button class="btn fgotbtn" data-fact="back">${ic('check')} ได้ของคืนแล้ว</button><button class="btn line" data-fact="block">${ic('block')} ${d.blocked?'เลิกบล็อก':'บล็อก'}</button></div></div>`};
 async function loadOwner(quiet){
   const id=O.id;if(!id||!sb||!SESS)return;
   try{const d=await rpc('owner_thread',{p_thread:id});if(O.id!==id)return;const before=JSON.stringify(O.data);O.data=d;
@@ -105,13 +108,30 @@ async function loadInbox(){
 let LOST_OK=false;
 function badge(){const n=INBOX.reduce((a,t)=>a+(t.unread||0),0);window.INBOX_N=n;const b=document.querySelector('#dNav [data-menu=inbox] .fbadge');if(b){b.textContent=n;b.hidden=!n}}
 window.inboxBanner=()=>{const t=INBOX.find(x=>x.unread);
-  if(!t){const l=ST.items.find(i=>i.lostAt);return l?`<button class="fban lost" data-fact="openitem" data-id="${l.id}">${masHTML('sad')}<span><b>กำลังตามหา${esc(l.name)}</b><small>${l.lostSeen?'มีคนแตะ TAP ล่าสุด '+hhmm(new Date(l.lostSeen).getTime())+' · ':''}คนที่แตะ TAP จะเห็นว่าคุณตามหาอยู่</small></span>${ic('chev','chev')}</button>`:''}return `<button class="fban" data-fact="open" data-id="${t.id}">${masHTML('sad')}<span><b>มีคนเจอ${esc(t.item_name||'ของ')}ของคุณ!</b><small>ฝากข้อความไว้ ${t.unread} ข้อความ แตะเพื่ออ่าน</small></span>${ic('chev','chev')}</button>`};
+  if(!t){const l=ST.items.find(i=>i.lostAt),lt=l&&threadFor(l);if(lt)return `<button class="fban lost" data-fact="open" data-id="${lt.id}">${masHTML('sad')}<span><b>กำลังตามหา${esc(l.name)}</b><small>มีคนเจอแล้ว แตะเพื่อเปิดแชท</small></span>${ic('chev','chev')}</button>`;return l?`<button class="fban lost" data-fact="openitem" data-id="${l.id}">${masHTML('sad')}<span><b>กำลังตามหา${esc(l.name)}</b><small>${l.lostSeen?'มีคนแตะ TAP ล่าสุด '+hhmm(new Date(l.lostSeen).getTime())+' · ':''}คนที่แตะ TAP จะเห็นว่าคุณตามหาอยู่</small></span>${ic('chev','chev')}</button>`:''}return `<button class="fban" data-fact="open" data-id="${t.id}">${masHTML('sad')}<span><b>มีคนเจอ${esc(t.item_name||'ของ')}ของคุณ!</b><small>ฝากข้อความไว้ ${t.unread} ข้อความ แตะเพื่ออ่าน</small></span>${ic('chev','chev')}</button>`};
 window.loadInbox=loadInbox;
+window.openLostPush=async id=>{await loadInbox();const it=byId(id);const t=it&&threadFor(it);R.ctx='';R.stack=[];R.name='home';R.arg=null;if(t)nav('chat',t.id);else if(it)nav('item',it.id);else render()};
 
 // the owner got the item back (tapped its tag, or "หยิบแล้ว"): wipe its chats
+// If it was reported lost or someone had written about it, the owner sees the "เจอของแล้ว!" page.
+// The lost flag and the inbox are asked for here, because a tag link can open the app before they have loaded.
+const GOT={id:'',lost:false,chat:0};
 window.finderClearFor=async it=>{
-  if(!sb||!SESS||!it||!it.tagCode)return;const wasLost=!!it.lostAt;if(!wasLost&&!INBOX.some(t=>t.tag_code===it.tagCode))return;
-  try{const n=await rpc('finder_clear',{p_tag_code:it.tagCode});it.lostAt=null;it.lostSeen=null;if(wasLost&&!n)toast('เจอ'+it.name+'แล้ว ยกเลิกแจ้งหายให้แล้วนะ');INBOX=INBOX.filter(t=>t.tag_code!==it.tagCode);badge();if(n)toast('ได้'+it.name+'คืนแล้ว ลบแชทกับคนที่เจอเรียบร้อย')}catch(e){}};
+  if(!sb||!SESS||!it||!it.tagCode)return false;
+    let wasLost=!!it.lostAt;
+    try{const {data,error}=await sb.from('items').select('lost_at').eq('id',it.id).maybeSingle();if(!error&&data)wasLost=!!data.lost_at}catch(e){}
+    let n=0;try{n=+(await rpc('finder_clear',{p_tag_code:it.tagCode}))||0}catch(e){return false}
+    it.lostAt=null;it.lostSeen=null;INBOX=INBOX.filter(t=>t.tag_code!==it.tagCode);badge();
+    if(!wasLost&&!n)return false;
+    GOT.id=it.id;GOT.lost=wasLost;GOT.chat=n;O.id='';
+    R.ctx='';R.stack=[];R.name='home';R.arg=null;nav('gotback',it.id);try{pose&&pose('joy',1600)}catch(e){}
+    return true};
+S_.gotback=id=>{const it=byId(id),nm=it?it.name:'ของ';
+  return `<div class="abody rise fpage fgot"><p class="fkick fok">${ic('check')} ยืนยันว่าได้ของคืนแล้ว</p><h1 class="ttl">เจอ${esc(nm)}แล้ว!</h1>
+    <div class="fjoy">${masX('joy')}</div><p class="mb up ctr">เย้! ได้ของคืนแล้ว ดีใจด้วยนะ!</p>
+    <div class="card fgotc">${GOT.id===id&&GOT.lost?`<p>${ic('check')}<span>ยกเลิกแจ้งของหายแล้ว คนที่แตะ TAP จะไม่เห็นว่าคุณตามหาอีก</span></p>`:''}
+    ${GOT.id!==id||GOT.chat||!GOT.lost?`<p>${ic('check')}<span>ลบแชทกับคนที่เจอเรียบร้อย ทั้งข้อความ รูป และตำแหน่ง</span></p>`:''}</div>
+    <div class="afoot"><button class="btn" data-go="home" data-reset="1">กลับหน้าหลัก</button>${it?`<button class="lnk" data-fact="openitem" data-id="${it.id}">ดู${esc(nm)}</button>`:''}</div></div>`};
 
 /* ---------- sending ---------- */
 async function photoData(f){const u=URL.createObjectURL(f);try{const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u});
@@ -136,22 +156,33 @@ scr.addEventListener('click',async e=>{
   if(k==='open'){R.ctx='';nav('chat',a.dataset.id);return}
   if(k==='send'){send(who);return}
   if(k==='openitem'){nav('item',a.dataset.id);return}
-  if(k==='lost'||k==='unlost'){const it=byId(a.dataset.id);if(it)setLost(it,k==='lost');return}
+  if(k==='lost'){const it=byId(a.dataset.id);if(it)setLost(it,true);return}
+  if(k==='unlost'){const it=byId(a.dataset.id);if(!it)return;
+    if(!await confirmBox('เจอ'+it.name+'แล้วใช่ไหม?','จะยกเลิกแจ้งของหาย และข้อความทั้งหมดในแชทกับคนที่เจอจะหายไป','เจอแล้ว','ยังไม่เจอ'))return;
+    if(it.tagCode&&await finderClearFor(it))return;setLost(it,false);return}
+  if(k==='openchat'){R.ctx='';nav('chat',a.dataset.id);return}
   if(k==='unphoto'){keepDraft(()=>{st.photo=''});return}
   if(k==='unloc'){keepDraft(()=>{st.loc=null});return}
   if(k==='photo'){const fi=document.createElement('input');fi.type='file';fi.accept='image/*';fi.onchange=async()=>{const f=fi.files[0];if(!f)return;const d=await photoData(f);if(!d){toast('เปิดรูปนี้ไม่ได้ ลองรูปอื่นนะ');return}keepDraft(()=>{st.photo=d})};fi.click();return}
   if(k==='loc'){if(!navigator.geolocation){toast('เครื่องนี้แชร์ตำแหน่งไม่ได้ วางลิงก์ Google Maps ในข้อความแทนได้นะ');return}
     toast('กำลังหาตำแหน่ง…');navigator.geolocation.getCurrentPosition(p=>keepDraft(()=>{st.loc={lat:p.coords.latitude,lng:p.coords.longitude}}),()=>toast('ยังไม่ได้อนุญาตให้ใช้ตำแหน่ง วางลิงก์ Google Maps ในข้อความแทนได้นะ'),{enableHighAccuracy:true,timeout:12000,maximumAge:60000});return}
   if(k==='block'&&O.data){const on=!O.data.blocked;if(on&&!await confirmBox('บล็อกคนนี้?','เขาจะส่งข้อความหาคุณไม่ได้อีก','บล็อก','ยกเลิก',true))return;try{await rpc('owner_block',{p_thread:O.id,p_block:on});await loadOwner();toast(on?'บล็อกแล้ว':'เลิกบล็อกแล้ว')}catch(err){toast('ทำรายการไม่สำเร็จ')}return}
-  if(k==='back'&&O.data){if(!await confirmBox('ได้ของคืนแล้วใช่ไหม?','แชทนี้และรูปที่ส่งกันจะถูกลบ','ลบแชท','ยังไม่ได้คืน',true))return;
-    try{await rpc('finder_clear',{p_tag_code:O.data.tag_code});INBOX=INBOX.filter(t=>t.id!==O.id);badge();O.id='';R.stack=[];nav('home',null,{replace:true});toast('ลบแชทแล้ว ดีใจด้วยที่ได้ของคืน!')}catch(err){toast('ทำรายการไม่สำเร็จ')}return}
+  if(k==='back'&&O.data){if(!await confirmBox('ได้ของคืนแล้วใช่ไหม?','ข้อความ รูป และตำแหน่งทั้งหมดในแชทนี้จะหายไป ทั้งของคุณและของคนที่เจอ','ได้คืนแล้ว','ยังไม่ได้คืน'))return;
+    const it=byId(O.data.item_id)||ST.items.find(i=>i.tagCode&&i.tagCode===O.data.tag_code);
+    if(it&&it.tagCode&&await finderClearFor(it))return;
+    try{const n=+(await rpc('finder_clear',{p_tag_code:O.data.tag_code}))||0;INBOX=INBOX.filter(t=>t.id!==O.id);badge();GOT.id=it?it.id:'';GOT.lost=false;GOT.chat=n||1;O.id='';R.ctx='';R.stack=[];R.name='home';R.arg=null;if(it)nav('gotback',it.id);else{render();toast('ลบแชทแล้ว ดีใจด้วยที่ได้ของคืน!')}}catch(err){toast('ทำรายการไม่สำเร็จ')}return}
 });
 scr.addEventListener('keydown',e=>{if(e.target.id==='ftxt'&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();send(R.name==='found'?'finder':'owner')}});
 scr.addEventListener('input',e=>{if(e.target.id==='ftxt'){const t=e.target;t.style.height='auto';t.style.height=Math.min(140,t.scrollHeight)+'px'}});
 
 // item page: "แจ้งของหาย" (owner is looking for it) or the lost bar with "เจอแล้ว"
+// the newest chat about this item (unread first), if anyone wrote
+const threadFor=it=>{const ts=INBOX.filter(t=>String(t.item_id)===String(it.id)||(it.tagCode&&t.tag_code===it.tagCode));return ts.find(t=>t.unread)||ts[0]||null};
+const chatBtn=t=>`<button type="button" class="fchatbtn" data-fact="openchat" data-id="${t.id}">${ic('chat')}<span><b>${t.unread?'มีข้อความใหม่จากคนที่เจอ':'แชทกับคนที่เจอ'}</b><small>${esc(t.last_body||'แตะเพื่ออ่านและตอบกลับ')}</small></span>${t.unread?`<span class="fbadge">${t.unread}</span>`:ic('chev','chev')}</button>`;
 function lostPanel(it){
-  if(it.lostAt)return `<div class="flostbar" role="status">${ic('search')}<div><b>กำลังตามหาอยู่</b><small>${it.lostSeen?'มีคนแตะ TAP ล่าสุด '+hhmm(new Date(it.lostSeen).getTime())+' · ดูข้อความในแชท':'ใครแตะ TAP จะเห็นว่าคุณตามหา และคุณจะได้แจ้งเตือนทันที'}</small></div><button type="button" class="ffound" data-fact="unlost" data-id="${it.id}">เจอแล้ว</button></div>`;
+  const th=threadFor(it);
+  if(it.lostAt)return `<div class="flostbar" role="status">${ic('search')}<div><b>กำลังตามหาอยู่</b><small>${it.lostSeen?'มีคนแตะ TAP ล่าสุด '+hhmm(new Date(it.lostSeen).getTime()):'ใครแตะ TAP จะเห็นว่าคุณตามหา และคุณจะได้แจ้งเตือนทันที'}</small></div><button type="button" class="ffound" data-fact="unlost" data-id="${it.id}">เจอแล้ว</button></div>${th?chatBtn(th):''}`;
+  if(th)return chatBtn(th);
   return `<button type="button" class="flostbtn" data-fact="lost" data-id="${it.id}">${ic('search')} แจ้งของหาย</button>`}
 async function setLost(it,on){
   if(on&&!await confirmBox('แจ้งว่า'+it.name+'หาย?','คนที่แตะ TAP จะเห็นว่าคุณกำลังตามหา และคุณจะได้แจ้งเตือนทุกครั้งที่มีคนแตะ เมื่อได้คืนแล้วแตะ TAP หรือกด "เจอแล้ว"','แจ้งของหาย','ยกเลิก'))return;
@@ -162,16 +193,15 @@ async function setLost(it,on){
 const _render=render;
 window.render=render=function(){_render();if(R.name==='found'||R.name==='chat'){const b=$('#fmsgs');if(b)b.scrollTop=b.scrollHeight}
   // the pleading น้องลูป keeps her pleading face (no idle walk/blink loop)
-  if(R.name==='item'&&SESS&&LOST_OK){const it=byId(R.arg),d=$('#scr .dtl');if(it&&it.cloud&&d&&!R.edit)d.insertAdjacentHTML('afterend',lostPanel(it))}
+  if(R.name==='item'&&SESS&&LOST_OK){const it=byId(R.arg),d=$('#scr .dtl'),bd=$('#scr .abody');if(it&&it.cloud&&(d||bd)&&!R.edit){const h=lostPanel(it);if(h){if(d)d.insertAdjacentHTML('afterend',h);else bd.insertAdjacentHTML('beforeend','<div class="flostwrap">'+h+'</div>')}}}
   document.querySelectorAll('#scr .fstand .mas').forEach(m=>{m.classList.remove('live');m._hold=1;try{livePose(m,'idle')}catch(e){}});
+  document.querySelectorAll('#scr .fjoy .mas').forEach(m=>{m._hold=1;try{livePose(m,'joy')}catch(e){}});
   document.querySelectorAll('#scr .fplead .mas,#scr .fban .mas').forEach(m=>{m.classList.remove('live');m._hold=1;try{livePose(m,'sad')}catch(e){}})};
 // the standing น้องลูป blinks every few seconds (sometimes twice)
 (function blink(){setTimeout(()=>{const m=document.querySelector('#scr .fstand .mas');if(m&&!document.hidden&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){const b=()=>{livePose(m,'blink');setTimeout(()=>livePose(m,'idle'),150)};b();if(Math.random()<.3)setTimeout(b,330)}blink()},2200+Math.random()*2400)})();
 // live-ish: the open chat every 6 s, the inbox every 45 s and whenever the app comes back
 setInterval(()=>{if(document.hidden)return;if(R.name==='found'&&F.tc&&F.data)loadFinder(true);else if(R.name==='chat'&&O.id)loadOwner(true)},6000);
 setInterval(()=>{if(!document.hidden)loadInbox()},45000);
-// privacy.js: the finder erases their own chat (PDPA right to erasure) — tag code and this browser's token, then reload
-window.finderSelf=()=>({tc:F.tc||window.FOUND_TC||'',token:tc=>tokenFor(tc),reset:()=>{F.data=null;F.tc='';F.photo='';F.loc=null}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadInbox()});
 setTimeout(loadInbox,2500);
 })();

@@ -65,14 +65,12 @@ const check = (name, ok, got) => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? 
   check('item photos removed from storage', after.rm.includes('u1/i9.jpg'), after.rm)
   check('no page errors (owner)', errs.length === 0, errs)
 
-  // 5. A finder sees the notice before sending, and can erase their own chat
+  // 5. A finder sees the notice before sending; the chat goes when the owner confirms they got the item back
   ;({ p, errs } = await open('/t/ZX98WV76'))
   check('finder sees the privacy notice above the message box', await p.evaluate(() => { const n = document.querySelector('#fnotice'), c = document.querySelector('.fcomp'); return !!n && !!c && !!(n.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING) && /เจ้าของของชิ้นนี้เท่านั้น/.test(n.textContent) }), '')
   await p.fill('#ftxt', 'เจอที่ร้านกาแฟครับ'); await p.$eval('[data-fact=send]', e => e.click()); await p.waitForTimeout(1200)
-  check('finder can erase their chat', await p.$('[data-pact=fforget]') !== null, '')
+  check('finder: no delete-chat button (owner would lose the way back), notice says when it goes', await p.$('[data-pact=fforget]') === null && /จะหายไปเมื่อเจ้าของยืนยันว่าได้ของคืนเรียบร้อยแล้ว/.test(await p.$eval('#scr .fwipe', e => e.textContent)), '')
   await p.screenshot({ path: __dirname + '/out/pdpa-finder.png' })
-  await p.$eval('[data-pact=fforget]', e => e.click()); await p.waitForTimeout(300); await p.$eval('.cfm [data-v="1"]', e => e.click()); await p.waitForTimeout(1500)
-  check('chat erased on the server and screen', await p.evaluate(() => (__DB.fth || []).length === 0 && !document.querySelector('#fmsgs .fm')), await p.evaluate(() => JSON.stringify([window.__pd, (__DB.fth || []).map(t => [t.tc, t.hash]), finderSelf().tc])))
   check('no page errors (finder)', errs.length === 0, errs)
 
   await b.close(); console.log(fail ? `${fail} FAILED` : 'ALL PASS'); process.exit(fail ? 1 : 0)

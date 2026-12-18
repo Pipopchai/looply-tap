@@ -43,7 +43,8 @@ self.addEventListener('notificationclick', (event) => {
     })())
     return
   }
-  const item = d.item
+  // a push about a lost item opens the chat with whoever found it (the app falls back to the item page)
+  const item = d.item && String(event.notification.tag || '').startsWith('lost-') ? 'lost:' + d.item : d.item
   const url = item ? '/?item=' + encodeURIComponent(item) : '/'
   event.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })

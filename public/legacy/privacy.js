@@ -80,14 +80,8 @@ async function doDelete(btn){if(!sb||!SESS||P.busy)return;const pw=($('#dpw')||{
     SESS=null;window.PROF=null;ST=seed();try{PH={}}catch(e){}save();R.stack=[];nav('login',null,{replace:true});toast('ลบบัญชีและข้อมูลของคุณแล้ว')}
   catch(e){errOut('derr','ลบไม่สำเร็จ ลองใหม่อีกครั้ง ถ้ายังไม่ได้ ติดต่อ '+PRIVACY_EMAIL)}
   finally{P.busy=false;btn&&btn.setAttribute('aria-disabled','false')}}
-async function finderForget(btn){const me=window.finderSelf&&finderSelf(),tc=me&&me.tc;if(!sb||!tc)return;
-  if(!await confirmBox('ลบแชทของคุณ?','ข้อความ รูป และตำแหน่งที่คุณส่งให้เจ้าของจะถูกลบ เจ้าของจะไม่เห็นอีก','ลบแชท','ยกเลิก',true))return;
-  btn&&btn.setAttribute('aria-disabled','true');
-  try{const {error}=await sb.rpc('finder_forget',{p_tag_code:tc,p_token:me.token(tc)});if(error)throw error;
-    try{localStorage.removeItem('looply.f.'+tc)}catch(e){}me.reset();render();toast('ลบแชทของคุณแล้ว')}
-  catch(e){toast('ลบไม่สำเร็จ ลองใหม่อีกครั้ง')}finally{btn&&btn.setAttribute('aria-disabled','false')}}
 
 scr.addEventListener('click',e=>{const a=e.target.closest('[data-pact]');if(!a)return;e.preventDefault();
   if(a.getAttribute('aria-disabled')==='true')return;
-  switch(a.dataset.pact){case 'accept':accept(a);break;case 'mkt':setMkt(a);break;case 'export':doExport(a);break;case 'delete':doDelete(a);break;case 'fforget':finderForget(a);break}});
+  switch(a.dataset.pact){case 'accept':accept(a);break;case 'mkt':setMkt(a);break;case 'export':doExport(a);break;case 'delete':doDelete(a);break;}});
 })();
