@@ -13,7 +13,10 @@ declare global {
   interface Window { NDEFReader?: new () => NdefReaderLike }
 }
 
-type Row = { tag_code: string; code: string; written_at: string; locked: boolean; claimed: boolean; pack_size: number }
+type Row = {
+  batch: string | null; tag_code: string; code: string; pack_size: number; written_at: string | null; created_at: string | null
+  locked: boolean; claimed: boolean; pending: boolean
+}
 // One activation code per package: a 3-pack is 3 tags (each its own tag_code) sharing one code, printed for the envelope.
 type Next = { tag_code: string; code: string; pack_no: number; pack_size: number }
 
@@ -26,13 +29,17 @@ const el = {
   lockRow: $<HTMLElement>('lockrow'), manual: $<HTMLElement>('manual'), job: $<HTMLElement>('job'), url: $<HTMLInputElement>('url'),
   copy: $<HTMLButtonElement>('copy'), copyShort: $<HTMLButtonElement>('copyshort'), qr: $<HTMLElement>('qr'),
   actCode: $<HTMLElement>('actcode'), actLbl: $<HTMLElement>('actlbl'), done: $<HTMLButtonElement>('done'),
-  size: $<HTMLSelectElement>('packsize'),
+  size: $<HTMLSelectElement>('packsize'), view: $<HTMLSelectElement>('view'), batches: $<HTMLDataListElement>('batches'),
+  listNote: $<HTMLElement>('listnote'), pendingCount: $<HTMLElement>('pendingcount'),
 }
 
 /** Android Chrome writes tags from the page; iPhone (no Web NFC) gets a link to write with the NFC Tools app. */
 const webNfc = () => typeof window.NDEFReader === 'function'
 
-let rows: Row[] = []
+/** Every tag of every batch from the server (newest first). The list and CSV show `shown()`, a filter of it. */
+let all: Row[] = []
+/** true when the database does not have admin_tags yet (SQL not run): only the typed batch can be listed. */
+let legacy = false
 let abort: AbortController | null = null
 
 const setStatus = (kind: '' | 'ok' | 'err' | 'wait', text: string, big?: string) => {
@@ -55,20 +62,47 @@ const gate = (msg: string) => {
 const isTemporaryBase = (base: string) =>
   !import.meta.env.VITE_TAG_BASE_URL || /localhost|127\.0\.0\.1|netlify\.app|pages\.dev/.test(base)
 
+const statusText = (r: Row) => r.pending ? 'ยังไม่กดเขียนเสร็จ' : r.claimed ? 'เปิดใช้แล้ว' : r.locked ? 'ล็อกแล้ว' : 'ไม่ล็อก'
+const shown = () => el.view.value ? all.filter(r => r.batch === el.view.value) : all
+const writtenIn = (batch: string) => all.filter(r => r.batch === batch && !r.pending).length
+
+const renderView = () => {
+  const names = [...new Set(all.map(r => r.batch).filter((b): b is string => !!b))]
+  const keep = el.view.value
+  const opt = (value: string, text: string) => { const o = document.createElement('option'); o.value = value; o.textContent = text; return o }
+  el.view.replaceChildren(opt('', `ทุกล็อต (${all.length})`), ...names.map(b => opt(b, `${b} (${all.filter(r => r.batch === b).length})`)))
+  el.view.value = names.includes(keep) ? keep : ''
+  el.view.disabled = legacy
+  el.batches.replaceChildren(...names.map(b => opt(b, b)))
+}
+
 const renderRows = () => {
-  el.count.textContent = String(rows.length)
-  el.rows.replaceChildren(...rows.map((r, i) => {
+  const list = shown()
+  el.count.textContent = String(list.length)
+  const pending = list.filter(r => r.pending).length
+  el.pendingCount.hidden = !pending
+  el.pendingCount.textContent = `ยังไม่กดเขียนเสร็จ ${pending} ชิ้น`
+  el.rows.replaceChildren(...list.map((r, i) => {
     const tr = document.createElement('tr')
-    const cells = [String(i + 1), r.tag_code, r.code, r.claimed ? 'เปิดใช้แล้ว' : r.locked ? 'ล็อกแล้ว' : 'ไม่ล็อก']
-    cells.forEach((c, j) => {
-      const td = document.createElement('td')
-      td.textContent = c
-      if (j === 1 || j === 2) td.className = 'code'
-      tr.append(td)
-    })
+    if (r.pending) tr.className = 'pending'
+    const td = (text: string, cls = '') => { const c = document.createElement('td'); c.textContent = text; if (cls) c.className = cls; tr.append(c); return c }
+    td(String(list.length - i))
+    const tag = td(r.tag_code, 'code')
+    if (r.batch) { const b = document.createElement('small'); b.textContent = `ล็อต ${r.batch}`; tag.append(b) }
+    td(r.code, 'code')
+    const st = td(statusText(r))
+    if (r.pending) {
+      const btn = document.createElement('button')
+      btn.className = 'btn ghost xs'
+      btn.textContent = webNfc() ? 'ยืนยันว่าเขียนแล้ว' : 'ทำต่อ'
+      btn.addEventListener('click', () => (webNfc() ? confirmPending(r) : resumeJob(r)))
+      st.append(btn)
+    }
     return tr
   }))
 }
+
+const render = () => { renderView(); renderRows() }
 
 const batchName = () => el.batch.value.trim().toUpperCase()
 const packSize = () => Number(el.size.value) || 1
@@ -77,11 +111,33 @@ const doneText = (n: Next) => n.pack_size > 1 && n.pack_no < n.pack_size
   ? `ชิ้นที่ ${n.pack_no}/${n.pack_size} ของซองนี้เขียนแล้ว · แตะแท็กชิ้นต่อไปของซองเดียวกัน · เลขเปิดใช้งานของซอง`
   : `ซองนี้ครบ ${n.pack_size} ชิ้นแล้ว · พิมพ์เลขเปิดใช้งานนี้ใส่ซอง`
 
-const loadBatch = async () => {
-  const b = batchName()
-  if (!b || !supabase) { rows = []; renderRows(); return }
-  const { data, error } = await supabase.rpc('admin_batch', { p_batch: b })
-  if (!error && data) { rows = data as Row[]; renderRows() }
+const isMissingFn = (e: { code?: string; message?: string }) => e.code === 'PGRST202' || /could not find the function/i.test(e.message ?? '')
+
+/** Loads every tag from the server. Falls back to the old per-batch list if the new SQL has not been run yet. */
+const loadTags = async () => {
+  if (!supabase) return
+  const { data, error } = await supabase.rpc('admin_tags', { p_batch: null })
+  if (!error && data) {
+    legacy = false
+    all = data as Row[]
+  } else if (error && isMissingFn(error)) {
+    legacy = true
+    const b = batchName()
+    const old = b ? await supabase.rpc('admin_batch', { p_batch: b }) : { data: [], error: null }
+    if (old.error || !old.data) return
+    all = (old.data as Omit<Row, 'batch' | 'created_at' | 'pending'>[])
+      .map(r => ({ ...r, batch: b, created_at: r.written_at, pending: false })).reverse()
+  } else return
+  el.listNote.hidden = !legacy
+  render()
+}
+
+/** Puts a row the phone just wrote at the top (replacing its pending copy) without waiting for the server. */
+const addWritten = (n: Next, batch: string, locked: boolean) => {
+  const old = all.find(r => r.tag_code === n.tag_code)
+  all = [{ batch, tag_code: n.tag_code, code: n.code, pack_size: n.pack_size, written_at: new Date().toISOString(),
+    created_at: old?.created_at ?? null, locked, claimed: false, pending: false }, ...all.filter(r => r !== old)]
+  render()
 }
 
 const errorText = (e: unknown): string => {
@@ -116,7 +172,7 @@ const writeLoop = async () => {
       if (next.error) throw next.error
       const pair = (next.data as Next[])[0]
       const url = tagUrl(pair.tag_code)
-      setStatus('wait', `แตะแท็กเปล่าชิ้นที่ ${rows.length + 1} ค้างไว้ที่หลังมือถือ · เลขแท็ก ${pair.tag_code} (${packText(pair)}) · พิมพ์เลขแท็กนี้บนสติกเกอร์ชิ้นนี้ด้วย ลูกค้าที่ไม่มี NFC ใช้เลขนี้เลือกแท็ก`)
+      setStatus('wait', `แตะแท็กเปล่าชิ้นที่ ${writtenIn(batch) + 1} ของล็อตนี้ ค้างไว้ที่หลังมือถือ · เลขแท็ก ${pair.tag_code} (${packText(pair)}) · พิมพ์เลขแท็กนี้บนสติกเกอร์ชิ้นนี้ด้วย ลูกค้าที่ไม่มี NFC ใช้เลขนี้เลือกแท็ก`)
       try {
         await reader.write({ records: [{ recordType: 'url', data: url }] }, { overwrite: true, signal })
         if (lock) {
@@ -131,8 +187,7 @@ const writeLoop = async () => {
       }
       const mark = await supabase.rpc('admin_mark_written', { p_tag_code: pair.tag_code, p_locked: lock })
       if (mark.error) throw mark.error
-      rows.push({ tag_code: pair.tag_code, code: pair.code, written_at: new Date().toISOString(), locked: lock, claimed: false, pack_size: pair.pack_size })
-      renderRows()
+      addWritten(pair, batch, lock)
       const full = pair.pack_no >= pair.pack_size
       navigator.vibrate?.(full ? [120, 80, 120] : 120)
       setStatus('ok', doneText(pair), pair.code)
@@ -145,11 +200,41 @@ const writeLoop = async () => {
     el.start.hidden = false
     el.stop.hidden = true
     el.batch.disabled = el.lock.disabled = el.size.disabled = false
-    if (signal.aborted) setStatus('', `หยุดแล้ว เขียนไป ${rows.length} ชิ้นในล็อตนี้`)
+    if (signal.aborted) setStatus('', `หยุดแล้ว ล็อต ${batch} เขียนแล้ว ${writtenIn(batch)} ชิ้น`)
   }
 }
 
 let job: Next | null = null
+let jobBatch = ''
+const JOB_KEY = 'looply.admin.job'
+
+/** Shows the link, QR and activation code for one tag. Saved so it survives Safari reloading the page after NFC Tools. */
+const showJob = (n: Next, batch: string) => {
+  job = n
+  jobBatch = batch
+  localStorage.setItem(JOB_KEY, JSON.stringify({ job: n, batch }))
+  const url = tagUrl(n.tag_code)
+  el.url.value = url
+  el.actCode.textContent = n.code
+  el.actLbl.textContent = `เลขเปิดใช้งานของซองนี้ (พิมพ์ใส่ซอง) · ${packText(n)}`
+  const qr = qrcode(0, 'M')
+  qr.addData(url)
+  qr.make()
+  el.qr.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true })
+  el.job.hidden = false
+  el.start.hidden = true
+  el.batch.disabled = el.size.disabled = true
+  setStatus('wait', `ล็อต ${batch} · เลขแท็ก ${n.tag_code} (${packText(n)}): คัดลอกลิงก์ไปเขียนด้วย NFC Tools แล้วพิมพ์เลขแท็กนี้บนสติกเกอร์`)
+  el.job.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+const clearJob = () => {
+  job = null
+  localStorage.removeItem(JOB_KEY)
+  el.job.hidden = true
+  el.start.hidden = false
+  el.batch.disabled = el.size.disabled = false
+}
 
 const manualNext = async () => {
   if (!supabase) return
@@ -159,25 +244,33 @@ const manualNext = async () => {
   try {
     const next = await supabase.rpc('admin_next_tag', { p_batch: batch, p_size: packSize() })
     if (next.error) throw next.error
-    job = (next.data as Next[])[0]
-    const url = tagUrl(job.tag_code)
-    el.url.value = url
-    el.actCode.textContent = job.code
-    el.actLbl.textContent = `เลขเปิดใช้งานของซองนี้ (พิมพ์ใส่ซอง) · ${packText(job)}`
-    const qr = qrcode(0, 'M')
-    qr.addData(url)
-    qr.make()
-    el.qr.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true })
-    el.job.hidden = false
-    el.start.hidden = true
-    el.batch.disabled = el.size.disabled = true
-    setStatus('wait', `แท็กชิ้นที่ ${rows.length + 1} · เลขแท็ก ${job.tag_code} (${packText(job)}): คัดลอกลิงก์ไปเขียนด้วย NFC Tools แล้วพิมพ์เลขแท็กนี้บนสติกเกอร์`)
-    el.job.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    const n = (next.data as Next[])[0]
+    if (!all.some(r => r.tag_code === n.tag_code)) {
+      all = [{ batch, tag_code: n.tag_code, code: n.code, pack_size: n.pack_size, written_at: null, created_at: new Date().toISOString(),
+        locked: false, claimed: false, pending: true }, ...all]
+      render()
+    }
+    showJob(n, batch)
   } catch (e) {
     setStatus('err', errorText(e))
   } finally {
     el.start.disabled = false
   }
+}
+
+/** A pending tag from the list: open its link again to finish writing it (iPhone). */
+const resumeJob = (r: Row) => {
+  const before = all.filter(x => x.code === r.code && !x.pending).length
+  showJob({ tag_code: r.tag_code, code: r.code, pack_no: Math.min(before + 1, r.pack_size), pack_size: r.pack_size }, r.batch ?? '')
+}
+
+/** A pending tag from the list: staff says it was already written (Android). */
+const confirmPending = async (r: Row) => {
+  if (!supabase) return
+  if (!confirm(`แท็ก ${r.tag_code} เขียนลิงก์ลงชิปเรียบร้อยแล้วใช่ไหม`)) return
+  const mark = await supabase.rpc('admin_mark_written', { p_tag_code: r.tag_code, p_locked: false })
+  if (mark.error) { setStatus('err', errorText(mark.error)); return }
+  await loadTags()
 }
 
 const copyText = async (text: string, btn: HTMLButtonElement) => {
@@ -195,13 +288,9 @@ const manualDone = async () => {
   try {
     const mark = await supabase.rpc('admin_mark_written', { p_tag_code: job.tag_code, p_locked: false })
     if (mark.error) throw mark.error
-    rows.push({ tag_code: job.tag_code, code: job.code, written_at: new Date().toISOString(), locked: false, claimed: false, pack_size: job.pack_size })
-    renderRows()
+    addWritten(job, jobBatch, false)
     setStatus('ok', doneText(job), job.code)
-    job = null
-    el.job.hidden = true
-    el.start.hidden = false
-    el.batch.disabled = el.size.disabled = false
+    clearJob()
   } catch (e) {
     setStatus('err', errorText(e))
   } finally {
@@ -209,15 +298,21 @@ const manualDone = async () => {
   }
 }
 
-const downloadCsv = () => {
-  const head = ['no', 'tag_code', 'url', 'activation_code', 'pack_size', 'locked', 'written_at']
-  const lines = rows.map((r, i) => [i + 1, r.tag_code, tagUrl(r.tag_code), r.code, r.pack_size ?? 1, r.locked, r.written_at].join(','))
-  const blob = new Blob(['﻿' + [head.join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' })
+const csvCell = (v: unknown) => /[",\n]/.test(String(v ?? '')) ? `"${String(v).replace(/"/g, '""')}"` : String(v ?? '')
+
+const downloadCsv = async () => {
+  await loadTags()
+  const list = shown()
+  if (!list.length) { setStatus('err', 'ยังไม่มีแท็กให้ดาวน์โหลด'); return }
+  const head = ['no', 'batch', 'tag_code', 'url', 'activation_code', 'pack_size', 'status', 'locked', 'written_at']
+  const lines = [...list].reverse().map((r, i) =>
+    [i + 1, r.batch, r.tag_code, tagUrl(r.tag_code), r.code, r.pack_size ?? 1, statusText(r), r.locked, r.written_at ?? ''].map(csvCell).join(','))
+  const blob = new Blob(['\uFEFF' + [head.join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
-  a.download = `looply-tags-${batchName() || 'batch'}.csv`
+  a.download = `looply-tags-${(el.view.value || 'all').replace(/[^\w-]+/g, '_')}.csv`
   a.click()
-  URL.revokeObjectURL(a.href)
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 
 const init = async () => {
@@ -239,15 +334,28 @@ const init = async () => {
   el.tool.hidden = false
   el.batch.value = localStorage.getItem('looply.admin.batch') ?? ''
   el.size.value = localStorage.getItem('looply.admin.packsize') ?? '3'
-  loadBatch()
+  await loadTags()
+  // iPhone can forget the saved batch name: carry on with the newest batch instead of an empty field
+  if (!el.batch.value && all[0]?.batch) el.batch.value = all[0].batch
+  const saved = localStorage.getItem(JOB_KEY)
+  if (saved && !webNfc()) {
+    try {
+      const { job: n, batch } = JSON.parse(saved) as { job: Next; batch: string }
+      const row = all.find(r => r.tag_code === n.tag_code)
+      if (row && !row.pending) localStorage.removeItem(JOB_KEY)
+      else showJob(n, batch)
+    } catch { localStorage.removeItem(JOB_KEY) }
+  }
 }
 
 let t = 0
 el.batch.addEventListener('input', () => {
   localStorage.setItem('looply.admin.batch', batchName())
+  if (!legacy) return
   clearTimeout(t)
-  t = window.setTimeout(loadBatch, 400)
+  t = window.setTimeout(loadTags, 400)
 })
+el.view.addEventListener('change', renderRows)
 el.size.addEventListener('change', () => localStorage.setItem('looply.admin.packsize', el.size.value))
 el.start.addEventListener('click', () => (webNfc() ? writeLoop() : manualNext()))
 el.copy.addEventListener('click', () => copyText(el.url.value, el.copy))
@@ -255,4 +363,5 @@ el.copyShort.addEventListener('click', () => copyText(el.url.value.replace(/^htt
 el.done.addEventListener('click', manualDone)
 el.stop.addEventListener('click', () => abort?.abort())
 el.csv.addEventListener('click', downloadCsv)
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !abort) loadTags() })
 init()

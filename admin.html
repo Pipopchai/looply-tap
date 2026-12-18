@@ -19,7 +19,8 @@
   <section id="tool" hidden>
     <div class="card">
       <label for="batch">ชื่อล็อต</label>
-      <input id="batch" autocomplete="off" placeholder="เช่น TEST-01 หรือ 2027-01-A">
+      <input id="batch" list="batches" autocomplete="off" placeholder="เช่น TEST-01 หรือ 2027-01-A">
+      <datalist id="batches"></datalist>
       <label for="packsize">ชิ้นต่อซอง</label>
       <select id="packsize"><option value="3">3 ชิ้น (แพ็ก 3 ใช้เลขเปิดใช้งานเดียวกัน)</option><option value="1">1 ชิ้น</option></select>
       <label class="row" id="lockrow"><input type="checkbox" id="lock"> ล็อกชิปหลังเขียน (เขียนทับไม่ได้อีก ใช้กับแท็กที่จะขายเท่านั้น)</label>
@@ -50,8 +51,12 @@
     </div>
     <div class="card status" id="status" aria-live="polite">กด “เริ่มเขียนแท็ก” แล้วแตะแท็กเปล่าที่หลังมือถือทีละชิ้น</div>
     <div class="card">
-      <div class="row between"><h2>แท็กในล็อตนี้ <span id="count">0</span></h2><button class="btn ghost sm" id="csv">ดาวน์โหลด CSV</button></div>
-      <table><thead><tr><th>#</th><th>รหัสแท็ก</th><th>เลขเปิดใช้งาน (ซอง)</th><th>สถานะ</th></tr></thead><tbody id="rows"></tbody></table>
+      <div class="row between"><h2>แท็กที่สร้างแล้ว <span id="count">0</span></h2><button class="btn ghost sm" id="csv">ดาวน์โหลด CSV</button></div>
+      <label for="view">ดูล็อต</label>
+      <select id="view"><option value="">ทุกล็อต</option></select>
+      <p class="warn" id="listnote" hidden>ฐานข้อมูลยังไม่ได้อัปเดต ตอนนี้เห็นเฉพาะล็อตที่พิมพ์ชื่อไว้ด้านบน</p>
+      <p class="pend" id="pendingcount" hidden></p>
+      <table><thead><tr><th>#</th><th>เลขแท็ก</th><th>เลขเปิดใช้งาน (ซอง)</th><th>สถานะ</th></tr></thead><tbody id="rows"></tbody></table>
     </div>
   </section>
 </main>
