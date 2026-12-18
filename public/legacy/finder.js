@@ -128,7 +128,7 @@ window.finderClearFor=async it=>{
     return true};
 S_.gotback=id=>{const it=byId(id),nm=it?it.name:'ของ';
   return `<div class="abody rise fpage fgot"><p class="fkick fok">${ic('check')} ยืนยันว่าได้ของคืนแล้ว</p><h1 class="ttl">เจอ${esc(nm)}แล้ว!</h1>
-    <div class="fjoy">${masX('joy')}</div><p class="mb up ctr">เย้! ได้ของคืนแล้ว ดีใจด้วยนะ!</p>
+    <div class="fjoy">${masX('sad')}</div><p class="mb up ctr">เย้! ได้ของคืนแล้ว ดีใจด้วยนะ!</p>
     <div class="card fgotc">${GOT.id===id&&GOT.lost?`<p>${ic('check')}<span>ยกเลิกแจ้งของหายแล้ว คนที่แตะ TAP จะไม่เห็นว่าคุณตามหาอีก</span></p>`:''}
     ${GOT.id!==id||GOT.chat||!GOT.lost?`<p>${ic('check')}<span>ลบแชทกับคนที่เจอเรียบร้อย ทั้งข้อความ รูป และตำแหน่ง</span></p>`:''}</div>
     <div class="afoot"><button class="btn" data-go="home" data-reset="1">กลับหน้าหลัก</button>${it?`<button class="lnk" data-fact="openitem" data-id="${it.id}">ดู${esc(nm)}</button>`:''}</div></div>`};
@@ -195,7 +195,7 @@ window.render=render=function(){_render();if(R.name==='found'||R.name==='chat'){
   // the pleading น้องลูป keeps her pleading face (no idle walk/blink loop)
   if(R.name==='item'&&SESS&&LOST_OK){const it=byId(R.arg),d=$('#scr .dtl'),bd=$('#scr .abody');if(it&&it.cloud&&(d||bd)&&!R.edit){const h=lostPanel(it);if(h){if(d)d.insertAdjacentHTML('afterend',h);else bd.insertAdjacentHTML('beforeend','<div class="flostwrap">'+h+'</div>')}}}
   document.querySelectorAll('#scr .fstand .mas').forEach(m=>{m.classList.remove('live');m._hold=1;try{livePose(m,'idle')}catch(e){}});
-  document.querySelectorAll('#scr .fjoy .mas').forEach(m=>{m._hold=1;try{livePose(m,'joy')}catch(e){}});
+  document.querySelectorAll('#scr .fjoy .mas').forEach(m=>{if(m._got)return;m._hold=1;try{livePose(m,'joy')}catch(e){}});
   document.querySelectorAll('#scr .fplead .mas,#scr .fban .mas').forEach(m=>{m.classList.remove('live');m._hold=1;try{livePose(m,'sad')}catch(e){}})};
 // the standing น้องลูป blinks every few seconds (sometimes twice)
 (function blink(){setTimeout(()=>{const m=document.querySelector('#scr .fstand .mas');if(m&&!document.hidden&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){const b=()=>{livePose(m,'blink');setTimeout(()=>livePose(m,'idle'),150)};b();if(Math.random()<.3)setTimeout(b,330)}blink()},2200+Math.random()*2400)})();

@@ -1,0 +1,77 @@
+// Premium motion: TAP rings, got-it-back joy, streak flame + milestone scene, card → page flight. Run against `npm run preview`.
+const { chromium } = require('playwright'); const fs = require('fs')
+const BASE = process.env.APP_URL || 'http://localhost:4173'
+const F = { force: true }; let fail = 0
+const check = (name, ok, got) => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : JSON.stringify(got)); if (!ok) fail++ }
+const shot = (p, n) => p.screenshot({ path: __dirname + '/out/motion-' + n + '.png' })
+async function open(b, rm) {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, reducedMotion: rm ? 'reduce' : 'no-preference' })
+  await ctx.addInitScript(fs.readFileSync(__dirname + '/mock.js', 'utf8'))
+  await ctx.route('**/supabase-js**', r => r.abort())
+  await ctx.route('**/auth/v1/health', r => r.fulfill({ status: 200, body: '{}', headers: { 'access-control-allow-origin': '*' } }))
+  const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message))
+  await p.goto(BASE + '/'); await p.waitForTimeout(4300)
+  await p.fill('#lem', 'a@b.co'); await p.fill('#lpw', 'goodpass1'); await p.click('[data-act=login]', F); await p.waitForTimeout(1500)
+  const ID = await p.evaluate(async () => { const it = { id: 901, cat: 'bottle', name: 'ขวดน้ำของฉัน', photo: null, msg: '', every: 60, mode: 'on', nextAt: Date.now() + 3600000, with: true, tagId: '', tagKind: 'url', tagCode: 'AB23CD45', actCode: 'AAAA-1111' }; ST.items.unshift(it); save(); await cloudCreate(it); R.stack = []; nav('home'); return it.id })
+  await p.waitForTimeout(900)
+  return { p, errs, ID }
+}
+;(async () => {
+  const b = await chromium.launch()
+  let { p, errs, ID } = await open(b)
+  // 4. card → page
+  await p.click(`#scr [data-act=item][data-id="${ID}"]`, F); await p.waitForTimeout(160)
+  check('card grows into the page: picture flies, card ghost expands', await p.evaluate(() => !!document.querySelector('.mfly') && !!document.querySelector('.mgh')), null)
+  await shot(p, '4a-card-to-page')
+  await p.waitForTimeout(800)
+  check('after the flight the page picture is shown and the flyers are gone', await p.evaluate(() => R.name === 'item' && document.querySelector('.dtl .hpic img').style.opacity === '' && !document.querySelector('.mfly,.mgh')), null)
+  await p.click('#aL', F); await p.waitForTimeout(140)
+  check('going back: the picture flies back to its card', await p.evaluate(() => R.name === 'home' && !!document.querySelector('.mfly')), await p.evaluate(() => R.name))
+  await shot(p, '4b-page-to-card'); await p.waitForTimeout(800)
+  // 1. TAP success
+  await p.evaluate(id => { R.stack = []; nav('tap', id) }, ID); await p.waitForTimeout(700)
+  await p.$eval('#scr [data-act=simok]', e => e.click()); await p.waitForTimeout(260)
+  check('TAP success: light rings, sparks and a check over the tag', await p.evaluate(() => document.querySelectorAll('.tfx .tfx-r').length === 3 && document.querySelectorAll('.tfx .tfx-sp').length === 12 && !!document.querySelector('.tfx .tfx-ok')), null)
+  await shot(p, '1a-tap-rings')
+  await p.waitForTimeout(500); await shot(p, '1b-tap-jump')
+  await p.waitForTimeout(1000)
+  check('TAP success: rings removed, item confirmed, Loop on the joy page', await p.evaluate(id => !document.querySelector('.tfx') && byId(id).mode === 'done' && R.name === 'item', ID), null)
+  // 3. streak card tiers
+  const tier = n => p.evaluate(n => { ST.streak = n; ST.streakBest = n; R.stack = []; nav('reminders'); const s = document.querySelector('#scr .streak'); return { cls: s.className, t: s.textContent } }, n)
+  let s = await tier(3); check('streak 3 days: tier 2 + "4 more days to 7"', /\bs2\b/.test(s.cls) && /อีก 4 วัน ครบ 7 วัน/.test(s.t), s); await p.waitForTimeout(700); await shot(p, '3a-streak-3')
+  s = await tier(14); check('streak 14 days: tier 4, next 30', /\bs4\b/.test(s.cls) && /ครบ 30 วัน/.test(s.t), s); await p.waitForTimeout(700); await shot(p, '3b-streak-14')
+  s = await tier(30); check('streak 30 days: tier 5 (violet flame)', /\bs5\b/.test(s.cls), s); await p.waitForTimeout(700); await shot(p, '3c-streak-30')
+  // 3. milestone at 7
+  await p.evaluate(() => { ST.streak = 6; ST.streakBest = 6; ST.streakLast = '2000-01-01'; const up = streakTaken(); celebrate(up) }); await p.waitForTimeout(1900)
+  check('day 7: celebration scene opens', await p.evaluate(() => { const m = document.querySelector('.msc'); return !!m && /ครบ 1 สัปดาห์เต็ม!/.test(m.textContent) }), null)
+  await p.waitForTimeout(900); await shot(p, '3d-milestone-7')
+  await p.waitForTimeout(1200)
+  check('day 7: the number counts up to 7', await p.$eval('.msc-n', e => e.textContent) === '7', await p.$eval('.msc-n', e => e.textContent))
+  await p.click('.msc-ok', F); await p.waitForTimeout(500)
+  check('celebration closes, and shows only once', await p.evaluate(() => !document.querySelector('.msc') && streakMilestone(7) === false), null)
+  check('no celebration on ordinary days', await p.evaluate(() => streakMilestone(8) === false && !document.querySelector('.msc')), null)
+  await p.evaluate(() => streakMilestone(30, true)); await p.waitForTimeout(2600); await shot(p, '3e-milestone-30'); await p.click('.msc-ok', F); await p.waitForTimeout(500)
+  // 2. got the item back
+  await p.evaluate(id => { R.stack = []; R.name = 'home'; nav('gotback', id) }, ID); await p.waitForTimeout(350)
+  check('got it back: Loop starts sad', await p.$eval('#scr .fjoy .mas img.on', e => e.dataset.p) === 'sad', await p.$eval('#scr .fjoy .mas img.on', e => e.dataset.p))
+  await shot(p, '2a-gotback-sad')
+  await p.waitForTimeout(1050); await shot(p, '2b-gotback-jump')
+  check('got it back: hearts and confetti', await p.evaluate(() => !!document.querySelector('.mht') && !!document.querySelector('.mcf')), null)
+  await p.waitForTimeout(1500)
+  check('got it back: Loop ends happy', await p.$eval('#scr .fjoy .mas img.on', e => e.dataset.p) === 'joy', '')
+  await shot(p, '2c-gotback-joy')
+  check('no page errors', errs.length === 0, errs)
+  await p.context().close()
+  // reduced motion: same information, no movement
+  ;({ p, errs, ID } = await open(b, true))
+  await p.evaluate(id => { R.stack = []; nav('tap', id) }, ID); await p.waitForTimeout(500)
+  await p.$eval('#scr [data-act=simok]', e => e.click()); await p.waitForTimeout(200)
+  check('reduced motion: no rings', await p.evaluate(() => !document.querySelector('.tfx')), null)
+  await p.evaluate(() => streakMilestone(7, true)); await p.waitForTimeout(200)
+  check('reduced motion: celebration still says 7 days, no confetti', await p.evaluate(() => document.querySelector('.msc-n').textContent === '7' && !document.querySelector('.mcf')), null)
+  await p.click('.msc-ok', F); await p.waitForTimeout(500)
+  await p.evaluate(id => { R.stack = []; R.name = 'home'; nav('gotback', id) }, ID); await p.waitForTimeout(300)
+  check('reduced motion: got it back shows joy at once', await p.$eval('#scr .fjoy .mas img.on', e => e.dataset.p) === 'joy', '')
+  check('no page errors (reduced motion)', errs.length === 0, errs)
+  await b.close(); console.log(fail ? fail + ' FAILED' : 'ALL PASS'); process.exit(fail ? 1 : 0)
+})()

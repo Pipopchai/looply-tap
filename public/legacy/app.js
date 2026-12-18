@@ -624,6 +624,7 @@ S_.checkdone=()=>{const c=carry();return `<div class="abody rise cen"><h1 class=
 /* ---- render ---- */
 let lastView='',reView=false;
 function render(){
+  window.mBefore&&mBefore();
   if(!AUTH_READY)R.name='boot';
   else if(!SESS&&!PUBLIC_SCREENS.includes(R.name)){R.name='login';R.arg=null;R.stack=[]}
   else if(SESS&&window.PROF&&!PROF.terms_version&&!['welcome','legal'].includes(R.name)){R.name='welcome';R.arg=null;R.stack=[]}
@@ -648,6 +649,7 @@ function render(){
   if(R.name==='legal')legalLoad(R.arg);
   decorate();
   if(R.name==='home'&&window.tutMaybe)tutMaybe();
+  window.mAfter&&mAfter();
 }
 /* ---- gauge ---- */
 const STEPS=[15,30,45,60,90,120,180,240];
@@ -750,7 +752,7 @@ function whenTxt(ms){if(!ms)return '—';const t=dayKey(Date.now()),d=dayKey(ms)
 /* streak: days in a row without forgetting (the server keeps the real count; this mirrors it at once) */
 function streakTaken(){const d=dayKey(Date.now());if(ST.streakLast===d)return false;ST.streak=(ST.streak||0)+1;ST.streakBest=Math.max(ST.streakBest||0,ST.streak);ST.streakLast=d;return true}
 function streakMissed(){ST.streak=0;ST.streakLast=dayKey(Date.now())}
-const streakCard=()=>{const n=ST.streak||0;if(n<1)return '';return `<div class="streak" role="status"><span class="fl" aria-hidden="true">${ic('flame')}</span><div><b>${n>=2?`ไม่ลืมของมา ${n} วันติดแล้ว!`:'เริ่มนับวันไม่ลืมของแล้ว!'}</b><span>${n>=2?'เก่งมาก รักษาไว้นะ':'พรุ่งนี้มาต่อกัน'}${ST.streakBest>n?` · สถิติ ${ST.streakBest} วัน`:''}</span></div></div>`};
+const streakCard=()=>{const n=ST.streak||0;if(n<1)return '';if(window.streakHTML)return streakHTML(n,ST.streakBest||0);return `<div class="streak" role="status"><span class="fl" aria-hidden="true">${ic('flame')}</span><div><b>${n>=2?`ไม่ลืมของมา ${n} วันติดแล้ว!`:'เริ่มนับวันไม่ลืมของแล้ว!'}</b><span>${n>=2?'เก่งมาก รักษาไว้นะ':'พรุ่งนี้มาต่อกัน'}${ST.streakBest>n?` · สถิติ ${ST.streakBest} วัน`:''}</span></div></div>`};
 /* ---- the dial (same as tutorial scene 5): one turn = 24 hours, snaps every 5 minutes; behind it the painted view
    (mountains + city) in 7 times of day crossfades with the chosen hour ---- */
 const SKY=[[-2,'night'],[4.6,'night'],[5.9,'dawn'],[7.4,'morning'],[11,'noon'],[14,'noon'],[16.6,'golden'],[18,'sunset'],[19.1,'dusk'],[21,'night'],[26,'night']];
@@ -803,7 +805,7 @@ function clockAct(it,act,quiet){const now=Date.now();if(act==='snooze'){if(isClo
 /* confirm by TAP: done for today, the streak goes up and น้องลูป jumps for joy */
 function clockTaken(it){const r=schedAct(asRow(it),'taken',Date.now());applySet(it,r);if(r.mode!=='done'){toast('เจอแล้ว! ลูปยังเตือน '+it.at+' ตามเดิมนะ');return false}return streakTaken()}
 function celebrate(up){setTimeout(()=>{const m=document.querySelector('#scr .mas.live:not(.hid)')||document.querySelector('#scr .mas');if(m){try{liveCheer(m)}catch(e){}try{liveHold(m,'jump',900)}catch(e){}}hop(40);burst(16,'conf');buzz();
-  if(up&&(ST.streak||0)>=2)say('เก่งมาก! ไม่ลืมของติดกันหลายวันแล้วนะ')},450)}
+  if(up&&(ST.streak||0)>=2)say('เก่งมาก! ไม่ลืมของติดกันหลายวันแล้วนะ');if(up&&window.streakMilestone)setTimeout(()=>streakMilestone(ST.streak||0),1100)},450)}
 /* ---- engine: the server sends due reminders for signed-in items; the app steps them itself when it is on its own ---- */
 let lastRefresh=0,refreshing=false;
 function clockTick(){const now=Date.now(),fired=[];let need=false,dirty=false;
@@ -853,7 +855,7 @@ async function remSave(){const lbl=$('#pLabel');if(lbl&&RS.p[RS.sel])RS.p[RS.sel
 /* ---- NFC (real on Android Chrome, simulated elsewhere) ---- */
 let nfcCtl=null;
 async function startNFC(it){try{if(nfcCtl)nfcCtl.abort();if(!('NDEFReader' in window)||!it)return;nfcCtl=new AbortController();const rd=new NDEFReader();await rd.scan({signal:nfcCtl.signal});rd.onreading=ev=>{const uc=urlCodeOf(ev);if(uc){const o=ST.items.find(i=>i.id!==it.id&&i.tagCode===uc);if(it.tagCode===uc)return confirmIt(it);if(o||it.tagCode){it.wrongSn=o?o.tagId:uc;return nav('wrong',it.id,{replace:true})}}const sn=ev.serialNumber||'';const other=ST.items.find(i=>i.id!==it.id&&i.tagId&&i.tagId===sn);if(!sn||!it.tagId)return;if(other||it.tagCode){it.wrongSn=sn;nav('wrong',it.id,{replace:true})}else if(it.tagKind==='code'){it.tagId=sn;it.tagKind='nfc';save();confirmIt(it)}else if(it.tagId===sn)confirmIt(it);else{it.wrongSn=sn;nav('wrong',it.id,{replace:true})}}}catch(e){document.documentElement.classList.add('nonfc')}}
-function confirmIt(it){if(nfcCtl){try{nfcCtl.abort()}catch(e){}}window.finderClearFor&&finderClearFor(it);let up=false;if(isClock(it))up=clockTaken(it);else{it.mode='done';it.due=false;it.with=true;it.doneAt=Date.now()}save();$('#notif').classList.remove('on');if(isClock(it)&&it.mode==='done')celebrate(up);
+function confirmIt(it){if(nfcCtl){try{nfcCtl.abort()}catch(e){}}window.tapFx&&tapFx();window.finderClearFor&&finderClearFor(it);let up=false;if(isClock(it))up=clockTaken(it);else{it.mode='done';it.due=false;it.with=true;it.doneAt=Date.now()}save();$('#notif').classList.remove('on');if(it.mode==='done')celebrate(up);
   if(R.ctx==='check'){R.stack=R.stack.filter(s=>s.name!=='tap'&&s.name!=='wrong');nav('check',null,{replace:true});toast('ยืนยัน '+it.name+' แล้ว')}else nav('item',it.id,{replace:true})}
 /* ---- actions ---- */
 scr.addEventListener('click',e=>{
