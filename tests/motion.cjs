@@ -1,4 +1,4 @@
-// Premium motion: TAP rings, got-it-back joy, streak flame + milestone scene, card → page flight. Run against `npm run preview`.
+// Premium motion: TAP rings, got-it-back joy, streak armband glow + milestone scene, card → page flight. Run against `npm run preview`.
 const { chromium } = require('playwright'); const fs = require('fs')
 const BASE = process.env.APP_URL || 'http://localhost:4173'
 const F = { force: true }; let fail = 0
@@ -40,7 +40,8 @@ async function open(b, rm) {
   const tier = n => p.evaluate(n => { ST.streak = n; ST.streakBest = n; R.stack = []; nav('reminders'); const s = document.querySelector('#scr .streak'); return { cls: s.className, t: s.textContent } }, n)
   let s = await tier(3); check('streak 3 days: tier 2 + "4 more days to 7"', /\bs2\b/.test(s.cls) && /อีก 4 วัน ครบ 7 วัน/.test(s.t), s); await p.waitForTimeout(700); await shot(p, '3a-streak-3')
   s = await tier(14); check('streak 14 days: tier 4, next 30', /\bs4\b/.test(s.cls) && /ครบ 30 วัน/.test(s.t), s); await p.waitForTimeout(700); await shot(p, '3b-streak-14')
-  s = await tier(30); check('streak 30 days: tier 5 (violet flame)', /\bs5\b/.test(s.cls), s); await p.waitForTimeout(700); await shot(p, '3c-streak-30')
+  check('streak 14: Loop with the armband overlay and light rings', await p.evaluate(() => { const l = document.querySelector('#scr .streak .lb'); return !!l && /band_idle\.webp/.test(l.querySelector('.lb-b').src) && l.querySelectorAll('.lb-r').length === 2 && !document.querySelector('#scr .streak svg') }), null)
+  s = await tier(30); check('streak 30 days: tier 5 (brightest armband glow)', /\bs5\b/.test(s.cls), s); await p.waitForTimeout(700); await shot(p, '3c-streak-30')
   // 3. milestone at 7
   await p.evaluate(() => { ST.streak = 6; ST.streakBest = 6; ST.streakLast = '2000-01-01'; const up = streakTaken(); celebrate(up) }); await p.waitForTimeout(1900)
   check('day 7: celebration scene opens', await p.evaluate(() => { const m = document.querySelector('.msc'); return !!m && /ครบ 1 สัปดาห์เต็ม!/.test(m.textContent) }), null)
