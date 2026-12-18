@@ -31,7 +31,7 @@ const check = (name, ok, got) => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? 
   const tip = await p.evaluate(() => { const t = (document.querySelector('#scr .mb') || {}).textContent; const c = clipOf(t); return [window.__clips.slice(-1)[0], c && '/audio/loop/loop_' + c[0] + '.mp3', t] })
   check('tapping home mascot plays the recorded clip of the tip shown', !!tip[0] && tip[0] === tip[1], tip)
   const all = await p.evaluate(async () => { const bad = []; for (const [t, [n]] of Object.entries(VOICE_CLIPS)) { const r = await fetch('/audio/loop/loop_' + n + '.mp3', { method: 'HEAD' }); if (!r.ok) bad.push(n) } return [Object.keys(VOICE_CLIPS).length, bad] })
-  check('all 132 voice clips are served', all[0] === 132 && all[1].length === 0, all)
+  check('all 142 voice clips are served', all[0] === 142 && all[1].length === 0, all)
   const act = await p.evaluate(() => Object.values(TAP_MSG).filter(t => !VOICE_CLIPS[t]))
   check('every activation message has its recorded line', act.length === 0, act)
   const al = await p.evaluate(() => [clipOf('TAP นี้ผูกกับ “กุญแจบ้าน” อยู่แล้วนะ'), clipOf('“กระเป๋า” ชื่อน่ารักดี'), clipOf('เรียบร้อย โอ๋!')].map(x => x && x[0]))

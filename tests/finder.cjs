@@ -3,6 +3,7 @@
 const { chromium } = require('playwright'); const fs = require('fs')
 const BASE = process.env.APP_URL || 'http://localhost:4173'
 let fail = 0
+const TIPS_OK = t => /เจ้าของ|ช่วย|ตำแหน่ง|ใจดี/.test(t) && !/ยืนยันนะ$|ลูปดีใจมาก|ลูปคอยดู/.test(t)
 const check = (name, ok, got) => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : JSON.stringify(got)); if (!ok) fail++ }
 ;(async () => {
   const b = await chromium.launch()
@@ -90,5 +91,42 @@ const check = (name, ok, got) => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? 
   check('finder view says lost: true', lostView && lostView.lost === true, lostView)
   check('owner tap ends lost mode', await p.evaluate(async () => { confirmIt(byId('it7')); await new Promise(r => setTimeout(r, 600)); return !byId('it7').lostAt && !__DB.items.find(i => i.id === 'it7').lost_at }), '')
   check('no page errors (4)', errs.length === 0, errs)
+
+  // 5. User report 2026-12-18: the owner taps the tag of a lost item right after the tag link opens the app (lost flag and
+  // inbox not loaded yet) → must still end lost mode, wipe the chat and say "เจอ…แล้ว!".
+  check('cold owner tap of a lost item shows "เจอของแล้ว"', await p.evaluate(async () => {
+    __DB.items.find(i => i.id === 'it7').lost_at = new Date().toISOString(); const it = byId('it7'); it.lostAt = null
+    __DB.fth = [{ id: 'th7', tc: 'LS77LS77', owner: 'u1', item_id: 'it7', item_name: 'กระเป๋าเป้', hash: 'z'.repeat(40), name: '', blocked: false, closed: false, seen: 0, last: new Date().toISOString(), msgs: [{ id: 1, from: 'finder', body: 'เจอแล้วครับ', at: new Date().toISOString() }] }]
+    confirmIt(it); await new Promise(r => setTimeout(r, 900))
+    const t = document.querySelector('#scr').textContent
+    return R.name === 'gotback' && /เจอกระเป๋าเป้แล้ว!/.test(t) && /ยกเลิกแจ้งของหายแล้ว/.test(t) && /ลบแชทกับคนที่เจอเรียบร้อย/.test(t) && !__DB.items.find(i => i.id === 'it7').lost_at && __DB.fth[0].closed }), await p.evaluate(() => R.name))
+  await p.screenshot({ path: __dirname + '/out/owner-gotback.png' })
+  check('gotback: น้องลูป shows her joy face', await p.$eval('#scr .fjoy .mas img.on', e => e.dataset.p) === 'joy', '')
+  check('plain tap of an item that was not lost stays on the item page', await p.evaluate(async () => { R.stack = []; R.name = 'home'; nav('item', 'it7'); confirmIt(byId('it7')); await new Promise(r => setTimeout(r, 900)); return R.name === 'item' }), await p.evaluate(() => R.name))
+  // item page: lost + someone wrote → "แชทกับคนที่เจอ" button; "เจอแล้ว" asks, then the same page
+  await p.evaluate(async () => { __DB.items.find(i => i.id === 'it7').lost_at = new Date().toISOString(); __DB.fth[0].closed = false; __DB.fth[0].msgs = [{ id: 1, from: 'finder', body: 'อยู่ที่ป้อมยามครับ', at: new Date().toISOString() }]; await loadInbox(); R.stack = []; R.name = 'home'; nav('item', 'it7') }); await p.waitForTimeout(500)
+  check('item page: open the finder chat from the lost bar', await p.$('#scr .fchatbtn') !== null && /อยู่ที่ป้อมยาม/.test(await p.$eval('#scr .fchatbtn', e => e.textContent)), '')
+  await p.screenshot({ path: __dirname + '/out/owner-lost-chatbtn.png' })
+  check('lost push opens the chat', await p.evaluate(async () => { OPEN_ITEM = 'lost:it7'; openPendingItem(); await new Promise(r => setTimeout(r, 700)); return R.name === 'chat' && R.arg === 'th7' }), await p.evaluate(() => [R.name, R.arg]))
+  check('owner chat: Loop talks about the found item, not home tips', /คนที่เจอกำลังรอคำตอบ/.test(await p.$eval('#scr', e => e.textContent)) && !/แต่ละชิ้นเพื่อยืนยัน/.test(await p.$eval('#scr', e => e.textContent)), '')
+  check('owner chat: wipe notice, no delete-only button', await p.$('#scr .fwipe') !== null && /ได้ของคืนแล้ว/.test(await p.$eval('#scr [data-fact=back]', e => e.textContent)), '')
+  await p.screenshot({ path: __dirname + '/out/owner-chat-wipe.png' })
+  await p.evaluate(() => { R.stack = []; R.name = 'home'; nav('item', 'it7') }); await p.waitForTimeout(300)
+  await p.$eval('#scr .ffound', e => e.click()); await p.waitForTimeout(400)
+  await p.$eval('.cfm [data-v="1"]', e => e.click()); await p.waitForTimeout(900)
+  check('"เจอแล้ว" on the item page → gotback, chat wiped', await p.evaluate(() => R.name === 'gotback' && __DB.fth[0].closed && !__DB.items.find(i => i.id === 'it7').lost_at), await p.evaluate(() => R.name))
+  check('no page errors (5)', errs.length === 0, errs)
+
+  // 6. Finder page: clear message box, no delete button but the notice, น้องลูป talks only about the lost item (all recorded).
+  ;({ p, errs } = await open('/t/ZX98WV76'))
+  check('finder: labelled white message box', await p.$('#scr .fcomp .flab') !== null && await p.$eval('#scr .fbox', e => getComputedStyle(e).backgroundColor) === 'rgb(255, 255, 255)', '')
+  check('finder: worded send button', /ส่ง/.test(await p.$eval('#scr .fsend', e => e.textContent)), '')
+  await p.fill('#ftxt', 'เจอที่ป้ายรถเมล์'); await p.$eval('[data-fact=send]', e => e.click()); await p.waitForTimeout(1200)
+  check('finder: no delete-chat button, notice instead', await p.$('[data-pact=fforget]') === null && /จะหายไปเมื่อเจ้าของยืนยันว่าได้ของคืนเรียบร้อยแล้ว/.test(await p.$eval('#scr .fwipe', e => e.textContent)), '')
+  await p.screenshot({ path: __dirname + '/out/finder-composer.png', fullPage: true })
+  const tips = await p.evaluate(() => { const m = document.querySelector('#scr .fplead .mas'); const out = []; for (let i = 0; i < 6; i++) { masTip(m); out.push(document.querySelector('#scr .fplead .mb').textContent) } return out })
+  check('finder: Loop tips are about the lost item only', tips.every(t => TIPS_OK(t)), tips)
+  check('finder pages: every Loop line has her recorded voice', await p.evaluate(() => ['found_lost', 'found_owned', 'found_closed', 'found_unknown', 'gotback', 'inbox', 'inbox_has', 'chat', 'once'].every(k => TIPS[k].every(t => clipOf(t)))), '')
+  check('no page errors (6)', errs.length === 0, errs)
   await b.close(); process.exit(fail ? 1 : 0)
 })()
