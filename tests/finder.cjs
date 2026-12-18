@@ -101,6 +101,7 @@ const check = (name, ok, got) => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? 
     const t = document.querySelector('#scr').textContent
     return R.name === 'gotback' && /เจอกระเป๋าเป้แล้ว!/.test(t) && /ยกเลิกแจ้งของหายแล้ว/.test(t) && /ลบแชทกับคนที่เจอเรียบร้อย/.test(t) && !__DB.items.find(i => i.id === 'it7').lost_at && __DB.fth[0].closed }), await p.evaluate(() => R.name))
   await p.screenshot({ path: __dirname + '/out/owner-gotback.png' })
+  await p.waitForTimeout(2600) // sad → notices you → happy jump (motion.js)
   check('gotback: น้องลูป shows her joy face', await p.$eval('#scr .fjoy .mas img.on', e => e.dataset.p) === 'joy', '')
   check('plain tap of an item that was not lost stays on the item page', await p.evaluate(async () => { R.stack = []; R.name = 'home'; nav('item', 'it7'); confirmIt(byId('it7')); await new Promise(r => setTimeout(r, 900)); return R.name === 'item' }), await p.evaluate(() => R.name))
   // item page: lost + someone wrote → "แชทกับคนที่เจอ" button; "เจอแล้ว" asks, then the same page
